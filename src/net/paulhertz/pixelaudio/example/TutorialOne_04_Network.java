@@ -8,6 +8,7 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
@@ -66,7 +67,7 @@ import com.hamoid.*;
  * and Max. 
  * </p>
  * <ol>
- *   <li>Open simpleAudioIO.maxpat</li>
+ *   <li>Open simpleAudioIO.maxpat (in the "examples_data" directory) in Max.</li>
  *   <li>Open MacOS System Settings control panel and select the Sound tab.</li>
  *   <li>In the Input and Output section, select BlackHole 16ch as the Output.</li>
  *   <li>If you have an external audio input device, set that to you Input.</li>
@@ -1607,42 +1608,32 @@ public class TutorialOne_04_Network extends PApplet implements PANetworkClientIN
 	public void loadAudioFile(File audFile) {
 		MultiChannelBuffer buff = new MultiChannelBuffer(1024, 1);
 		fileSampleRate =  minim.loadFileIntoBuffer(audFile.getAbsolutePath(), buff);
-        // load the audio file and resample it if necessary
-		if (fileSampleRate > 0) {
-			if (fileSampleRate != audioOut.sampleRate() && doResample) {
-				float[] resampled = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
-				buff.setBufferSize(resampled.length);
-				buff.setChannel(0, resampled);
-				bufferSampleRate = audioOut.sampleRate();
-			}
-			else {
-				bufferSampleRate = fileSampleRate;
-			}
-			this.audioFileLength = buff.getBufferSize();
-			if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate
-					+", buffer sample rate = "+ bufferSampleRate
-					+", audio output sample rate = "+ audioOut.sampleRate());
-		}
-		else {
+ 		if (fileSampleRate <= 0) {
 			println("-- Unable to load file. File may be empty, wrong format, or damaged.");
 			return;
 		}
-		// everything looks good so far, proceed
-		if (isBlending) {
-			blendInto(playBuffer, buff, 0.5f, false, -12.0f);    // mix audio sources without normalization
-		}
-		else {
-			// adjust buffer size to mapper.getSize()
-			if (buff.getBufferSize() != mapper.getSize()) buff.setBufferSize(mapper.getSize());
-			playBuffer = buff;
-		}
-		// update dependent audio resources
-		updateAudioChain(playBuffer.getChannel(0), bufferSampleRate);
- 		// if loadToBoth is true, transcode the audio to RGB pixel data and write it to mapImage
+        float sig[];
+        // load the audio file and resample it if necessary
+        if (fileSampleRate != audioOut.sampleRate() && doResample) {
+            sig = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
+            bufferSampleRate = audioOut.sampleRate();
+        }
+        else {
+            sig = Arrays.copyOf(buff.getChannel(0), buff.getBufferSize());
+            bufferSampleRate = fileSampleRate;
+        }
+        this.audioFileLength = sig.length;
+        if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate 
+                +", buffer sample rate = "+ bufferSampleRate
+                +", audio output sample rate = "+ audioOut.sampleRate());
+        // update dependent audio resources
+		updateAudioChain(buff.getChannel(0), bufferSampleRate);
 		if (isLoadToBoth) {
-			renderAudioToMapImage(chan, 0);
-			commitMapImageToBaseImage();
+		    if (isVerbose) println("-- loading transcoded audio to display image\n");
+		    renderAudioToMapImage(chan, 0);   
+		    commitMapImageToBaseImage();
 		}
+        totalShift = 0;
 	}
 	
 	/**

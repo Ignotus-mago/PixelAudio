@@ -26,6 +26,7 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
@@ -59,7 +60,9 @@ import com.hamoid.*;
  * for Processing. To the previous tools for reading, writing, and transcoding
  * audio and image files, triggering audio events, and animating pixels to change
  * audio sample order, it adds the capability of drawing in the display window to trigger 
- * audio events. Lines drawn on the display are captured as arrays of points and times. 
+ * audio events. 
+ * </p><p>
+ * Lines drawn on the display are captured as arrays of points and times. 
  * The data is saved to a {@code PACurveMaker} object that can be used to create 
  * brushstrokes and event schedules. Brushstrokes can be activated to trigger audio events. 
  * In PixelAudio's conceptual framework, points combined with times constitute a <b>gesture</b>.  
@@ -267,8 +270,7 @@ import com.hamoid.*;
  * {@code setup()} and used in {@code getPlaybackScheduleForBrush(...)}.
  * It's a fairly simple but critical aspect of using drawing to create audio 
  * instrument events in PixelAudio. For the sake of simplicity, I've implemented
- * it in a somewhat redundant form here. In performance, a caching scheme might
- * be useful--this may eventually show up in the Bagatelle example sketch. 
+ * it in a somewhat redundant form here. 
  * </p>
  * <h2>Animation</h2>
  * <p>
@@ -1535,27 +1537,25 @@ public class TutorialOne_03_Drawing extends PApplet {
 	public void loadAudioFile(File audFile) {
 		MultiChannelBuffer buff = new MultiChannelBuffer(1024, 1);
 		fileSampleRate =  minim.loadFileIntoBuffer(audFile.getAbsolutePath(), buff);
-        // load the audio file and resample it if necessary
-		if (fileSampleRate > 0) {
-			if (fileSampleRate != audioOut.sampleRate() && doResample) {
-				float[] resampled = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
-				buff.setBufferSize(resampled.length);
-				buff.setChannel(0, resampled);
-				bufferSampleRate = audioOut.sampleRate();
-			}
-			else {
-				bufferSampleRate = fileSampleRate;
-			}
-			this.audioFileLength = buff.getBufferSize();
-			if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate 
-					+", buffer sample rate = "+ bufferSampleRate
-					+", audio output sample rate = "+ audioOut.sampleRate());
-		}
-		else {
+ 		if (fileSampleRate <= 0) {
 			println("-- Unable to load file. File may be empty, wrong format, or damaged.");
 			return;
 		}
-		// everything looks good so far, proceed
+        float sig[];
+        // load the audio file and resample it if necessary
+        if (fileSampleRate != audioOut.sampleRate() && doResample) {
+            sig = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
+            bufferSampleRate = audioOut.sampleRate();
+        }
+        else {
+            sig = Arrays.copyOf(buff.getChannel(0), buff.getBufferSize());
+            bufferSampleRate = fileSampleRate;
+        }
+        this.audioFileLength = sig.length;
+        if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate 
+                +", buffer sample rate = "+ bufferSampleRate
+                +", audio output sample rate = "+ audioOut.sampleRate());
+
 		if (isBlending) {
 		    blendInto(playBuffer, buff, 0.5f, false, -12.0f);
 		    updateAudioChain(playBuffer.getChannel(0), bufferSampleRate);
@@ -1567,7 +1567,8 @@ public class TutorialOne_03_Drawing extends PApplet {
 		    if (isVerbose) println("-- loading transcoded audio to display image\n");
 		    renderAudioToMapImage(chan, 0);   // or writeAudioToImage(audioSignal, mapper, mapImage, chan)
 		    commitMapImageToBaseImage();
-		}		// update dependent audio resources
+		}
+        totalShift = 0;
 	}
 	
 	/**

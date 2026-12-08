@@ -101,7 +101,8 @@ import net.paulhertz.pixelaudio.sampler.*;
  *   <li>Burst Count sets the number of linear grains at each event point. Its effect is to expand
  *   the sound of each grain.</li> 
  *   <li>Grain Length and Hop Length sliders control the spacing of the grains. Hop Length is only 
- *   used for Fixed Hop Mode. Grain and Hop durations are in milliseconds.</li> 
+ *   used for Fixed Hop Mode. In Gesture mode the recorded timing of the gesture takes over. Grain 
+ *   and Hop durations are in milliseconds.</li> 
  *   <li>The Warp radio buttons and slider control non-linear timing changes to the gesture. 
  *   Experiment to find out how they work.</li> 
  *   </ol></li>
@@ -113,7 +114,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  *   even as it preserves the timing characteristic of the gesture.</li> 
  *   <li>The 'c' command key will print configuration data to the console.</li>
  *   <li>The 'x' command key deletes the brush you are hovering over, if it is editable.</li>
- *   <li>The 'w' command key swaps the instrument type of the brush you are hovering over and changes 
+ *   <li>The 'z' command key swaps the instrument type of the brush you are hovering over and changes 
  *   edit mode to match.</li>
  *   </ol></li>
  * </ol>
@@ -1244,38 +1245,36 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 	public void loadAudioFile(File audFile) {
 		MultiChannelBuffer buff = new MultiChannelBuffer(1024, 1);
 		fileSampleRate =  minim.loadFileIntoBuffer(audFile.getAbsolutePath(), buff);
-		if (fileSampleRate > 0) {
-			if (fileSampleRate != audioOut.sampleRate() && doResample) {
-				float[] resampled = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
-				buff.setBufferSize(resampled.length);
-				buff.setChannel(0, resampled);
-				bufferSampleRate = audioOut.sampleRate();
-			}
-			else {
-				bufferSampleRate = fileSampleRate;
-			}
-			this.audioFileLength = buff.getBufferSize();
-			if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate 
-					+", buffer sample rate = "+ bufferSampleRate
-					+", audio output sample rate = "+ audioOut.sampleRate());
-		}
-		else {
+		if (fileSampleRate <= 0) {
 			println("-- Unable to load file. File may be empty, wrong format, or damaged.");
-			return;
+			return;			
 		}
-		// everything looks good so far, proceed
-		if (isBlending) {
-		    blendInto(playBuffer, buff, 0.5f, false, -12.0f);
-		    updateAudioChain(playBuffer.getChannel(0), bufferSampleRate);
+		float sig[];
+		// load the audio file and resample it if necessary
+		if (fileSampleRate != audioOut.sampleRate() && doResample) {
+			sig = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
+			bufferSampleRate = audioOut.sampleRate();
 		}
 		else {
-		    updateAudioChain(buff.getChannel(0), bufferSampleRate);
+			sig = Arrays.copyOf(buff.getChannel(0), buff.getBufferSize());
+			bufferSampleRate = fileSampleRate;
+		}
+		this.audioFileLength = sig.length;
+		if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate 
+				+", buffer sample rate = "+ bufferSampleRate
+				+", audio output sample rate = "+ audioOut.sampleRate());
+		if (isBlending) {
+			blendInto(playBuffer, buff, 0.5f, false, -12.0f);
+			updateAudioChain(playBuffer.getChannel(0), bufferSampleRate);
+		}
+		else {
+			updateAudioChain(buff.getChannel(0), bufferSampleRate);
 		}
 		// if loadToBoth is true, transcode the audio to RGB pixel data and write it to mapImagej
 		if (isLoadToBoth) {
-		    if (isVerbose) println("-- loading transcoded audio to display image\n");
-		    renderAudioToMapImage(chan, 0);   // or writeAudioToImage(audioSignal, mapper, mapImage, chan)
-		    commitMapImageToBaseImage();
+			if (isVerbose) println("-- loading transcoded audio to display image\n");
+			renderAudioToMapImage(chan, 0);   
+			commitMapImageToBaseImage();
 		}		
 		totalShift = 0;    // reset animation shift when audio is reloaded
 	}
