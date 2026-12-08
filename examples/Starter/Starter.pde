@@ -9,7 +9,7 @@ PixelAudio pixelaudio;        // the library that we need to load in setup()
 HilbertGen hGen;              // a PixelMapGen for generating a Hilbert curve signal path
 PixelAudioMapper mapper;      // a class initialized with a PixelMapGen, for mapping and transcoding audio samples and RGB pixels
 PImage mapImage;              // a bitmap image for display
-int[] spectrum;               // an array of colors to write along the "signal path" in mapImage
+int[] spectrum;               // an array of colors to write along the "signal path" in mapImage (optional but useful)
 
 
 public void settings() {

@@ -51,7 +51,7 @@
  * it, thus obtaining the correct sample index in the backing buffer to forward to
  * the instrument. It is possible to animate mapImage by pixel-shifting, which
  * shifts the audio index with respect to the number of pixels shifted. Probably you
- * won't want to run pixel-shifting and automatic window advancing together, but is
+ * won't want to run pixel-shifting and automatic window advancing together, but it
  * is possible. As with the window index, the pixel shift index will be used to
  * determine the audio sample index.
  *

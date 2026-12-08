@@ -22,14 +22,14 @@
  * depending on your system software and hardware. Here's how to route between this sketch
  * and Max.
  *
- * Open simpleAudioIO.maxpat in Max
- *   1. Open MacOS System Settings control panel and select the Sound tab.
- *   2. In the Input and Output section, select BlackHole 16ch as the Output.
- *   3. If you have an external audio input device, set that as your Input.
- *   4. In the Max Audio Status control panel, set Input Device to BlackHole 16ch.
- *   5. If you have an external audio output device, set that as your Output Device in Max.
- *   6. Turn on audio processing in Max.
- *   7. Run TutorialOne_04_Network and play some sounds.
+ *   1. Open simpleAudioIO.maxpat (in the "examples_data" directory) in Max
+ *   2. Open MacOS System Settings control panel and select the Sound tab.
+ *   3. In the Input and Output section, select BlackHole 16ch as the Output.
+ *   4. If you have an external audio input device, set that as your Input.
+ *   5. In the Max Audio Status control panel, set Input Device to BlackHole 16ch.
+ *   6. If you have an external audio output device, set that as your Output Device in Max.
+ *   7. Turn on audio processing in Max.
+ *   8. Run TutorialOne_04_Network and play some sounds.
  *
  * UDP: User Datagram Protocol
  * ===========================
@@ -140,6 +140,7 @@
  * Press 'X' to delete the most recent brush shape.
  * Press 'u' to mute audio.
  * Press 'V' to record a video.
+ * 
  * Press '=' to send UDP message to Max (simpleAudioIO.maxpat): reverb ON.
  * Press '-' to send UDP message to Max (simpleAudioIO.maxpat): reverb OFF.
  * Press '+' to send UDP message to Max (simpleAudioIO.maxpat): unused.

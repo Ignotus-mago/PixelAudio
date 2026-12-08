@@ -108,7 +108,7 @@ AffineTransformType currentTransform = nada;
 // most are calculated by the setScaling() method
 boolean isOversize = false;       // if false, image is not too big to display
 boolean isFitToScreen = false;    // is the image currently fit to the screen?
-int maxWindowWidth;              // largest window width
+int maxWindowWidth;               // largest window width
 int maxWindowHeight;              // largest window height
 int scaledWindowWidth;            // scaled window width
 int scaledWindowHeight;           // scaled window height

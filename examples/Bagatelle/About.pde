@@ -251,7 +251,7 @@
  * Press 'h' or 'H' to show help message.
  *
  *
- * MacOS AUDIO TO MAX SETUP
+ * MacOS AUDIO TO MAX SETUP (optional)
  *
  * In MacOS:
  *   Ignore Sound.inputDevice() and Sound.outputDevice(), use the System Settings instead.

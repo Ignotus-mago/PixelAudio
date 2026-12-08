@@ -728,8 +728,8 @@ import oscP5.OscP5;
 	void initCustomSettings() {
 		performanceBasePath = sketchPath("") + "../examples_data/";
 		println("-- performanceBasePath = "+ performanceBasePath);
-		daPath = performanceBasePath;
-		daFilename = "Schumann_Carnaval_-6dBNorm.wav";
+		daPath = performanceBasePath + "/_sonic/";
+		daFilename = "Crotales.wav";
 		preloadFiles(daPath, daFilename);
 	}
 
@@ -1222,10 +1222,14 @@ import oscP5.OscP5;
 		case 'K': // apply hue and saturation in colors to baseImage and mapImage
 			applyColorMapToDisplay(true);
 			break;
-		case 'b': case 'B': // toggle loading data to both image and audio buffers when you open either an image or an audio file
+		case 'b': // toggle loading data to both image and audio buffers when you open either an image or an audio file
 			isLoadToBoth = !isLoadToBoth;
 			println(isLoadToBoth ? "-- load to both image and audio" : "-- load only to image or audio");
 			break;
+    case 'B': // toggle buffer blending with new files
+      isBlending = !isBlending;
+      println(isBlending ? "New files blend with the buffer." : "New files replace the buffer.");
+      break;
 		case 'f': case 'F': // open a folder with JSON brush data and load all files
 			chooseGestureLibraryFolder();
 			break;
@@ -1518,7 +1522,8 @@ import oscP5.OscP5;
 		println(" * Press 'j' to save the active brush curve and config to JSON files.");
 		println(" * Press 'J' to save all brushes curve and config to JSON Session file.");
 		println(" * Press 'o' to open an audio file, image file, or JSON file.");
-		println(" * Press 'b' or 'B' to toggle loading data to both image and audio buffers when you open a file.");
+		println(" * Press 'b' to toggle loading data to both image and audio buffers when you open a file.");
+    println(" * Press 'B' to toggle buffer blending with new files.");
 		println(" * Press 'w' to write the display image to the audio buffer.");
 		println(" * Press 'W' to write the audio buffer to the display image.");
 

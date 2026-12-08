@@ -8,7 +8,9 @@
  * for Processing. To the previous tools for reading, writing, and transcoding
  * audio and image files, triggering audio events, and animating pixels to change
  * audio sample order, it adds the capability of drawing in the display window to trigger
- * audio events. Lines drawn on the display are captured as arrays of points and times.
+ * audio events. 
+ * 
+ * Lines drawn on the display are captured as arrays of points and times.
  * The data is saved to a PACurveMaker object that can be used to create
  * brushstrokes and event schedules. Brushstrokes can be activated to trigger audio events.
  * In PixelAudio's conceptual framework, points combined with times constitute a gesture.
@@ -167,41 +169,28 @@
  * setup() and used in getPlaybackScheduleForBrush(...).
  * It's a fairly simple but critical aspect of using drawing to create audio
  * instrument events in PixelAudio. For the sake of simplicity, I've implemented
- * it in a somewhat redundant form here. In performance, a caching scheme might
- * be useful--this may show up in the Bagatelle example sketch.
+ * it in a somewhat redundant form here. 
  *
- * Audio Processing
- * ================
+ * Animation
+ * =========
+ * 
+ * Use the 'a' key to toggle animation. Animation changes the display image by shifting
+ * pixels from {@code baseImage} into {@code mapImage} along the signal path. The audio
+ * buffers and {@code baseImage} are not changed. Instead, {@code totalShift} is used to
+ * change the mapping from display coordinates to indices in the audio buffer. The
+ * brushstroke's coordinates remain constant. Activating the same brushstroke again
+ * after the animation has advanced calculates different buffer indices, because 
+ * {@code totalShift} has changed. On repeated triggering while animation advances, 
+ * Sampler and Granular brushstrokes will play audio from different buffer positions.
+ * 
+ * When you activate a Sampler brushstroke, the event times, display coordinates, and
+ * corresponding audio-buffer indices are calculated and stored. The scheduled events
+ * subsequently play using those stored indices, even if animation continues while the
+ * brushstroke is playing. A Granular brushstroke behaves similarly: the audio-buffer 
+ * index for every event point is calculated when the brushstroke is activated, and 
+ * the complete gesture is then submitted to the granular instrument. The granular 
+ * sources maintain references to the audio buffer. 
  *
- * The PAGranularInstrumentDirector class manages the high level processes
- * for granular synthesis. Probably all the functionality you will commonly need
- * is available in its methods. The various playGestureNow(...) methods
- * allow you to control the timing, panning, pitch, and gain of individual grains,
- * if you want to. Parameters for grain shaping and are set with the
- * GestureGranularParams class. The GestureEventParams class supports arrays of
- * values to set timing, pan, gain, and pitch for individual grains. The timing and
- * pan settings for individual grains can also be passed as arrays to overloaded
- * playGestureNow(...) methods.
- *
- * Here's an outline of the granular synthesis chain, which you can feel free to skip:
- * PAGranularInstrumentDirector sets up the PABurstGranularSource
- * and passes it to the granular synth processing chain, first to PAGranularInstrument
- * and then to PAGranularSampler, where the PABurstGranularSource is
- * one of various parameters used to create an AudioScheduler scheduler. In
- * PAGranularSampler.uGenerate(), scheduler.processBlock() is called,
- * the audio signal leftMix and rightMix variables are initialized
- * to 0 and used to accumulate the currently active PAGranularVoice instances.
- * After that, uGenerate applies power normalization and soft clipping to the signal and returns
- * its value. All of this is set in motion through Minim's UGen interface,
- * which PAGranularSampler extends.
- *
- * This sketch and GesturePlayground provide a good introduction to the functions available
- * in the granular synth. GesturePlayground goes into more detail than TutorialOne_03_Drawing,
- * and provides a GUI to tweak almost every Granular instrument feature. In TutorialOne_03_Drawing
- * we are principally concerned with showing how to create interactive brushstrokes by drawing
- * on the screen. Finally, the Bagatelle example sketch provides a tested model for real time
- * performance, reading and writing brushstroke data as JSON files, implementing a cue-based
- * Performance Preset model, and communicating with Max over UDP.
  *
  * Here are the key commands for this sketch:
  *

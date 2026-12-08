@@ -44,7 +44,8 @@
  *   2. Burst Count sets the number of linear grains at each event point. Its effect is to expand
  *   the sound of each grain.
  *   3. Grain Length and Hop Length sliders control the spacing of the grains. Hop Length is only
- *   used for Fixed Hop Mode. Grain and Hop durations are in milliseconds.
+ *   used for Fixed Hop Mode. In Gesture mode the recorded timing of the gesture takes over. Grain 
+ *   and Hop durations are in milliseconds.
  *   4. The Warp radio buttons and slider control non-linear timing changes to the gesture.
  *   Experiment to find out how they work.
  *
@@ -56,7 +57,7 @@
  *   even as it preserves the timing characteristic of the gesture.
  *   2. The 'c' command key will print configuration data to the console.
  *   3. The 'x' command key deletes the brush you are hovering over, if it is editable.
- *   4. The 'w' command key swaps the instrument type of the brush you are hovering over and changes
+ *   4. The 'z' command key swaps the instrument type of the brush you are hovering over and changes
  *   edit mode to match.
  *
  * About GesturePlayground
@@ -99,6 +100,7 @@
  * can edit it. It will be saved to the brush when you select another brush or change
  * the edit mode. When a brush is activated with a click, the schedule is built from its
  * PACurveMaker and GestureGranularConfig.Builder instance variables:
+ *
  *     GestureSchedule schedule = scheduleBuilder.build(gb.curve(), cfg.build(), audioOut.sampleRate());
  *
  * Code Details
@@ -130,7 +132,7 @@
  * PAGranularInstrumentDirector its own calling chain that goes all the way down to
  * the individual sample level using the Minim library's UGen interface. If you just want to
  * play music, you'll probably never have to deal with the hierarchy of classes directly, but
- * comments PAGranularInstrumentDirector may be useful.
+ * comments in PAGranularInstrumentDirector may be useful.
  *
  *
  * Part of the calling chain for a SamplerBrush:
@@ -145,8 +147,7 @@
  * draw() loop and posts both Sampler instrument triggers and animation events.
  * Unlike the Granular instrument, which requires very accurate timing, the
  * Sampler synth requires less precision, so we can handle it through the UI
- * frames. Sample-accurate timing is a topic for another as-yet-unreleased
- * example sketch.
+ * frames. Sample-accurate timing is a topic for another example sketch.  
  *
  * The runSamplerBrushEvents() method executes the UI brushstroke animation and the
  * Sampler audio events. Sampler events all pass through pool.playSample(samplePos,

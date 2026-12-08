@@ -1,13 +1,13 @@
 /**
  * MultiGenZoo: a small sketch showing different ways to create MultiGens.
- * <p>
+ * 
  * The pattern-making methods are copied and condensed from ArgosyMixer. The
  * display framework borrows the useful parts of MultiGenLookupTables: each
  * MultiGen is drawn as a colored signal path, with optional path lines, so the
  * orientation of the component PixelMapGens is easy to inspect.
- * </p><p>
- * <b>NAMING CONVENTIONS</b>
- * </p><p>
+ * 
+ * NAMING CONVENTIONS
+ * 
  * As all the methods that follow below, hilbertLoop3x2() creates a MultiGen instance
  * from a list of PixelMapGen objects (genList) and coordinate points (offsetList)
  * where they will be displayed. MultiGen creates a single signal path over all
@@ -16,7 +16,7 @@
  * one pixel up, down, left, or right to connect to the next gen. It may even
  * create a loop, where the last pixel in the path is one step away from the
  * first pixel. This is reflected in the naming conventions.
- * </p><p>
+ * 
  * In the method names, "ortho" refers to gens that are aligned in rows (or
  * columns) where each new row begins one unit down from the previous row,
  * always adding new gens in the same direction. In the "bou" methods
@@ -24,7 +24,7 @@
  * each successive row or column goes in the opposite direction from the previous
  * one. The bou methods may provide continuous paths, the ortho methods are
  * inherently discontinous, like row major bitmaps or video scanlines.
- * </p><p>
+ * 
  * Looping methods are are almost always more complex than bou and necessarily
  * more complex than ortho methods. Like the Hilbert curve, they involve
  * changes in direction reminiscent of folding. Looping methods often have
@@ -34,8 +34,8 @@
  * corners, DiagonalZigzag gens have connections at opposite corners.
  * Moore gens are loops to begin with, and have no connections, but are
  * good for very symmetrical pattern-making.
- * </p>
- * <pre>
+ * 
+ * 
  * KEY COMMANDS
  *
  * Press 'g' or RIGHT to show the next MultiGen.
@@ -48,7 +48,7 @@
  * Press 't' to hide or show the title text.
  * Press 'd' to print a description of the current MultiGen.
  * Press 'h' to show this help text.
- * </pre>
+ * 
  */
  
 import java.util.ArrayList;
