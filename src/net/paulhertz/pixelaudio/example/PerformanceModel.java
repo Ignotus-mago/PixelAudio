@@ -73,8 +73,107 @@ import net.paulhertz.pixelaudio.sampler.*;
  * {@link #loadPerformanceGen()}, and {@link #initCustomSettings()} for a particular performance.
  * {@link WindowedBuffer} buffer traversal code is marked with {@code // *** WindowedBuffer support *** //}.
  * </p>
+ * 
  *
- * @see Bagatelle
+ * KEY COMMANDS 
+ * 
+ * <pre>{@code 
+ * ----- Audio Gain -----
+ * Press UP ARROW to increase audio output volume by 1.0 or 3.0 dB (+shift).
+ * Press DOWN ARROW to decrease audio output volume by 1.0 or 3.0 dB (+shift).
+ * Press RIGHT ARROW to increase current instrument gain by 3.0 dB.
+ * Press LEFT ARROW to decrease current instrument gain by 3.0 dB.
+ * Press '`' to fade out all instruments.
+ *
+ * ----- Presets and Cues -----
+ * Keys 1 through 9 are reserved for triggering Performance Presets 1-9, '0' will clear all presets.
+ *
+ * ----- Drawing, Audio Settings, Playback -----
+ * Press TAB to set brush to active, if cursor is over a brush.
+ * Press ' ' to (spacebar) trigger a brush if we're hovering over a brush, otherwise trigger a point event.
+ * Press 'm' to toggle doMagicClick, play brushstroke in same rectangle as mouse on click or spacebar.
+ * Press 'a' to toggle animation.
+ * Press 'A' to change animation shift  or automatic window traversal rate.
+ * Press 't' to switch between Granular, Sampler, and Play Only modes.
+ * Press 'z' to change the drawing mode of the hover brush.
+ * Press 'q' to automatically set an active GRANULAR brush to have an optimized number of samples.
+ * Press 'u' to toggle granular sample optimization: same as the 'q' command, applied on brushstroke creation.
+ * Press 'd' to toggle doPlayOnNewBrush: if true, audio plays when a new brush is created.
+ * Press 'D' to toggle doPlayOnDraw: if true, drawing triggers audio while you drag the mouse.
+ * Press 'p' to jitter the pitch of granular gestures and point events.
+ * Press 'P' to toggle useLinearPointTraversal (granular click event behavior).
+ * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).
+ * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.
+ * Press '*' to turn automatic audio path coloring on file load on and off.
+ * Press 'r' to reset instrument configuration to defaults in GUI.
+ * Press 'c' or 'C' to print the current configuration status to the console.
+ *
+ * ----- File IO and Mapping -----
+ * Press 'f' or 'F' to open a folder with JSON brush data and load all files.
+ * Press 'j' to save the active brush curve and config to JSON files.
+ * Press 'J' to save all brushes curve and config to JSON Session file.
+ * Press 'o' to open an audio file, image file, or JSON file.
+ * Press 'b' to toggle loading data to both image and audio buffers when you open a file.
+ * Press 'B' to toggle buffer blending with new audio or image files.
+ * Press 'w' to write the display image to the audio buffer.
+ * Press 'W' to write the audio buffer to the display image.
+ *
+ * ----- Audio Mix Dynamics -----
+ * Press 'n' to set noise reduction policy for Sampler instrument audio mix.
+ * Press 'E' to toggle calculating envelope duration from brush points or setting it to envDurationMs.
+ * Press 'g' to toggle use of dynamics in gainCurve with gesture.
+ *
+ * ----- Special FX -----
+ * Press 'l' to loop the hovered brush 4 times.
+ * Press 'L' to run an infinite loop on the hovered brush.
+ * Press ';' to stop loop for the hovered brush.
+ * Press ':' to stop all loops.
+ * Press 'y' to toggle transform animation test.
+ * Press 'Y' to freeze / unfreeze brush geometric transform animation.
+ * Press 'R' to reset geometric transform of active brush, if it has a transform.
+ * Press 'G' to create a beatBrush.
+ * Press '.' to turn random raindrops audio events on or off.
+ * Press '`' to fade out all instruments.
+ * Press '&' to clear events in granular and sample synths.
+ *
+ * ----- Windowed Buffer -----
+ * Press '[' or ']' to move backward or forward one half window.
+ * Press '{' or '}' to move backward or forward one full window.
+ * Press '\' to rewind the WindowedBuffer.
+ * Press '|' to toggle automatic WindowedBuffer traversal.
+ *
+ * ----- Brush Deletion -----
+ * Press 'x' to delete the current active brush shape or the oldest brush shape.
+ * Press 'X' to delete the most recent brush shape.
+ * Press '≈' to option-x on MacOS keyboard, clear all brushes.
+ *
+ * ----- Network -----
+ * Press '=' to send UDP message to Max (simpleAudioIO.maxpat): reverb ON.
+ * Press '-' to send UDP message to Max (simpleAudioIO.maxpat): reverb OFF.
+ * Press '+' to send UDP message to Max (simpleAudioIO.maxpat): unused.
+ * Press '_' to send UDP message to Max (simpleAudioIO.maxpat): unused.
+ * Press 'v' to send UDP message to Max (simpleAudioIO.maxpat): small reverb settings.
+ * Press 'V' to send UDP message to Max (simpleAudioIO.maxpat): big reverb settings.
+ *
+ * ----- Help -----
+ * Press 'h' to show help message.
+ * }</pre>
+ * 
+ * <h2>MacOS AUDIO TO MAX SETUP (optional)</h2>
+ * 
+ * In MacOS:<br> 
+ *   Ignore Sound.inputDevice() and Sound.outputDevice(), use the System Settings instead.<br>
+ *   Set Output to BlackHole 16ch.<br>
+ *   Set Input to your external audio hardware, for an external mic: mine is Volt2.<br>
+ *   Open simpleAudioIO.maxpat (in the "examples_data" directory) in Max.<br>
+ *   <br>
+ * Then in Max Audio Status control panel:<br>
+ *   Set Input Device to BlackHole 16ch<br>
+ *   Set Output Device to your external audio hardware, e.g. Volt2<br>
+ *   To receive audio from Processing, create a patcher that gets signals 
+ *   from an adc~, route the adc~ to some sort of effects and out to a dac~.<br>
+ * 
+ *
  */
 public class PerformanceModel extends PApplet implements PANetworkClientINF {
 
@@ -765,8 +864,8 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	void initCustomSettings() {
 		performanceBasePath = sketchPath("examples/examples_data") + File.separator;
 		println("-- performanceBasePath = "+ performanceBasePath);
-		daPath = performanceBasePath;
-		daFilename = "Schumann_Carnaval_-6dBNorm.wav";
+		daPath = performanceBasePath + "/_sonic/";
+		daFilename = "Crotales.wav";
 		preloadFiles(daPath, daFilename);
 	}
 	
@@ -1255,9 +1354,13 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		case 'K': // apply hue and saturation in colors to baseImage and mapImage
 			applyColorMapToDisplay(true);
 			break;
-		case 'b': case 'B': // toggle loading data to both image and audio buffers when you open either an image or an audio file
+		case 'b': // toggle loading data to both image and audio buffers when you open either an image or an audio file
 			isLoadToBoth = !isLoadToBoth;
 			println(isLoadToBoth ? "-- load to both image and audio" : "-- load only to image or audio");
+			break;
+		case 'B': // toggle buffer blending with new audio or image files
+			isBlending = !isBlending;
+			println(isBlending ? "New files blend with the buffer." : "New files replace the buffer.");
 			break;
 		case 'f': case 'F': // open a folder with JSON brush data and load all files
 			chooseGestureLibraryFolder();
@@ -1543,7 +1646,8 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(" * Press 'j' to save the active brush curve and config to JSON files.");
 		println(" * Press 'J' to save all brushes curve and config to JSON Session file.");
 		println(" * Press 'o' to open an audio file, image file, or JSON file.");
-		println(" * Press 'b' or 'B' to toggle loading data to both image and audio buffers when you open a file.");
+		println(" * Press 'b' to toggle loading data to both image and audio buffers when you open a file.");
+		println(" * Press 'B' to toggle buffer blending with new audio or image files.");
 		println(" * Press 'w' to write the display image to the audio buffer.");
 		println(" * Press 'W' to write the audio buffer to the display image.");
 		
@@ -2110,7 +2214,13 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate 
 				+", buffer sample rate = "+ bufferSampleRate
 				+", audio output sample rate = "+ audioOut.sampleRate());
-		updateAudioChain(sig, bufferSampleRate);
+		if (isBlending) {
+		    blendInto(playBuffer, buff, 0.5f, false, -12.0f);
+		    updateAudioChain(playBuffer.getChannel(0), bufferSampleRate);
+		}
+		else {
+		    updateAudioChain(buff.getChannel(0), bufferSampleRate);
+		}
 		if (isLoadToBoth) {
 			if (isVerbose) println("---- loading to both ----");
 			writeAudioToImage(audioSignal, mapper, mapImage, chan);
@@ -2119,6 +2229,41 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		}
 		totalShift = 0;    // reset animation shift when audio is reloaded
 	}
+	
+	/**
+	 * Blends audio data from buffer "src" into buffer "dest" in place.
+	 *
+	 * The formula per sample is:
+	 *    dest[i] = weight * src[i] + (1 - weight) * dest[i]
+	 *
+	 * @param dest   Destination buffer (will be modified)
+	 * @param src    Source buffer to blend into dest
+	 * @param weight Blend ratio (0.0 = keep dest, 1.0 = replace with src)
+	 */
+	public static void blendInto(MultiChannelBuffer dest, MultiChannelBuffer src, float weight, boolean normalize, float targetDB) {
+		// Clamp blend ratio to [0, 1]
+		weight = Math.max(0f, Math.min(1f, weight));
+		float invWeight = 1f - weight;
+		// Match dimensions safely
+		int channels = Math.min(dest.getChannelCount(), src.getChannelCount());
+		int frames = Math.min(dest.getBufferSize(), src.getBufferSize());
+		// Perform blending directly on dest channels
+		for (int c = 0; c < channels; c++) {
+			float[] d = dest.getChannel(c);
+			float[] s = src.getChannel(c);
+			for (int i = 0; i < frames; i++) {
+				d[i] = weight * s[i] + invWeight * d[i];
+			}
+		}
+		if (normalize) {
+		    for (int c = 0; c < channels; c++) {
+		        float[] d = dest.getChannel(c);
+		        AudioUtility.normalizePeakDb(d, targetDB);
+		    }
+
+		}
+	}
+
 
 	/**
 	 * Attempts to load image data from a selected file into mapImage, then calls writeImageToAudio() 
