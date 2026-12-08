@@ -21,7 +21,9 @@ import net.paulhertz.pixelaudio.*;
  * that visits every pixel in a bitmap: the signal's lookup table for pixels is
  * a list of the array indices of the pixels it visits, in the order it visits
  * them. In PixelAudio documentation we refer to this path as the "signal path"
- * over the image. By convention, pixel array coordinates start at (0,0) in the
+ * over the image. 
+ * </p><p>
+ * By convention, pixel array coordinates start at (0,0) in the
  * upper left corner of a bitmap, and proceed in "row major" order, left to
  * right, top to bottom. We could call this the "image path" over the image.
  * Unlike the signal path, the image path pixel order is fixed. The image has
@@ -95,8 +97,9 @@ public class LookupTables extends PApplet {
 	// LAYOUT
 	int drawingScale;          // scaling of drawing == imageWidth / gen.getWidth()
 	int offset = 0;            // offset of big text
-	int bigTextSize = 64;      // big text size
-	int smallTextSize = 32;    // small text size
+	int bigTextSize = genW > 4 ? 36 : 72;      // big text size
+	int smallTextSize = genW > 4 ? 24 : 48;    // small text size
+	int lineWeight = 2;        // weight of lines in signal path
 	boolean isHideNumbers = false;    // show or hide the numbers, good idea when genW and genH are 16 or 32 or 64...
 	boolean isHideLines = false;      // show or hide the lines, good idea when genW and genH greater than 128...
 
@@ -399,7 +402,7 @@ public class LookupTables extends PApplet {
 		int y2 = 0;
 		int pos = 0;
 		pushStyle();
-		strokeWeight(1);
+		strokeWeight(lineWeight);
 		stroke(255, 216);
 		for (int[] coordinate : coords) {
 			if (pos == 0) {

@@ -18,7 +18,7 @@ import net.paulhertz.pixelaudio.*;
  *  HilbertGen hGen;              // a PixelMapGen for generating a Hilbert curve signal path
  *  PixelAudioMapper mapper;      // a class initialized with a PixelMapGen, for mapping and transcoding audio samples and RGB pixels
  *  PImage mapImage;              // a bitmap image for display
- *  int[] spectrum;               // an array of colors to write along the "signal path" in mapImage
+ *  int[] spectrum;               // an array of colors to write along the "signal path" in mapImage  (optional but useful)
  * 
  *	public void setup() { 
  *	  pixelaudio = new PixelAudio(this);     // 1. initialize PixelAudio library  

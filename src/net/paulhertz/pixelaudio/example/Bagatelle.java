@@ -246,6 +246,8 @@ import net.paulhertz.pixelaudio.sampler.*;
  * <p>See Issue #45 <a href="https://github.com/Ignotus-mago/PixelAudio/issues/45">Noise in Sampler Instruments</a> 
  * for information about suggested {@code poolSize} and {@code maxVoices} usage with Sampler synth.</p>
  * 
+ * KEY COMMANDS
+ * 
  * <pre>{@code 
  * ----- Audio Gain -----
  * Press UP ARROW to increase audio output volume by 1.0 or 3.0 dB (+shift).
@@ -314,12 +316,13 @@ import net.paulhertz.pixelaudio.sampler.*;
  * }</pre>
  * 
  * 
- * <h2>MacOS AUDIO TO MAX SETUP</h2>
+ * <h2>MacOS AUDIO TO MAX SETUP (optional)</h2>
  * 
  * In MacOS:<br> 
  *   Ignore Sound.inputDevice() and Sound.outputDevice(), use the System Settings instead.<br>
- *   Set Output to BlackHole 16ch<br>
- *   Set Input to your external audio hardware, for an external mic: mine is Volt2<br>
+ *   Set Output to BlackHole 16ch.<br>
+ *   Set Input to your external audio hardware, for an external mic: mine is Volt2.<br>
+ *   Open simpleAudioIO.maxpat (in the "examples_data" directory) in Max.<br>
  *   <br>
  * Then in Max Audio Status control panel:<br>
  *   Set Input Device to BlackHole 16ch<br>
