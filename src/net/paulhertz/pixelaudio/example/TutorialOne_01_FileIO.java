@@ -121,6 +121,7 @@ import ddf.minim.*;
  * The first method uses the built-in ADSR supplied on initializing PASamplerInstrument.
  * The second method allows you to supply your own ADSR. Press the 'r' key to have this
  * sketch trigger sounds with a randomly selected envelope from adsrList. 
+ * In this demo, the sounds are monophonic. Later demos will use stereo panning. 
  * <p>
  * PASamplerInstrument and the other audio instruments in net.paulhertz.pixelaudio.sampler play
  * an audio event for the requested duration (samplelen) using the attack, decay, and sustain
