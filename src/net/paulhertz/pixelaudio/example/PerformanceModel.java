@@ -71,8 +71,27 @@ import net.paulhertz.pixelaudio.sampler.*;
  * audio, image, brush, or session data. The remaining commands are printed by {@link #showHelp()}.
  * Customize {@link OK_PerformancePreset}, {@link #runPerformanceCue(char)},
  * {@link #loadPerformanceGen()}, and {@link #initCustomSettings()} for a particular performance.
- * {@link WindowedBuffer} buffer traversal code is marked with {@code // *** WindowedBuffer support *** //}.
  * </p>
+ * <h2>WindowBuffer Features</h2>
+ * <p>
+ * {@link WindowedBuffer} buffer traversal code is marked with {@code // *** WindowedBuffer support *** //}.
+ * Edit the defaults at the start of {@link #setup()} when adapting this sketch.
+ * </p>
+ * <ul>
+ * <li><b>Mapper-sized playback (default).</b> Leave {@code useWindowedBuffer} and
+ * {@code isWindowing} false. With {@code isLoadToBoth} true, loading audio also
+ * updates the image. Enable {@code isBlending} for a 50/50 audio mix over the
+ * overlapping samples when the buffer sample rates match.</li>
+ * <li><b>Window traversal with audio visualization.</b> Set {@code useWindowedBuffer}
+ * and {@code isLoadToBoth} true. Press {@code |} to start or pause automatic
+ * traversal, or use the window movement keys to step manually.</li>
+ * <li><b>Independent display and audio.</b> Set {@code isLoadToBoth} false in
+ * either playback mode. Audio-file loads and window movement preserve the image,
+ * and image-file loads leave the audio source in place.</li>
+ * </ul>
+ * <p>In windowed mode, audio files replace the full backing source even while
+ * traversal is paused. The blend switch still applies to eligible image loads.</p>
+ *
  * 
  *
  * KEY COMMANDS 
@@ -83,17 +102,17 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press DOWN ARROW to decrease audio output volume by 1.0 or 3.0 dB (+shift).
  * Press RIGHT ARROW to increase current instrument gain by 3.0 dB.
  * Press LEFT ARROW to decrease current instrument gain by 3.0 dB.
- * Press '`' to fade out all instruments.
+ * Press '`' to fade out all instruments and cancel all loops.
  *
  * ----- Presets and Cues -----
- * Keys 1 through 9 are reserved for triggering Performance Presets 1-9, '0' will clear all presets.
+ * Press 1 through 4 to toggle the example presets, or 0 to clear them. Keys 5 through 9 are reserved.
  *
  * ----- Drawing, Audio Settings, Playback -----
- * Press TAB to set brush to active, if cursor is over a brush.
+ * Press TAB to open the hovered brush's editor in an editable mode.
  * Press ' ' to (spacebar) trigger a brush if we're hovering over a brush, otherwise trigger a point event.
- * Press 'm' to toggle doMagicClick, play brushstroke in same rectangle as mouse on click or spacebar.
- * Press 'a' to toggle animation.
- * Press 'A' to change animation shift  or automatic window traversal rate.
+ * Press 'm' to toggle searching the cursor's rectangle for a brush when pressing Space.
+ * Press 'a' to toggle animation, turning off window traversal when enabled.
+ * Press 'A' to change the animation shift and window hop size.
  * Press 't' to switch between Granular, Sampler, and Play Only modes.
  * Press 'z' to change the drawing mode of the hover brush.
  * Press 'q' to automatically set an active GRANULAR brush to have an optimized number of samples.
@@ -104,7 +123,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press 'P' to toggle useLinearPointTraversal (granular click event behavior).
  * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).
  * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.
- * Press '*' to turn automatic audio path coloring on file load on and off.
+ * Press '*' to toggle automatic coloring when an audio load or window refresh updates the display.
  * Press 'r' to reset instrument configuration to defaults in GUI.
  * Press 'c' or 'C' to print the current configuration status to the console.
  *
@@ -113,8 +132,8 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press 'j' to save the active brush curve and config to JSON files.
  * Press 'J' to save all brushes curve and config to JSON Session file.
  * Press 'o' to open an audio file, image file, or JSON file.
- * Press 'b' to toggle loading data to both image and audio buffers when you open a file.
- * Press 'B' to toggle buffer blending with new audio or image files.
+ * Press 'b' to toggle linked audio and image updates on file load and window movement.
+ * Press 'B' to toggle blending for mapper-sized audio loads and all-channel image loads.
  * Press 'w' to write the display image to the audio buffer.
  * Press 'W' to write the audio buffer to the display image.
  *
@@ -124,26 +143,27 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press 'g' to toggle use of dynamics in gainCurve with gesture.
  *
  * ----- Special FX -----
- * Press 'l' to loop the hovered brush 4 times.
- * Press 'L' to run an infinite loop on the hovered brush.
- * Press ';' to stop loop for the hovered brush.
+ * Press 'l' to loop the hovered brush 4 times, or active brush if there's no hovered brush.
+ * Press 'L' to run an infinite loop on the hovered brush, or active brush if there's no hovered brush.
+ * Press ';' to stop loop for the hovered brush, or active brush if there's no hovered brush.
  * Press ':' to stop all loops.
  * Press 'y' to toggle transform animation test.
  * Press 'Y' to freeze / unfreeze brush geometric transform animation.
- * Press 'R' to reset geometric transform of active brush, if it has a transform.
+ * Press 'R' to reset the active brush's transform, or reset instrument defaults if there is no transform.
  * Press 'G' to create a beatBrush.
  * Press '.' to turn random raindrops audio events on or off.
- * Press '`' to fade out all instruments.
- * Press '&' to clear events in granular and sample synths.
+ * Press '`' to fade out all instruments and cancel all loops.
+ * Press '&' to clear synth events, release voices, and cancel all loops.
  *
  * ----- Windowed Buffer -----
+ * These commands require an installed audio window.
  * Press '[' or ']' to move backward or forward one half window.
  * Press '{' or '}' to move backward or forward one full window.
  * Press '\' to rewind the WindowedBuffer.
- * Press '|' to toggle automatic WindowedBuffer traversal.
+ * Press '|' to toggle automatic window traversal. Starting traversal turns off image animation.
  *
  * ----- Brush Deletion -----
- * Press 'x' to delete the current active brush shape or the oldest brush shape.
+ * Press 'x' to delete the hovered brush, or the oldest brush if none is hovered.
  * Press 'X' to delete the most recent brush shape.
  * Press '≈' to option-x on MacOS keyboard, clear all brushes.
  *
@@ -213,9 +233,10 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	int imageFileWidth;
 	int imageFileHeight;
 	
-	boolean isLoadToBoth = true;    // if true, load newly opened file both to audio and to video
-	boolean isBlending = false;
-
+	/** If true, load newly opened image or audio files to audioSignal and mapImage. */
+	boolean isLoadToBoth;
+	/** Enables blending for mapper-sized audio loads and whole-color image loads. */
+	boolean isBlending;
 
 	/* ------------------------------------------------------------------ */
 	/*                          AUDIO VARIABLES                           */
@@ -245,11 +266,13 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	WindowedBuffer windowBuff;
 	/** Number of samples advanced per frame during automatic traversal. */
 	int windowHopSize = 64;
-	/** Whether draw() advances the window on every frame. */
-	boolean isWindowing = false;
+	/** Selects full-file backing or mapper-sized playback in setup(), before initAudio(). */
+	boolean useWindowedBuffer;
+	/** Whether draw() automatically advances an installed audio window. */
+	boolean isWindowing;
 	/** Window traversal state saved while a file chooser is open. */
 	boolean oldIsWindowing = false;
-	/** True after the backing source and its instrument bindings are installed. */
+	/** True when the installed audio source is ready to bind to instruments. */
 	boolean windowAudioReady = false;
 	/** Tracks the source currently bound to the Sampler pool. */
 	MultiChannelBuffer samplerSourceRef;
@@ -743,6 +766,11 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	}
 	
 	public void setup() {
+		// Playback and file-loading defaults for this performance.
+		isLoadToBoth = true;
+		isBlending = false;
+		useWindowedBuffer = false;
+		isWindowing = false;
 		// Use a common professional-audio sample rate and a responsive visual frame rate.
 		sampleRate = 48000;
 		frameRate(120);
@@ -892,6 +920,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		// load the file into audio buffer and Brightness channel of display image (mapImage)
 		// if audio is also loaded to the image, will set baseImage to the new image 
 		fileSelected(sourceFile);
+		if (!isLoadToBoth) return;
 		// overlay colors on mapImage
 		mapImage.loadPixels();
 		applyColor(colors, mapImage.pixels, mapper.getImageToSignalLUT());
@@ -905,7 +934,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		// *** WindowedBuffer support *** //
 		if (isWindowing && windowBuff != null) {
 			refreshWindowFromBacking(true);
-			if (applyColorMapOnLoad) applyColorMapToDisplay(true);
+			if (isLoadToBoth && applyColorMapOnLoad) applyColorMapToDisplay(true);
 		}
 		image(mapImage, 0, 0);
 		handleDrawing();          // handle interactive drawing and audio events created by drawing
@@ -1247,7 +1276,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		String msg;
 		if ("0123456789".contains("" + key)) {numericKey(key);}
 		switch(key) {
-		case TAB: // set brush to active, if cursor is over a brush
+		case TAB: // set hovered brush to active and open brush editor if brush is editable
 			if (isEditable() && hoverBrush !=  null) openBrushEditor(hoverBrush);
 			break;
 		case ' ': // (spacebar) trigger a brush if we're hovering over a brush, otherwise trigger a point event
@@ -1272,7 +1301,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 				handleClickOutsideBrush(clipToWidth(mouseX), clipToHeight(mouseY));
 			}
 			break;
-		case 'a': // toggle animation
+		case 'a': // toggle animation, turns off window traversal when true
 			isAnimating = !isAnimating;
 		    if (isAnimating) {
 		        isWindowing = false;
@@ -1281,7 +1310,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		        ? "-- animation is ON; window traversal is OFF"
 		        : "-- animation is OFF");
 		    break;
-		case 'A': // change animation shift  or automatic window traversal rate
+		case 'A': // change animation shift and automatic window traversal hop size
 			// animation is synchronized with the audio when we trigger an audio event once every frame
 			// we can calculate with the actual rate, frameRate, or our requested rate, videoFrameRate
 			float rate = this.frameRate;    
@@ -1291,7 +1320,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			windowHopSize = (int) shift;
 			println("-- shift = windowHopSize = "+ shift);
 			println("   windowing is "+ isWindowing +", animating is "+ isAnimating);
-			if (isWindowing) {
+			if (windowBuff != null) {
 				windowBuff.setHopSize(windowHopSize);
 			}
 			break;
@@ -1354,13 +1383,13 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		case 'K': // apply hue and saturation in colors to baseImage and mapImage
 			applyColorMapToDisplay(true);
 			break;
-		case 'b': // toggle loading data to both image and audio buffers when you open either an image or an audio file
+		case 'b': // toggle isLoadToBoth, linking image or audio updates when true, separating them when false
 			isLoadToBoth = !isLoadToBoth;
 			println(isLoadToBoth ? "-- load to both image and audio" : "-- load only to image or audio");
 			break;
-		case 'B': // toggle buffer blending with new audio or image files
+		case 'B': // toggle blending for mapper-sized audio loads and all-channel image loads; audio blending is bypassed when useWindowedBuffer is true
 			isBlending = !isBlending;
-			println(isBlending ? "New files blend with the buffer." : "New files replace the buffer.");
+			println(isBlending ? "New files blend with the audio or image buffer." : "New files replace the audio or image the buffer.");
 			break;
 		case 'f': case 'F': // open a folder with JSON brush data and load all files
 			chooseGestureLibraryFolder();
@@ -1385,7 +1414,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			commitMapImageToBaseImage();
 			if (applyColorMapOnLoad) applyColorMapToDisplay(true);
 			break;
-		case 'm': // toggle doMagicClick, play brushstroke in same rectangle as mouse on click or spacebar
+		case 'm': // toggle doMagicClick, play brushstroke on click or spacebar in a determined rectangle - see getBrushInRect()
 			doMagicClick = !doMagicClick;
 			println(doMagicClick ? "-- doMagicClick is true" : "-- doMagicClick is false");
 			break;
@@ -1393,7 +1422,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			pool.cycleMixProfile();
 			println("-- mix profile is "+ pool.getMixProfile().name());
 			break;
-		case 'R': // reset active AudioBrush's transformState to unity, or fall through to reset instrument config
+		case 'R': // reset active brush's transformState, or reset instrument defaults if there's no active brush
 		    if (activeBrush != null && activeBrush.hasTransform()) {
 		        activeBrush.restoreTransform();
 		        activeBrush.transform().resetTransform();
@@ -1439,7 +1468,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 				setActiveBrush(sBeatBrush);
 			} // for PLAY_ONLY, do nothing
 			break;
-		case 'l': // loop hovered brush 4 times
+		case 'l': // loop hovered brush 4 times, or active brush if there's no hovered brush
 			int loops = 4;
 		    if (hoverBrush instanceof GranularBrush gb) {
 		        loopGranularBrush(gb, loops, 150);
@@ -1458,7 +1487,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		        println("-- started sampler loop x4");
 		    }
 			break;
-		case 'L': // run an infinite loop on hovered brush
+		case 'L': // run an infinite loop on hovered brush, or active brush if there's no hovered brush
 		    if (hoverBrush instanceof GranularBrush gb) {
 		        loopGranularBrush(gb, -1, 150);
 		        println("-- started infinite granular loop");
@@ -1476,7 +1505,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		        println("-- started infinite sampler loop");
 		    }
 			break;
-		case ';': // stop loop for hovered brush
+		case ';': // stop loop for hovered brush, or active brush if there's no hovered brush
 			if (hoverBrush != null) {
 				stopLoopsForBrush(hoverBrush);
 				println("-- stopped loops for hover brush");
@@ -1509,7 +1538,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		    isBrushTransformFrozen = !isBrushTransformFrozen;
 		    println("-- brush transform frozen = " + isBrushTransformFrozen);
 		    break;
-		case 'x': // delete the current active brush shape or the oldest brush shape
+		case 'x': // delete current hovered brush or the oldest brush, if none hovered
 			if (hoverBrush != null) {
 				removeHoverBrush();
 			}
@@ -1528,11 +1557,12 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			granularBrushes.clear();
 			samplerBrushes.clear();
 			break;
-		case '`': // fade out all instruments, does not cancel loops
+		case '`': // fade out all instruments and cancel all loops
+			stopAllLoops();
 			suspendScheduledEvents();
 			if (pool != null) pool.fadeOutAll();
 			if (gDir != null) gDir.cancelAndReleaseAll();
-			println("-- fade out all");
+			println("-- fade out all and cancel all loops");
 			break;
 		case '&': // clear events in granular and sample synths
 			clearSynthEvents();
@@ -1554,10 +1584,13 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			resetAudioWindow();
 			break;
 		case '|': // toggle automatic WindowedBuffer traversal
+			if (windowBuff == null) {
+				println("-- No audio window installed. Set useWindowedBuffer before running.");
+				break;
+			}
 			isWindowing = !isWindowing;
 			if (isWindowing) {
 				isAnimating = false;
-				totalShift = 0;
 			}
 			println(isWindowing
 					? "-- WindowBuffer traversal is ON; animation is OFF"
@@ -1591,7 +1624,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 				nd.oscSendSetnum(4, 5120.0f);
 			}
 			break;
-		case '*':
+		case '*': // toggle automatic coloring when loaded audio or a window refresh updates the display
 			applyColorMapOnLoad = !applyColorMapOnLoad;
 			println("-- applyColorMapOnLoad = "+ applyColorMapOnLoad);
 			break;
@@ -1616,17 +1649,17 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(" * Press DOWN ARROW to decrease audio output volume by 1.0 or 3.0 dB (+shift).");
 		println(" * Press RIGHT ARROW to increase current instrument gain by 3.0 dB.");
 		println(" * Press LEFT ARROW to decrease current instrument gain by 3.0 dB.");
-		println(" * Press '`' to fade out all instruments.");
+		println(" * Press '`' to fade out all instruments and cancel all loops.");
 
 		println(" * ----- Presets and Cues -----");
-		println(" * Keys 1 through 9 are reserved for triggering Performance Presets 1-9, '0' will clear all presets.");
+		println(" * Press 1 through 4 to toggle the example presets, or 0 to clear them. Keys 5 through 9 are reserved.");
 
 		println(" * ----- Drawing, Audio Settings, Playback -----");
-		println(" * Press TAB to set brush to active, if cursor is over a brush.");
+		println(" * Press TAB to open the hovered brush's editor in an editable mode.");
 		println(" * Press ' ' to (spacebar) trigger a brush if we're hovering over a brush, otherwise trigger a point event.");
-		println(" * Press 'm' to toggle doMagicClick, play brushstroke in same rectangle as mouse on click or spacebar.");
-		println(" * Press 'a' to toggle animation.");
-		println(" * Press 'A' to change animation shift  or automatic window traversal rate.");
+		println(" * Press 'm' to toggle searching the cursor's rectangle for a brush when pressing Space.");
+		println(" * Press 'a' to toggle animation, turns off window traversal when true.");
+		println(" * Press 'A' to change animation shift and automatic window traversal hop size.");
 		println(" * Press 't' to switch between Granular, Sampler, and Play Only modes.");
 		println(" * Press 'z' to change the drawing mode of the hover brush.");
 		println(" * Press 'q' to automatically set an active GRANULAR brush to have an optimized number of samples.");
@@ -1637,7 +1670,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(" * Press 'P' to toggle useLinearPointTraversal (granular click event behavior).");
 		println(" * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).");
 		println(" * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.");
-		println(" * Press '*' to turn automatic audio path coloring on file load on and off.");
+		println(" * Press '*' to toggle automatic coloring when loaded audio or a window refresh updates the display.");
 		println(" * Press 'r' to reset instrument configuration to defaults in GUI.");
 		println(" * Press 'c' or 'C' to print the current configuration status to the console.");
 		
@@ -1646,8 +1679,8 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(" * Press 'j' to save the active brush curve and config to JSON files.");
 		println(" * Press 'J' to save all brushes curve and config to JSON Session file.");
 		println(" * Press 'o' to open an audio file, image file, or JSON file.");
-		println(" * Press 'b' to toggle loading data to both image and audio buffers when you open a file.");
-		println(" * Press 'B' to toggle buffer blending with new audio or image files.");
+		println(" * Press 'b' to toggle linked audio and image updates on file load and window movement.");
+		println(" * Press 'B' to toggle blending for mapper-sized audio loads and all channel image loads; audio blending is bypassed when useWindowedBuffer is true.");
 		println(" * Press 'w' to write the display image to the audio buffer.");
 		println(" * Press 'W' to write the audio buffer to the display image.");
 		
@@ -1657,26 +1690,28 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(" * Press 'g' to toggle use of dynamics in gainCurve with gesture .");
 		
 		println(" * ----- Special FX -----");
-		println(" * Press 'l' to loop the hovered brush 4 times.");
-		println(" * Press 'L' to run an infinite loop on the hovered brush.");
-		println(" * Press ';' to stop loop for the hovered brush.");
+		println(" * Press 'l' to loop the hovered brush 4 times, or active brush if there's no hovered brush.");
+		println(" * Press 'L' to run an infinite loop on the hovered brush, or active brush if there's no hovered brush.");
+		println(" * Press ';' to stop loop for the hovered brush, or active brush if there's no hovered brush.");
 		println(" * Press ':' to stop all loops.");
 		println(" * Press 'y' to toggle transform animation test.");
 		println(" * Press 'Y' to freeze / unfreeze brush geometric transform animation.");
-		println(" * Press 'R' to reset geometric transform of active brush, if it has a transform.");    
+		println(" * Press 'R' to reset the active brush's transform, or reset instrument defaults if there is no transform.");
 		println(" * Press 'G' to create a beatBrush.");
 		println(" * Press '.' to turn random raindrops audio events on or off.");
-		println(" * Press '`' to fade out all instruments.");
-		println(" * Press '&' to clear events in granular and sample synths.");
+		println(" * Press '`' to fade out all instruments and cancel all loops.");
+		println(" * Press '&' to clear synth events, release voices, and cancel all loops.");
 
-		println(" * ----- Windowed Buffer -----");
-		println(" * Press '[' or ']' to move backward or forward one half window.");
-		println(" * Press '{' or '}' to move backward or forward one full window.");
-		println(" * Press '\\' to rewind the WindowedBuffer.");
-		println(" * Press '|' to toggle automatic WindowedBuffer traversal.");
+		if (useWindowedBuffer) {
+			println(" * ----- Windowed Buffer -----");
+			println(" * Press '[' or ']' to move backward or forward one half window.");
+			println(" * Press '{' or '}' to move backward or forward one full window.");
+			println(" * Press '\\' to rewind the WindowedBuffer.");
+			println(" * Press '|' to toggle automatic window traversal. Starting traversal turns off image animation.");
+		}
 		
 		println(" * ----- Brush Deletion -----");
-		println(" * Press 'x' to delete the current active brush shape or the oldest brush shape.");
+		println(" * Press 'x' to delete the current hovered brush or the oldest brush, if none hovered.");
 		println(" * Press 'X' to delete the most recent brush shape.");
 		println(" * Press '≈' to option-x on MacOS keyboard, clear all brushes.");
 		
@@ -1824,7 +1859,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		if (windowBuff == null) return;
 		windowBuff.reset();
 		refreshWindowFromBacking(false);
-		if (applyColorMapOnLoad) applyColorMapToDisplay(true);
+		if (isLoadToBoth && applyColorMapOnLoad) applyColorMapToDisplay(true);
 	}
 
 	// *** WindowedBuffer support *** //a |\
@@ -1834,7 +1869,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		int next = PixelAudioMapper.wrap(windowBuff.getIndex() + delta, backingSignal.length);
 		windowBuff.setIndex(next);
 		refreshWindowFromBacking(false);
-		if (applyColorMapOnLoad) applyColorMapToDisplay(true);
+		if (isLoadToBoth && applyColorMapOnLoad) applyColorMapToDisplay(true);
 	}
 	
 	/**
@@ -2183,51 +2218,73 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			println("----- No audio, image, or JSON file was selected.");
 		}
 		isAnimating = oldIsAnimating;
-		isWindowing = oldIsWindowing;
+		isWindowing = oldIsWindowing && windowBuff != null;
 	}
 
 	/**
-	 * Attempts to load audio data from a selected file into playBuffer, then calls
-	 * writeAudioToImage() to transcode audio data and write it to mapImage.
-	 * If doResample is true, resamples files whose sample rate differs from the current audio output.
-	 * If you want to load the image file and audio file separately, comment out writeAudioToImage(). 
+	 * Loads a mono file, optionally resampling it to the audio output rate.
+	 * Full-file backing mode replaces the source that WindowedBuffer traverses
+	 * and copies its first window into playBuffer. Mapper-sized playback mode loads directly
+	 * into playBuffer, optionally blending 50/50 over the overlapping samples.
+	 * In both modes, isLoadToBoth controls whether the load also replaces
+	 * the display image.
 	 * 
 	 * @param audFile    an audio file
 	 */
 	public void loadAudioFile(File audFile) {
 		MultiChannelBuffer buff = new MultiChannelBuffer(1024, 1);
-		fileSampleRate =  minim.loadFileIntoBuffer(audFile.getAbsolutePath(), buff);
-		if (fileSampleRate <= 0) {
+		float inputRate = minim.loadFileIntoBuffer(audFile.getAbsolutePath(), buff);
+		if (inputRate <= 0 || buff.getBufferSize() == 0) {
 			println("-- Unable to load file. File may be empty, wrong format, or damaged.");
 			return;
 		}
-		float sig[];
-		if (fileSampleRate != audioOut.sampleRate() && doResample) {
-			sig = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
-			bufferSampleRate = audioOut.sampleRate();
+		float outputRate = audioOut.sampleRate();
+		float sourceRate = inputRate;
+		float[] sig = buff.getChannel(0);
+		if (doResample && inputRate != outputRate) {
+			sig = AudioUtility.resampleMonoToOutput(sig, inputRate, audioOut);
+			sourceRate = outputRate;
 		}
-		else {
-	        sig = Arrays.copyOf(buff.getChannel(0), buff.getBufferSize());
-	        bufferSampleRate = fileSampleRate;
-		}		
-		this.audioFileLength = sig.length;
+		int loadedLength = sig.length;
+		if (isBlending && useWindowedBuffer) {
+			if (isVerbose) {
+				println("-- WindowedBuffer load: blend bypassed. Replacing the full backing source.");
+			}
+		}
+		else if (isBlending && playBuffer != null) {
+			if (bufferSampleRate == sourceRate) {
+				// Keep the live playback buffer intact until the mix is ready.
+				float[] mixed = Arrays.copyOf(playBuffer.getChannel(0), mapper.getSize());
+				int overlap = Math.min(mixed.length, sig.length);
+				for (int i = 0; i < overlap; i++) {
+					mixed[i] = 0.5f * mixed[i] + 0.5f * sig[i];
+				}
+				sig = mixed;
+			}
+			else if (isVerbose) {
+				println("-- Audio-file blend bypassed because sample rates differ. Replacing playBuffer.");
+			}
+		}
+		updateAudioChain(sig, sourceRate, useWindowedBuffer);
+		fileSampleRate = inputRate;
+		audioFileLength = loadedLength;
+		if (isVerbose) {
+			println(useWindowedBuffer
+					? "-- Audio loaded into the full-file backing buffer."
+					: "-- Audio loaded into the mapper-sized playBuffer.");
+		}
 		if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate 
 				+", buffer sample rate = "+ bufferSampleRate
 				+", audio output sample rate = "+ audioOut.sampleRate());
-		if (isBlending) {
-		    blendInto(playBuffer, buff, 0.5f, false, -12.0f);
-		    updateAudioChain(playBuffer.getChannel(0), bufferSampleRate);
-		}
-		else {
-		    updateAudioChain(buff.getChannel(0), bufferSampleRate);
-		}
-		if (isLoadToBoth) {
+		// Window refresh handles the image when loading to both in backing mode.
+		if (!useWindowedBuffer && isLoadToBoth) {
 			if (isVerbose) println("---- loading to both ----");
 			writeAudioToImage(audioSignal, mapper, mapImage, chan);
 			commitMapImageToBaseImage();
-			if (applyColorMapOnLoad) applyColorMapToDisplay(true);
 		}
-		totalShift = 0;    // reset animation shift when audio is reloaded
+		if (isLoadToBoth && applyColorMapOnLoad) {
+			applyColorMapToDisplay(true);
+		}
 	}
 	
 	/**
@@ -2675,26 +2732,36 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	public void initAudio() {
 		// *** WindowedBuffer support *** //
 		windowAudioReady = false;
-		// initialize the MInim library
+		// initialize the Minim library
 		minim = new Minim(this);
 		// use the getLineOut method of the Minim object to get an AudioOutput object
 		this.audioOut = minim.getLineOut(Minim.STEREO, 1024, sampleRate);
 		// set the gain lower to avoid clipping from multiple voices (UP and DOWN arrow keys adjust)
 		audioOut.setGain(outputGain); 
-		println("---- audio out gain is "+ nf(audioOut.getGain(), 0, 2) +", sample rate is "+ sampleRate);
+		bufferSampleRate = audioOut.sampleRate();
+		println("---- audio out gain is "+ nf(audioOut.getGain(), 0, 2) +", sample rate is "+ bufferSampleRate);
 		// create a Minim MultiChannelBuffer with one channel, buffer size equal to mapSize
 		// the buffer will not have any audio data -- you'll need to open a file for that
 		mapSize = mapper.getSize();
 		this.playBuffer = new MultiChannelBuffer(mapSize, 1);
-		audioSignal = Arrays.copyOf(playBuffer.getChannel(0), mapSize);
+		audioSignal = playBuffer.getChannel(0);
 		granSignal = audioSignal;
 		this.audioLength = audioSignal.length;
+		totalShift = 0;
 		// precautionary measure
 		samplerEnv = envPreset("Soft");
 		// initialize event animation tracking arrays
 		initTimedEventLists();
-		installBackingSource(audioSignal, audioOut.sampleRate());
-		refreshWindowFromBacking(false);
+		if (useWindowedBuffer) {
+			installBackingSource(audioSignal, bufferSampleRate);
+			refreshWindowFromBacking(false);
+		}
+		else {
+			isWindowing = false;
+			windowBuff = null;
+			backingSignal = null;
+			backingBuffer = null;
+		}
 		windowAudioReady = true;
 		ensureGranularReady();
 		ensureSamplerReady();
@@ -2723,7 +2790,6 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		backingBuffer = new MultiChannelBuffer(backingSignal.length, 1);
 		backingBuffer.setChannel(0, backingSignal);
 		bufferSampleRate = sourceSampleRate;
-		audioFileLength = backingSignal.length;
 		windowBuff = new WindowedBuffer(backingSignal, windowSize, windowHopSize);
 		granSignal = backingSignal;
 		println("---- WindowBuffer backing source length = " + backingSignal.length
@@ -2732,7 +2798,9 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	}
 
 	// *** WindowedBuffer support *** //
-	/** Copies the current backing-source window into the display and visible audio buffer. */
+	/** Copies the current backing-source window into playBuffer and optionally into the display,
+	 * when {@code isLoadToBoth} is true. Advances the buffer when {@code advance} is true.
+	 */
 	void refreshWindowFromBacking(boolean advance) {
 		if (windowBuff == null || backingSignal == null || backingSignal.length == 0) return;
 		if (advance) windowBuff.nextWindow();
@@ -2747,13 +2815,14 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			playBuffer = new MultiChannelBuffer(targetSize, 1);
 		}
 		playBuffer.setChannel(0, audioSignal);
-		totalShift = 0;
-		writeAudioToImage(audioSignal, mapper, mapImage, chan);
-		commitMapImageToBaseImage();
+		if (isLoadToBoth) {
+			writeAudioToImage(audioSignal, mapper, mapImage, chan);
+			commitMapImageToBaseImage();
+		}
 	}
 
 	// *** WindowedBuffer support *** //
-	/** Stops events and releases source bindings before installing a new backing buffer. */
+	/** Stops events and releases instrument bindings before replacing the audio source. */
 	void suspendWindowAudio() {
 		windowAudioReady = false;
 		suspendScheduledEvents();
@@ -3175,12 +3244,12 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 * Prepares Granular instruments and assets
 	 */
 	void ensureGranularReady() {
+	    if (!windowAudioReady) return;
 	    if (gSynth == null) {
 	    	ADSRParams granEnv = new ADSRParams(1.0f, 0.005f, 0.02f, 0.875f, 0.025f);
 	    	gSynth = buildGranSynth(audioOut, granEnv, gMaxVoices);
 	    }
-	    if (backingSignal != null) granSignal = backingSignal;
-	    else if (granSignal == null) granSignal = (audioSignal != null) ? audioSignal : playBuffer.getChannel(0);
+	    granSignal = backingGranularSignal();
 	    if (gParamsFixed == null) {
 	    	initGranularParams();
 	    }
@@ -3228,36 +3297,56 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 
 		
 	/**
-	 * Bottleneck "commit" method for audio state. 
-     * 
-     * Takes an arbitrary input signal and installs it as the canonical audio signal
-     * used by the system. This method:
-     *
-     *  - Resizes/pads/truncates the input to mapper.getSize()
-     *  - Copies the data to ensure no external aliasing
-     *  - Updates audioSignal (canonical signal handled by application code)
-     *  - Updates playBuffer (audio buffer used by Minim audio library methods)
-     *  - Propagates the buffer to active instruments: edit this part for your own code
-     * 
-     * This is the ONLY method that should mutate the global audio signal state.
-     * 
-     * In PixelAudio examples, the signal is typically loaded from a file, but
-     * it could also be signal cached in memory, a signal generated by code, audio
-     * captured live, etc. 
-	 * 
-	 * @param sig                 an audio signal
-	 * @param bufferSampleRate    audio sample rate for sig,
-	 *                            usually obtained when reading from an audio file
+	 * Commits an input signal from a file, generated audio, or another source.
+	 * Copies the input into sketch-owned storage and rebinds the sampler and
+	 * granular instruments after installing it.
+	 * <p>
+	 * With full-file backing, the backing source retains the entire input
+	 * and is padded if needed to fit one window. The first mapper-sized
+	 * window becomes audioSignal and playBuffer. Its rendered image
+	 * becomes the new base image only when isLoadToBoth is enabled.
+	 * </p><p>
+	 * With direct playback without backing, the input is padded or truncated to
+	 * the mapper size and becomes audioSignal and playBuffer. The caller controls
+	 * image updates. The display shift resets when a new base image is committed.
+	 * </p><p>
+	 * This method is intended as the single point for modifying global audio state.
+	 * </p>
+	 *
+	 * @param sig              input audio samples
+	 * @param sourceSampleRate sample rate of the input
+	 * @param loadToBacking    whether to install a full-file backing source
 	 */
-	void updateAudioChain(float[] sig, float bufferSampleRate) {
-		this.bufferSampleRate = bufferSampleRate;
-		// *** WindowedBuffer support *** //
+	void updateAudioChain(float[] sig, float sourceSampleRate, boolean loadToBacking) {
+		int targetSize = mapper.getSize();
+		if (targetSize <= 0) return;
+
 		suspendWindowAudio();
-		installBackingSource(sig, bufferSampleRate);
-		refreshWindowFromBacking(false);
+		bufferSampleRate = sourceSampleRate;
+		if (loadToBacking) {
+			installBackingSource(sig, sourceSampleRate);
+			refreshWindowFromBacking(false);
+		}
+		else {
+			isWindowing = false;
+			windowBuff = null;
+			backingSignal = null;
+			backingBuffer = null;
+			audioSignal = (sig == null) ? new float[targetSize] : Arrays.copyOf(sig, targetSize);
+			audioLength = targetSize;
+			if (playBuffer == null || playBuffer.getBufferSize() != targetSize) {
+				playBuffer = new MultiChannelBuffer(targetSize, 1);
+			}
+			playBuffer.setChannel(0, audioSignal);
+		}
 		windowAudioReady = true;
 		ensureSamplerReady();
 		ensureGranularReady();
+	}
+
+	/** Commits non-file audio using the currently installed buffer model. */
+	void updateAudioChain(float[] sig, float sourceSampleRate) {
+		updateAudioChain(sig, sourceSampleRate, windowBuff != null);
 	}
 
 	void updateAudioChain(float[] sig) {
