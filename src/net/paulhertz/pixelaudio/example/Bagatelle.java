@@ -930,6 +930,12 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	        CueResult apply(GestureGranularConfig.Builder cfg, PACurveMaker curve, Bagatelle app) {
 	            return new CueResult(curve, cfg);
 	        }	    
+	    },
+	    CODA('7') {
+	        @Override
+	        CueResult apply(GestureGranularConfig.Builder cfg, PACurveMaker curve, Bagatelle app) {
+	            return new CueResult(curve, cfg);
+	        }	    
 	    };
 
 	    final char key;
@@ -1097,7 +1103,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	}
 
 	/** current performance mode */
-	PerformanceMode pMode = PerformanceMode.OK_USER_PRESETS;
+	PerformanceMode pMode = PerformanceMode.DEADBODYWORKFLOW;
 	
 	boolean doPlayOnNewBrush = false;    // play audio when a curve is drawn
 	boolean doPlayWhileDrawing = false;  // play audio events while drawing, or not
@@ -2364,12 +2370,16 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 				this.doPlayWhileDrawing = false;
 				this.usePitchedGrains = false;
 				this.pitchJitter = 0.1f;
-				fileSelected(new File(daPath + "session_02/dbwf_02_session.json"));
+				fileSelected(new File(daPath + "session_03/dbwf_03_session.json"));
 				resetConfigToDefaults(); 
 				break;
 			case '6': // CLOSE
-				fileSelected(new File(daPath + "session_02/dbwf_02_session.json"));
+				fileSelected(new File(daPath + "session_03/dbwf_03_session.json"));
 				resetConfigToDefaults(); 
+				break;
+			case '7':
+				// an odd way to give a command, but possible
+				this.playBrushstrokes(BrushPlaybackMode.BOTH, 10, true);
 				break;
 			}  // switch (key)
 			break;
