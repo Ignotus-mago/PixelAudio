@@ -336,6 +336,48 @@ public class PACurveMaker implements PAGesture {
 	}
 	
 	/**
+	 * Creates an independent copy of a gesture, including its timing, drawing
+	 * settings, and any custom brush shape. Derived geometry is rebuilt lazily.
+	 *
+	 * @param source the PACurveMaker instance to copy
+	 */
+	public PACurveMaker(PACurveMaker source) {
+		dragPoints = source.copyAllPoints();
+		dragTimes = source.dragTimes.clone();
+		timeStamp = source.timeStamp;
+		timeOffset = source.timeOffset;
+		rdpPoints = new ArrayList<>();
+		rdpIndices = new ArrayList<>();
+
+		epsilon = source.epsilon;
+		eventSteps = source.eventSteps;
+		polySteps = source.polySteps;
+		isDrawWeighted = source.isDrawWeighted;
+		bezierBias = source.bezierBias;
+		brushSize = source.brushSize;
+		setDrawingProperties(source.dragColor, source.dragWeight,
+				source.rdpColor, source.rdpWeight, source.curveColor, source.curveWeight,
+				source.brushColor, source.brushWeight, source.activeBrushColor,
+				source.hoverBrushColor, source.dimmedBrushColor);
+		eventPointsColor = source.eventPointsColor;
+		eventPointsSize = source.eventPointsSize;
+		flockID = source.flockID;
+
+		if (source.brushIsCustom && source.brushShape != null) {
+			PABezShape original = source.brushShape;
+			PABezShape shape = original.clone();
+			// PABezShape.clone() copies geometry. Preserve the custom styling too.
+			shape.fillColor = original.fillColor;
+			shape.strokeColor = original.strokeColor;
+			shape.weight = original.weight;
+			shape.hasFill = original.hasFill;
+			shape.hasStroke = original.hasStroke;
+			shape.isMarked = original.isMarked;
+			setCustomBrushShape(shape);
+		}
+	}
+
+	/**
 	 * @param dragPoints     a list of points (PVector) where no two successive points are identical
 	 * @param dragTimes      a list of times in milliseconds, successively offset from first entry of 0
 	 * @param startTimeMs    an absolute time in milliseconds, determined by the application, for the gesture to begin
