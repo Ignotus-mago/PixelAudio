@@ -147,8 +147,10 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press 'L' to run an infinite loop on the hovered brush, or active brush if there's no hovered brush.
  * Press ';' to stop loop for the hovered brush, or active brush if there's no hovered brush.
  * Press ':' to stop all loops.
- * Press 'y' to toggle transform animation test.
- * Press 'Y' to freeze / unfreeze brush geometric transform animation.
+ * Press 'Y' to toggle transform animation test.
+ * Press 'y' to toggle brush drag mode. Press and drag an existing brush to move it.
+ * In brush drag mode, hold Option/Alt when pressing a brush to drag a copy.
+ * Press 'O' to pick brushes in playback order. Press 'O' again to commit.
  * Press 'R' to reset the active brush's transform, or reset instrument defaults if there is no transform.
  * Press 'G' to create a beatBrush.
  * Press '.' to turn random raindrops audio events on or off.
@@ -726,7 +728,16 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			new float[] {0.1f, 1.0f, 0.1f} );  // values
  
     boolean isBrushTransformTest = false;      // testing animation feature (key 'y')
-	boolean isBrushTransformFrozen = false;    // freeze animation (key 'Y')
+
+    // dragging brushes to a new location
+	boolean dragBrushMode = false;             // toggle mode to drag brush to new location
+	AudioBrush draggedBrush;                   // the brush to drag
+	boolean brushDragGesture;                  // flag that a brush is being dragged
+	boolean duplicateOnBrushDrag;
+	boolean brushReorderMode;
+	final ArrayList<AudioBrush> brushOrderPicks = new ArrayList<>();
+	int playbackGapTime = 10; // milliseconds
+	int brushDragX, brushDragY;                // dragged brush coordinates
 	
 	boolean isBrushSelectionModal = false;     // if false, select all brushes, otherwise, select by active mode
 	
@@ -1001,10 +1012,11 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	    updateAnimatedBrushes();  
 	    // 1) draw existing brushes
 		drawBrushShapes();
+		if (brushReorderMode) drawBrushReorderHighlights();
 	    // 2) update hover state (pure state update, no action)
 		updateHover();
 	    // 3) if in the process of drawing, accumulate points while mouse is held down
-		if (isEditable()) {
+		if (isEditable() && !dragBrushMode && !brushDragGesture && !brushReorderMode) {
 			if (mousePressed) {
 	            addDrawingPoint(clipToWidth(mouseX), clipToHeight(mouseY));
 			}
@@ -1172,6 +1184,15 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 * The built-in mousePressed handler for Processing, used to begin drawing.
 	 */
 	public void mousePressed() {
+		if (brushReorderMode) return;
+		brushDragGesture = dragBrushMode;
+		if (brushDragGesture) {
+			BrushHit hit = findHoverHit();
+			draggedBrush = hit == null ? null : hit.brush;
+			brushDragX = mouseX;
+			brushDragY = mouseY;
+			return;
+		}
 		if (isEditable()) {
 			initAllPoints();
 	        lastDrawTasteMs = -100000;
@@ -1180,12 +1201,56 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		// expand here to call a handler for mousePressed when editing is not on (mode == PLAY_ONLY)
 	}
 	
+	@Override
+	public void mousePressed(processing.event.MouseEvent event) {
+		mousePressed();
+		duplicateOnBrushDrag = dragBrushMode && !brushReorderMode
+				&& draggedBrush != null && event.isAltDown();
+	}
+
+	/** Moves the pressed brush or, on the first Option/Alt drag, its copy. */
 	public void mouseDragged() {
-		// we don't need to handle dragging -- the draw() loop takes care of drawing to the display
+		if (draggedBrush == null) return;
+
+		int dx = mouseX - brushDragX;
+		int dy = mouseY - brushDragY;
+		if (dx == 0 && dy == 0) return;
+
+		if (duplicateOnBrushDrag) {
+			duplicateOnBrushDrag = false;
+			draggedBrush = duplicateBrushForDrag(draggedBrush);
+			if (draggedBrush == null) return;
+		}
+
+		PACurveMaker curve = draggedBrush.curve();
+		curve.mutateAllPoints(points -> {
+			for (PVector point : points) point.add(dx, dy);
+		});
+		if (curve.brushIsCustom) {
+			PABezShape shape = curve.getBrushShape();
+			if (shape != null) {
+				shape.translateShape(dx, dy);
+				curve.setCustomBrushShape(shape);
+			}
+		}
+		// Move the animation's rest pose too, so restoring it keeps the new location.
+		GestureTransformState transform = draggedBrush.transform();
+		if (transform != null && transform.hasRestPoints()) {
+			for (PVector point : transform.restPoints) point.add(dx, dy);
+			if (transform.pivot != null) transform.pivot.add(dx, dy);
+		}
+		brushDragX = mouseX;
+		brushDragY = mouseY;
 	}
 	
 	public void mouseReleased() {
-		// if (!(isEditable() && allPoints != null)) return; // EDIT to go ahead in all modes
+		duplicateOnBrushDrag = false;
+		if (brushReorderMode) return;
+		if (dragBrushMode || brushDragGesture) {
+			draggedBrush = null;
+			if (allPoints != null) allPoints.clear();
+			return;
+		}
 		if (allPoints != null && allPoints.size() > 2) {	
 			initCurveMakerAndAddBrush();    // create a new brush
 			allPoints.clear();
@@ -1197,6 +1262,12 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	}
 	
 	public void mouseClicked() {
+		if (brushReorderMode) {
+			pickBrushForReorder();
+			return;
+		}
+		// skip out if we are in brush dragging mode
+		if (dragBrushMode || brushDragGesture) return;
 		int x = this.clipToWidth(mouseX);
 		int y = this.clipToHeight(mouseY);
 		BrushHit hit = findHoverHit();
@@ -1273,6 +1344,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 * @param keyCode    numeric code for key that was pressed
 	 */
 	public void parseKey(char key, int keyCode) { // TODO create auto-adjust Sampler note duration toggle
+		if (brushReorderMode && (key == 'x' || key == 'X' || key == '≈')) return;
 		String msg;
 		if ("0123456789".contains("" + key)) {numericKey(key);}
 		switch(key) {
@@ -1519,7 +1591,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			stopAllLoops();
 			println("-- stopped all loops");
 			break;		
-		case 'y': // toggle transform animation test
+		case 'Y': // toggle transform animation test
 		    isBrushTransformTest = !isBrushTransformTest;
 		    if (isBrushTransformTest) {
 		        if (activeBrush != null) {
@@ -1533,11 +1605,20 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		        println("-- brush transform test OFF");
 		    }
 		    break;
-		// BRUSH ANIMATON
-		case 'Y': // freeze / unfreeze brush geometric transform animation
-		    isBrushTransformFrozen = !isBrushTransformFrozen;
-		    println("-- brush transform frozen = " + isBrushTransformFrozen);
+		case 'y': // toggle moving existing brushes with the mouse
+		    if (brushReorderMode) {
+		        println("-- Press O to finish brush reordering before dragging.");
+		        break;
+		    }
+		    dragBrushMode = !dragBrushMode;
+		    if (mousePressed) brushDragGesture = true;
+		    draggedBrush = null;
+		    if (allPoints != null) allPoints.clear();
+		    println("-- brush drag mode = " + dragBrushMode);
 		    break;
+		case 'O': // pick brushes in playback order, press 'O' again to commit
+			toggleBrushReorderMode();
+			break;
 		case 'x': // delete current hovered brush or the oldest brush, if none hovered
 			if (hoverBrush != null) {
 				removeHoverBrush();
@@ -1560,6 +1641,9 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		case '`': // fade out all instruments and cancel all loops
 			stopAllLoops();
 			suspendScheduledEvents();
+			synchronized (brushPlaybackEvents) {
+				brushPlaybackEvents.clear();
+			}
 			if (pool != null) pool.fadeOutAll();
 			if (gDir != null) gDir.cancelAndReleaseAll();
 			println("-- fade out all and cancel all loops");
@@ -1694,8 +1778,10 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(" * Press 'L' to run an infinite loop on the hovered brush, or active brush if there's no hovered brush.");
 		println(" * Press ';' to stop loop for the hovered brush, or active brush if there's no hovered brush.");
 		println(" * Press ':' to stop all loops.");
-		println(" * Press 'y' to toggle transform animation test.");
-		println(" * Press 'Y' to freeze / unfreeze brush geometric transform animation.");
+		println(" * Press 'Y' to toggle transform animation test.");
+		println(" * Press 'y' to toggle brush drag mode. Press and drag an existing brush to move it.");
+		println(" * In brush drag mode, hold Option/Alt when pressing a brush to drag a copy.");
+		println(" * Press 'O' to pick brushes in playback order. Press 'O' again to commit.");
 		println(" * Press 'R' to reset the active brush's transform, or reset instrument defaults if there is no transform.");
 		println(" * Press 'G' to create a beatBrush.");
 		println(" * Press '.' to turn random raindrops audio events on or off.");
@@ -1808,7 +1894,8 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 				new float[] {0.1f, 1.0f, 0.1f} );    // values
 
 		isBrushTransformTest = false;      // testing animation feature (key 'y')
-		isBrushTransformFrozen = false;    // freeze animation (key 'Y')
+		dragBrushMode = false;
+		draggedBrush = null;
 
 		isBrushSelectionModal = false;     // if false, select all brushes, otherwise, select by active mode		
 	}
@@ -4287,7 +4374,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 */
 	void updateAnimatedBrushes() {
 	    if (!isBrushTransformTest) return;
-	    if (isBrushTransformFrozen) return;
+	    if (dragBrushMode || brushReorderMode) return;
 	    if (activeBrush == null) return;
 
 	    GestureTransformState st = activeBrush.ensureTransform();
@@ -4986,7 +5073,145 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		circle(x, y, 18);
 	}
 	
-	// ------------- PLAYBACK CURRENT BRUSHES IN CREATION ORDER AND TIME ------------- //
+	// ------------- BRUSH REORDERING AND PLAYBACK ------------- //
+
+	void toggleBrushReorderMode() {
+		if (mousePressed || dragBrushMode) {
+			println("-- Release the mouse and exit brush drag mode before reordering.");
+			return;
+		}
+		if (brushReorderMode) {
+			commitBrushOrder();
+			brushOrderPicks.clear();
+			brushReorderMode = false;
+		}
+		else {
+			brushOrderPicks.clear();
+			brushReorderMode = true;
+			println("-- Click brushes in playback order, then press O to commit.");
+		}
+	}
+
+	void pickBrushForReorder() {
+		for (int i = samplerBrushes.size() - 1; i >= 0; i--) {
+			AudioBrush brush = samplerBrushes.get(i);
+			if (pickUnselectedBrush(brush)) return;
+		}
+		for (int i = granularBrushes.size() - 1; i >= 0; i--) {
+			AudioBrush brush = granularBrushes.get(i);
+			if (pickUnselectedBrush(brush)) return;
+		}
+	}
+
+	boolean pickUnselectedBrush(AudioBrush brush) {
+		if (brushOrderPicks.contains(brush) || !mouseInPoly(brush.curve().getBrushPoly())) return false;
+		brushOrderPicks.add(brush);
+		return true;
+	}
+
+	void drawBrushReorderHighlights() {
+		pushStyle();
+		noFill();
+		stroke(255, 230, 80);
+		strokeWeight(2);
+		for (AudioBrush brush : granularBrushes) drawBrushReorderOutline(brush);
+		for (AudioBrush brush : samplerBrushes) drawBrushReorderOutline(brush);
+		popStyle();
+	}
+
+	void drawBrushReorderOutline(AudioBrush brush) {
+		if (brushOrderPicks.contains(brush)) return;
+		beginShape();
+		for (PVector point : brush.curve().getBrushPoly()) {
+			vertex(point.x, point.y);
+		}
+		endShape(CLOSE);
+	}
+
+	void commitBrushOrder() {
+		if (brushOrderPicks.isEmpty()) return;
+
+		// Match playback's stable timestamp sort, including ties.
+		ArrayList<AudioBrush> ordered = new ArrayList<>(granularBrushes);
+		ordered.addAll(samplerBrushes);
+		ordered.sort((a, b) -> Integer.compare(
+				a.curve().getTimeStamp(), b.curve().getTimeStamp()));
+		int pickedCount = 0;
+		for (AudioBrush brush : brushOrderPicks) {
+			// A brush removed elsewhere while reordering stays removed.
+			if (ordered.remove(brush)) ordered.add(pickedCount++, brush);
+		}
+		if (pickedCount == 0) return;
+
+		int[] startTimes = new int[ordered.size()];
+		long startMs = 0;
+		for (int i = 1; i < ordered.size(); i++) {
+			AudioBrush previous = ordered.get(i - 1);
+			AudioBrush next = ordered.get(i);
+			long advanceMs = (long) getBrushPlaybackDurationMs(previous)
+					+ getPlaybackGapTime(previous, next);
+			startMs += Math.max(1L, advanceMs);
+			if (startMs > Integer.MAX_VALUE) {
+				println("-- Brush order unchanged. The timeline exceeds the timestamp range.");
+				return;
+			}
+			startTimes[i] = (int) startMs;
+		}
+		for (int i = 0; i < ordered.size(); i++) {
+			ordered.get(i).curve().setTimeStamp(startTimes[i]);
+		}
+		println("-- Set playback order for " + ordered.size() + " brushes.");
+	}
+
+	/** Returns the gap in milliseconds between two brushes when committing a new order. */
+	protected int getPlaybackGapTime(AudioBrush previous, AudioBrush next) {
+		return playbackGapTime;
+	}
+
+	/** Copies a brush's settings and appends it to the playback timeline. */
+	AudioBrush duplicateBrushForDrag(AudioBrush source) {
+		PACurveMaker curve = new PACurveMaker(source.curve());
+		GestureGranularConfig.Builder config = source.cfg().copy();
+		AudioBrush duplicate = (source instanceof SamplerBrush)
+				? new SamplerBrush(curve, config)
+				: new GranularBrush(curve, config);
+		if (source.hasTransform()) {
+			duplicate.setTransform(source.transform().copy());
+		}
+
+		// Match the stable playback sort: granular first, then sampler on ties.
+		AudioBrush last = source;
+		for (AudioBrush brush : granularBrushes) {
+			if (brush.curve().getTimeStamp() >= last.curve().getTimeStamp()) last = brush;
+		}
+		for (AudioBrush brush : samplerBrushes) {
+			if (brush.curve().getTimeStamp() >= last.curve().getTimeStamp()) last = brush;
+		}
+		long advanceMs = (long) getBrushPlaybackDurationMs(last)
+				+ getPlaybackGapTime(last, duplicate);
+		long startMs = (long) last.curve().getTimeStamp() + Math.max(1L, advanceMs);
+		if (startMs > Integer.MAX_VALUE) {
+			println("-- Could not duplicate brush. The timeline exceeds the timestamp range.");
+			return null;
+		}
+		curve.setTimeStamp((int) startMs);
+
+		if (duplicate instanceof SamplerBrush sampler) {
+			samplerBrushes.add(sampler);
+		}
+		else if (duplicate instanceof GranularBrush granular) {
+			granularBrushes.add(granular);
+		}
+		return duplicate;
+	}
+
+	int getBrushPlaybackDurationMs(AudioBrush brush) {
+		GestureSchedule schedule = scheduleBuilder.build(
+				brush.curve(), brush.snapshot(), audioOut.sampleRate());
+		schedule = boundsPolicy.applySchedule(schedule);
+		return (schedule == null || schedule.isEmpty())
+				? 0 : Math.max(0, Math.round(schedule.durationMs()));
+	}
 
 	/*
 	 * TODO Future development: Treat brush playback timing as editable musical data.
@@ -4997,7 +5222,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 */
 	
 	/**
-	 * Replays brushstrokes in creation order, preserving the relative delay
+	 * Replays brushstrokes in timestamp order, preserving the relative delay
 	 * between their {@link PACurveMaker#timeStamp} values. Calling this method
 	 * replaces any brush timeline replay already in progress; audio events that
 	 * have already been emitted by a brush are not cancelled.
@@ -5030,7 +5255,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	}
 	
 	/**
-	 * Replays brushstrokes in creation order, spacing each brush relative to the
+	 * Replays brushstrokes in timestamp order, spacing each brush relative to the
 	 * end of the previous brush.
 	 * A zero offset starts each brush when the previous brush ends. A positive
 	 * offset adds silence between brushes. A negative offset overlaps brushes,
@@ -5060,13 +5285,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			for (AudioBrush brush : selected) {
 				brushPlaybackEvents.add(new ScheduledBrushPlayback(brush, eventStart));
 				if (rewriteTiming) brush.curve().setTimeStamp(eventStart);
-				GestureSchedule schedule = scheduleBuilder.build(
-						brush.curve(),
-						brush.snapshot(),
-						audioOut.sampleRate());
-				schedule = boundsPolicy.applySchedule(schedule);
-				int durationMs = (schedule == null || schedule.isEmpty())
-						? 0 : Math.max(0, Math.round(schedule.durationMs()));
+				int durationMs = getBrushPlaybackDurationMs(brush);
 				long proposedStart = (long) eventStart + durationMs + offsetMs;
 				// Negative offsets may overlap events, but may not reverse their
 				// creation order by starting this event before the previous one.
