@@ -1,0 +1,233 @@
+{
+  "session": {
+    "audioFileTag": "wav",
+    "name": "dbwf_03",
+    "description": "PixelAudio PerformanceModel session",
+    "audioFileName": "workflow_48Khz",
+    "id": "dbwf_03",
+    "audioFilePath": "/Users/paulhz/Code/Workspace/PixelAudio/examples/examples_data/workflow_48Khz.wav"
+  },
+  "header": {
+    "format": "net.paulhertz.pixelaudio.session",
+    "type": "AudioBrushSession",
+    "version": 2
+  },
+  "brushes": [
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_0.json",
+      "name": "granular_19",
+      "startTimeMs": 0,
+      "configPath": "configs/dbwf_03_config_0.json",
+      "id": "granular_19",
+      "durationMs": 3128
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_1.json",
+      "name": "granular_0",
+      "startTimeMs": 2677,
+      "configPath": "configs/dbwf_03_config_1.json",
+      "id": "granular_0",
+      "durationMs": 1543
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_2.json",
+      "name": "granular_1",
+      "startTimeMs": 5416,
+      "configPath": "configs/dbwf_03_config_2.json",
+      "id": "granular_1",
+      "durationMs": 2171
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_3.json",
+      "name": "granular_18",
+      "startTimeMs": 8124,
+      "configPath": "configs/dbwf_03_config_3.json",
+      "id": "granular_18",
+      "durationMs": 3666
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_4.json",
+      "name": "granular_2",
+      "startTimeMs": 10877,
+      "configPath": "configs/dbwf_03_config_4.json",
+      "id": "granular_2",
+      "durationMs": 2128
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_5.json",
+      "name": "granular_20",
+      "startTimeMs": 13542,
+      "configPath": "configs/dbwf_03_config_5.json",
+      "id": "granular_20",
+      "durationMs": 8537
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_6.json",
+      "name": "granular_3",
+      "startTimeMs": 16223,
+      "configPath": "configs/dbwf_03_config_6.json",
+      "id": "granular_3",
+      "durationMs": 2129
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_7.json",
+      "name": "granular_21",
+      "startTimeMs": 18889,
+      "configPath": "configs/dbwf_03_config_7.json",
+      "id": "granular_21",
+      "durationMs": 6372
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_8.json",
+      "name": "granular_22",
+      "startTimeMs": 21580,
+      "configPath": "configs/dbwf_03_config_8.json",
+      "id": "granular_22",
+      "durationMs": 2500
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_9.json",
+      "name": "granular_4",
+      "startTimeMs": 23963,
+      "configPath": "configs/dbwf_03_config_9.json",
+      "id": "granular_4",
+      "durationMs": 1334
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_10.json",
+      "name": "granular_5",
+      "startTimeMs": 26625,
+      "configPath": "configs/dbwf_03_config_10.json",
+      "id": "granular_5",
+      "durationMs": 1587
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_11.json",
+      "name": "granular_6",
+      "startTimeMs": 29277,
+      "configPath": "configs/dbwf_03_config_11.json",
+      "id": "granular_6",
+      "durationMs": 1538
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_12.json",
+      "name": "granular_23",
+      "startTimeMs": 31220,
+      "configPath": "configs/dbwf_03_config_12.json",
+      "id": "granular_23",
+      "durationMs": 4540
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_13.json",
+      "name": "granular_7",
+      "startTimeMs": 33859,
+      "configPath": "configs/dbwf_03_config_13.json",
+      "id": "granular_7",
+      "durationMs": 1333
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_14.json",
+      "name": "granular_8",
+      "startTimeMs": 36520,
+      "configPath": "configs/dbwf_03_config_14.json",
+      "id": "granular_8",
+      "durationMs": 1496
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_15.json",
+      "name": "granular_9",
+      "startTimeMs": 39145,
+      "configPath": "configs/dbwf_03_config_15.json",
+      "id": "granular_9",
+      "durationMs": 1582
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_16.json",
+      "name": "granular_10",
+      "startTimeMs": 41792,
+      "configPath": "configs/dbwf_03_config_16.json",
+      "id": "granular_10",
+      "durationMs": 1710
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_17.json",
+      "name": "granular_11",
+      "startTimeMs": 44435,
+      "configPath": "configs/dbwf_03_config_17.json",
+      "id": "granular_11",
+      "durationMs": 1878
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_18.json",
+      "name": "granular_12",
+      "startTimeMs": 47114,
+      "configPath": "configs/dbwf_03_config_18.json",
+      "id": "granular_12",
+      "durationMs": 1711
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_19.json",
+      "name": "granular_13",
+      "startTimeMs": 48541,
+      "configPath": "configs/dbwf_03_config_19.json",
+      "id": "granular_13",
+      "durationMs": 1336
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_20.json",
+      "name": "granular_14",
+      "startTimeMs": 49805,
+      "configPath": "configs/dbwf_03_config_20.json",
+      "id": "granular_14",
+      "durationMs": 2086
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_21.json",
+      "name": "granular_15",
+      "startTimeMs": 51694,
+      "configPath": "configs/dbwf_03_config_21.json",
+      "id": "granular_15",
+      "durationMs": 2253
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_22.json",
+      "name": "granular_16",
+      "startTimeMs": 53833,
+      "configPath": "configs/dbwf_03_config_22.json",
+      "id": "granular_16",
+      "durationMs": 2081
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/dbwf_03_gesture_23.json",
+      "name": "granular_17",
+      "startTimeMs": 56715,
+      "configPath": "configs/dbwf_03_config_23.json",
+      "id": "granular_17",
+      "durationMs": 3454
+    }
+  ]
+}
