@@ -8,6 +8,7 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
@@ -1472,56 +1473,47 @@ public class TutorialOne_06_WindowBuffer extends PApplet {
 	 */
 	public void loadAudioFile(File audFile) {
         if (isDebugging) println("-- local loadAudioFile ");
-        boolean wasAnimating = isAnimating;
-        boolean wasWindowing = isWindowing;
-        boolean wasBlending = isBlending;
-        isAnimating = false;
-        isWindowing = false;
-        isBlending = false;
-        // hard stop old sampler/granular activity before replacing buffers
-        suspendWindowAudio();
-        // now the standard calls for loading audio from a file
 		MultiChannelBuffer buff = new MultiChannelBuffer(1024, 1);
-		fileSampleRate =  minim.loadFileIntoBuffer(audFile.getAbsolutePath(), buff);
-        // load the audio file and resample it if necessary
-		if (fileSampleRate > 0) {
-			if (fileSampleRate != audioOut.sampleRate() && doResample) {
-				float[] resampled = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
-				buff.setBufferSize(resampled.length);
-				buff.setChannel(0, resampled);
-				bufferSampleRate = audioOut.sampleRate();
-			}
-			else {
-				bufferSampleRate = fileSampleRate;
-			}
-			this.audioFileLength = buff.getBufferSize();
-			if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate
-					+", buffer sample rate = "+ bufferSampleRate
-					+", audio output sample rate = "+ audioOut.sampleRate());
-		}
-		else {
+		float inputRate = minim.loadFileIntoBuffer(audFile.getAbsolutePath(), buff);
+		if (inputRate <= 0 || buff.getBufferSize() == 0) {
 			println("-- Unable to load file. File may be empty, wrong format, or damaged.");
 			return;
 		}
-		// everything looks good so far, proceed (but blending is turned off) 
-		// TODO omit blending with window buffer
-		if (isBlending) {
-		    blendInto(playBuffer, buff, 0.5f, false, -12.0f);
-		    updateAudioChain(playBuffer.getChannel(0), bufferSampleRate);
+		fileSampleRate = inputRate;
+		float[] sig;
+		// load the audio file and resample it if necessary
+		if (fileSampleRate != audioOut.sampleRate() && doResample) {
+			sig = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
+			bufferSampleRate = audioOut.sampleRate();
 		}
 		else {
-		    updateAudioChain(buff.getChannel(0), bufferSampleRate);
+			sig = Arrays.copyOf(buff.getChannel(0), buff.getBufferSize());
+			bufferSampleRate = fileSampleRate;
 		}
-		// update dependent audio sources
-		if (isLoadToBoth) {
-		    if (isVerbose) println("-- loading transcoded audio to display image\n");
-		    renderAudioToMapImage(chan, 0);   // or writeAudioToImage(audioSignal, mapper, mapImage, chan)
-		    commitMapImageToBaseImage();
+		this.audioFileLength = sig.length;
+		if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate
+				+", buffer sample rate = "+ bufferSampleRate
+				+", audio output sample rate = "+ audioOut.sampleRate());
+		boolean wasAnimating = isAnimating;
+		boolean wasWindowing = isWindowing;
+		boolean wasBlending = isBlending;
+		isAnimating = false;
+		isWindowing = false;
+		isBlending = false;
+		try {
+			suspendWindowAudio();
+			// Replace the full backing source.
+			updateAudioChain(sig, bufferSampleRate);
+			if (isLoadToBoth) {
+				if (isVerbose) println("-- loading transcoded audio to display image\n");
+				renderAudioToMapImage(chan, 0);
+				commitMapImageToBaseImage();
+			}
+		} finally {
+			isBlending = wasBlending;
+			isAnimating = wasAnimating;
+			isWindowing = wasWindowing;
 		}
-		// restore state
-        isBlending = wasBlending;
-        isAnimating = wasAnimating;
-        isWindowing = wasWindowing;		
 	}
 	
 	/**
@@ -1532,6 +1524,10 @@ public class TutorialOne_06_WindowBuffer extends PApplet {
 	 */
 	public void loadImageFile(File imgFile) {
 		PImage img = loadImage(imgFile.getAbsolutePath());
+		if (img == null || img.width <= 0 || img.height <= 0) {
+			println("-- Unable to load image: " + imgFile.getName());
+			return;
+		}
 		// stash information about the image in imgFileWidth, imageFileHeight for future use
 		imageFileWidth = img.width;
 		imageFileHeight = img.height;
@@ -1559,9 +1555,10 @@ public class TutorialOne_06_WindowBuffer extends PApplet {
 			// copy only specified channels of the new image
 			PImage mixImage = createImage(w, h, RGB);
 			mixImage.copy(mapImage, 0, 0, w, h, 0, 0, w, h);
-			img.loadPixels();
+			PImage sourceRegion = img.get(0, 0, w, h);
+			sourceRegion.loadPixels();
 			mixImage.loadPixels();
-			mixImage.pixels = PixelAudioMapper.pushChannelToPixel(img.pixels, mixImage.pixels, chan);
+			mixImage.pixels = PixelAudioMapper.pushChannelToPixel(sourceRegion.pixels, mixImage.pixels, chan);
 			mixImage.updatePixels();
 			mapImage.copy(mixImage, 0, 0, w, h, 0, 0, w, h);
 		}

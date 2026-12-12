@@ -141,10 +141,10 @@ public void loadAudioFile(File audFile) {
     return;
   }
   float sig[];
-  // load audio to sig, resampling it if required
+  // load the audio file and resample it if necessary
   if (fileSampleRate != audioOut.sampleRate() && doResample) {
     sig = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
-    bufferSampleRate = sampleRate;
+    bufferSampleRate = audioOut.sampleRate();
   } else {
     sig = Arrays.copyOf(buff.getChannel(0), buff.getBufferSize());
     bufferSampleRate = fileSampleRate;
@@ -153,9 +153,7 @@ public void loadAudioFile(File audFile) {
   if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate
     +", buffer sample rate = "+ bufferSampleRate
     +", audio output sample rate = "+ audioOut.sampleRate());
-  // make sure the synth is ready (a precaution)
-  ensureSamplerReady();
-  // update the audio variables that depend on a newly loaded audio file
+  // update dependent audio sources
   updateAudioChain(sig, bufferSampleRate);
   // write the signal to mapImage
   // we do it automatically here, but that will change in later examples

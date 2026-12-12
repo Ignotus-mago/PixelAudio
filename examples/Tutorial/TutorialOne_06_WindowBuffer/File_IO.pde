@@ -151,35 +151,29 @@ public void loadAudioFile(File audFile) {
     // now the standard calls for loading audio from a file
     MultiChannelBuffer buff = new MultiChannelBuffer(1024, 1);
     fileSampleRate =  minim.loadFileIntoBuffer(audFile.getAbsolutePath(), buff);
-    // load the audio file and resample it if necessary
-    if (fileSampleRate > 0) {
-        if (fileSampleRate != audioOut.sampleRate() && doResample) {
-            float[] resampled = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
-            buff.setBufferSize(resampled.length);
-            buff.setChannel(0, resampled);
-            bufferSampleRate = audioOut.sampleRate();
-        }
-        else {
-            bufferSampleRate = fileSampleRate;
-        }
-        this.audioFileLength = buff.getBufferSize();
-        if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate
-                +", buffer sample rate = "+ bufferSampleRate
-                +", audio output sample rate = "+ audioOut.sampleRate());
-    }
-    else {
+    if (fileSampleRate <= 0) {
         println("-- Unable to load file. File may be empty, wrong format, or damaged.");
+        isBlending = wasBlending;
+        isAnimating = wasAnimating;
+        isWindowing = wasWindowing;
         return;
     }
-    // everything looks good so far, proceed (but blending is turned off)
-    // TODO omit blending with window buffer
-    if (isBlending) {
-        blendInto(playBuffer, buff, 0.5f, false, -12.0f);
-        updateAudioChain(playBuffer.getChannel(0), bufferSampleRate);
+    float[] sig;
+    // load the audio file and resample it if necessary
+    if (fileSampleRate != audioOut.sampleRate() && doResample) {
+        sig = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
+        bufferSampleRate = audioOut.sampleRate();
     }
     else {
-        updateAudioChain(buff.getChannel(0), bufferSampleRate);
+        sig = Arrays.copyOf(buff.getChannel(0), buff.getBufferSize());
+        bufferSampleRate = fileSampleRate;
     }
+    this.audioFileLength = sig.length;
+    if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate
+            +", buffer sample rate = "+ bufferSampleRate
+            +", audio output sample rate = "+ audioOut.sampleRate());
+    // WindowBuffer replaces the full backing source; blending is intentionally disabled.
+    updateAudioChain(sig, bufferSampleRate);
     // update dependent audio sources
     if (isLoadToBoth) {
         if (isVerbose) println("-- loading transcoded audio to display image\n");

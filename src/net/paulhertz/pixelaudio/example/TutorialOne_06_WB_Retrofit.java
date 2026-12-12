@@ -111,9 +111,7 @@ public class TutorialOne_06_WB_Retrofit extends TutorialOne_03_Drawing {
      * before instrument playback.
      */
     @Override
-    public void loadAudioFile(File audFile) {
-        println("-- local loadAudioFile ");
-
+    void commitLoadedAudio(float[] sig, MultiChannelBuffer buff, float previousBufferRate) {
         boolean wasAnimating = isAnimating;
         boolean wasWindowing = isWindowing;
         boolean wasBlending = isBlending;
@@ -123,13 +121,14 @@ public class TutorialOne_06_WB_Retrofit extends TutorialOne_03_Drawing {
         isBlending = false;
 
         // hard stop old sampler/granular activity before replacing buffers
-        suspendWindowAudio();
-
-        super.loadAudioFile(audFile);
-
-        isBlending = wasBlending;
-        isAnimating = wasAnimating;
-        isWindowing = wasWindowing;
+        try {
+            suspendWindowAudio();
+            super.commitLoadedAudio(sig, buff, previousBufferRate);
+        } finally {
+            isBlending = wasBlending;
+            isAnimating = wasAnimating;
+            isWindowing = wasWindowing;
+        }
     }
 
     void suspendWindowAudio() {

@@ -140,39 +140,36 @@ public void fileSelected(File selectedFile) {
 public void loadAudioFile(File audFile) {
   MultiChannelBuffer buff = new MultiChannelBuffer(1024, 1);
   fileSampleRate =  minim.loadFileIntoBuffer(audFile.getAbsolutePath(), buff);
-  // load the audio file and resample it if necessary
-  if (fileSampleRate > 0) {
-    if (fileSampleRate != audioOut.sampleRate() && doResample) {
-      float[] resampled = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
-      buff.setBufferSize(resampled.length);
-      buff.setChannel(0, resampled);
-      bufferSampleRate = audioOut.sampleRate();
-    } else {
-      bufferSampleRate = fileSampleRate;
-    }
-    this.audioFileLength = buff.getBufferSize();
-    if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate
-      +", buffer sample rate = "+ bufferSampleRate
-      +", audio output sample rate = "+ audioOut.sampleRate());
-  } else {
+  if (fileSampleRate <= 0) {
     println("-- Unable to load file. File may be empty, wrong format, or damaged.");
     return;
   }
-  // everything looks good so far, proceed
-  if (isBlending) {
-    blendInto(playBuffer, buff, 0.5f, false, -12.0f);    // mix audio sources without normalization
+  float[] sig;
+  if (fileSampleRate != audioOut.sampleRate() && doResample) {
+    sig = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
+    bufferSampleRate = audioOut.sampleRate();
   } else {
-    // adjust buffer size to mapper.getSize()
-    if (buff.getBufferSize() != mapper.getSize()) buff.setBufferSize(mapper.getSize());
-    playBuffer = buff;
+    sig = Arrays.copyOf(buff.getChannel(0), buff.getBufferSize());
+    bufferSampleRate = fileSampleRate;
   }
-  // update dependent audio resources
-  updateAudioChain(playBuffer.getChannel(0), bufferSampleRate);
+  this.audioFileLength = sig.length;
+  if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate
+    +", buffer sample rate = "+ bufferSampleRate
+    +", audio output sample rate = "+ audioOut.sampleRate());
+  if (isBlending) {
+    buff.setBufferSize(sig.length);
+    buff.setChannel(0, sig);
+    blendInto(playBuffer, buff, 0.5f, false, -12.0f);
+    updateAudioChain(playBuffer.getChannel(0), bufferSampleRate);
+  } else {
+    updateAudioChain(sig, bufferSampleRate);
+  }
   // if loadToBoth is true, transcode the audio to RGB pixel data and write it to mapImage
   if (isLoadToBoth) {
     renderAudioToMapImage(chan, 0);
     commitMapImageToBaseImage();
   }
+  totalShift = 0;
 }
 
 /**

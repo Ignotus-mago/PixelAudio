@@ -74,32 +74,46 @@
 	 */
 	public void loadAudioFile(File audFile) {
 		MultiChannelBuffer buff = new MultiChannelBuffer(1024, 1);
-		fileSampleRate =  minim.loadFileIntoBuffer(audFile.getAbsolutePath(), buff);
-		if (fileSampleRate <= 0) {
+		float inputRate = minim.loadFileIntoBuffer(audFile.getAbsolutePath(), buff);
+		if (inputRate <= 0 || buff.getBufferSize() == 0) {
 			println("-- Unable to load file. File may be empty, wrong format, or damaged.");
 			return;
 		}
-		float sig[];
-		if (fileSampleRate != audioOut.sampleRate() && doResample) {
-			sig = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
-			bufferSampleRate = audioOut.sampleRate();
+		float outputRate = audioOut.sampleRate();
+		float sourceRate = inputRate;
+		float[] sig = buff.getChannel(0);
+		if (doResample && inputRate != outputRate) {
+			sig = AudioUtility.resampleMonoToOutput(sig, inputRate, audioOut);
+			sourceRate = outputRate;
 		}
-		else {
-	        sig = Arrays.copyOf(buff.getChannel(0), buff.getBufferSize());
-	        bufferSampleRate = fileSampleRate;
+		int loadedLength = sig.length;
+		if (isBlending && useWindowedBuffer) {
+			if (isVerbose) println("-- WindowedBuffer load: blend bypassed. Replacing the full backing source.");
 		}
-		this.audioFileLength = sig.length;
+		else if (isBlending && playBuffer != null) {
+			if (bufferSampleRate == sourceRate) {
+				float[] mixed = Arrays.copyOf(playBuffer.getChannel(0), mapper.getSize());
+				int overlap = Math.min(mixed.length, sig.length);
+				for (int i = 0; i < overlap; i++) mixed[i] = 0.5f * mixed[i] + 0.5f * sig[i];
+				sig = mixed;
+			}
+			else if (isVerbose) println("-- Audio-file blend bypassed because sample rates differ. Replacing playBuffer.");
+		}
+		updateAudioChain(sig, sourceRate, useWindowedBuffer);
+		fileSampleRate = inputRate;
+		audioFileLength = loadedLength;
+		if (isVerbose) println(useWindowedBuffer
+				? "-- Audio loaded into the full-file backing buffer."
+				: "-- Audio loaded into the mapper-sized playBuffer.");
 		if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate
 				+", buffer sample rate = "+ bufferSampleRate
 				+", audio output sample rate = "+ audioOut.sampleRate());
-		updateAudioChain(sig, bufferSampleRate);
-		if (isLoadToBoth) {
+		if (!useWindowedBuffer && isLoadToBoth) {
 			if (isVerbose) println("---- loading to both ----");
 			writeAudioToImage(audioSignal, mapper, mapImage, chan);
 			commitMapImageToBaseImage();
-			if (applyColorMapOnLoad) applyColorMapToDisplay(true);
 		}
-		totalShift = 0;    // reset animation shift when audio is reloaded
+		if (isLoadToBoth && applyColorMapOnLoad) applyColorMapToDisplay(true);
 	}
 
 	/**

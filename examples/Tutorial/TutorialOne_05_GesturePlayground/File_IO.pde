@@ -69,31 +69,31 @@ public void fileSelected(File selectedFile) {
 public void loadAudioFile(File audFile) {
   MultiChannelBuffer buff = new MultiChannelBuffer(1024, 1);
   fileSampleRate =  minim.loadFileIntoBuffer(audFile.getAbsolutePath(), buff);
-  if (fileSampleRate > 0) {
-    if (fileSampleRate != audioOut.sampleRate() && doResample) {
-      float[] resampled = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
-      buff.setBufferSize(resampled.length);
-      buff.setChannel(0, resampled);
-      bufferSampleRate = audioOut.sampleRate();
-    } else {
-      bufferSampleRate = fileSampleRate;
-    }
-    this.audioFileLength = buff.getBufferSize();
-    if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate
-      +", buffer sample rate = "+ bufferSampleRate
-      +", audio output sample rate = "+ audioOut.sampleRate());
-  } else {
+  if (fileSampleRate <= 0) {
     println("-- Unable to load file. File may be empty, wrong format, or damaged.");
     return;
   }
-  // everything looks good so far, proceed
+  float[] sig;
+  if (fileSampleRate != audioOut.sampleRate() && doResample) {
+    sig = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
+    bufferSampleRate = audioOut.sampleRate();
+  } else {
+    sig = Arrays.copyOf(buff.getChannel(0), buff.getBufferSize());
+    bufferSampleRate = fileSampleRate;
+  }
+  this.audioFileLength = sig.length;
+  if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate
+    +", buffer sample rate = "+ bufferSampleRate
+    +", audio output sample rate = "+ audioOut.sampleRate());
   if (isBlending) {
+    buff.setBufferSize(sig.length);
+    buff.setChannel(0, sig);
     blendInto(playBuffer, buff, 0.5f, false, -12.0f);
     updateAudioChain(playBuffer.getChannel(0), bufferSampleRate);
   } else {
-    updateAudioChain(buff.getChannel(0), bufferSampleRate);
+    updateAudioChain(sig, bufferSampleRate);
   }
-  // if loadToBoth is true, transcode the audio to RGB pixel data and write it to mapImagej
+  // if loadToBoth is true, transcode the audio to RGB pixel data and write it to mapImage
   if (isLoadToBoth) {
     if (isVerbose) println("-- loading transcoded audio to display image\n");
     renderAudioToMapImage(chan, 0);   // or writeAudioToImage(audioSignal, mapper, mapImage, chan)

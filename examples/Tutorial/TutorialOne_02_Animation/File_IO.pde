@@ -149,27 +149,25 @@ public void fileSelected(File selectedFile) {
 public void loadAudioFile(File audFile) {
   MultiChannelBuffer buff = new MultiChannelBuffer(1024, 1);
   fileSampleRate =  minim.loadFileIntoBuffer(audFile.getAbsolutePath(), buff);
-  // load the audio file and resample it if necessary
-  if (fileSampleRate > 0) {
-    if (fileSampleRate != audioOut.sampleRate() && doResample) {
-      float[] resampled = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
-      buff.setBufferSize(resampled.length);
-      buff.setChannel(0, resampled);
-      bufferSampleRate = audioOut.sampleRate();
-    } else {
-      bufferSampleRate = fileSampleRate;
-    }
-    this.audioFileLength = buff.getBufferSize();
-    if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate
-      +", buffer sample rate = "+ bufferSampleRate
-      +", audio output sample rate = "+ audioOut.sampleRate());
-  }
-  else {
+  if (fileSampleRate <= 0) {
     println("-- Unable to load file. File may be empty, wrong format, or damaged.");
     return;
   }
+  float[] sig;
+  // load the audio file and resample it if necessary
+  if (fileSampleRate != audioOut.sampleRate() && doResample) {
+    sig = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
+    bufferSampleRate = audioOut.sampleRate();
+  } else {
+    sig = Arrays.copyOf(buff.getChannel(0), buff.getBufferSize());
+    bufferSampleRate = fileSampleRate;
+  }
+  this.audioFileLength = sig.length;
+  if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate
+    +", buffer sample rate = "+ bufferSampleRate
+    +", audio output sample rate = "+ audioOut.sampleRate());
   // update dependent audio sources
-  updateAudioChain(buff.getChannel(0), bufferSampleRate);
+  updateAudioChain(sig, bufferSampleRate);
   // automatically write the signal to mapImage -- this will change in later tutorials
   renderAudioToMapImage(chan, 0);
   commitMapImageToBaseImage();
