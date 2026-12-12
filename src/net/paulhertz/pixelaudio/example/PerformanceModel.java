@@ -90,10 +90,31 @@ import net.paulhertz.pixelaudio.sampler.*;
  * and image-file loads leave the audio source in place.</li>
  * </ul>
  * <p>In windowed mode, audio files replace the full backing source even while
- * traversal is paused. The blend switch still applies to eligible image loads.</p>
- *
+ * traversal is paused. The blend switch still applies to eligible image loads.
+ * </p>
+ * <h2>Brush Dragging and Duplicating</h2>
+ * <p>
+ * The 'y' key command toggles brush drag mode using the {@code dragBrushMode} 
+ * boolean variable. When the mode is toggled on, press and drag on a brush 
+ * to relocate it. Hold down the option key before pressing and dragging to
+ * create a duplicate brush. In brush drag mode, most brush actions are not
+ * available: it's just for relocating a brush. Tap the 'y' key again to 
+ * exit brush drag mode.
+ * </p>
+ * <h2>Reordering Brushes</h2>
+ * <p>
+ * The 'O' (capital 'O') key command toggles brush reordering, when you have multiple
+ * brushes. When you enter brush reorder mode, tracked by the boolean variable {@code
+ * brushReorderMode}, the brushes are all highlighted with a bright outline. Click on
+ * each brush to set a new order. Use the 'O' key to exit brush reorder mode. Brushes
+ * that you do not click will be appended to the end of the reordered brush playback
+ * list, which is generated from the brush time stamps. Reordering the brushes leaves a
+ * 10 ms gap between brush events. You can trigger brush playback with the {@code
+ * playBrushstrokes()} method. When the {@code OK_PerformancePreset} is loaded, you can
+ * use the '4' key to trigger brush playback. 
+ * </p>
  * 
- *
+ * 
  * KEY COMMANDS 
  * 
  * <pre>{@code 
@@ -148,7 +169,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press ';' to stop loop for the hovered brush, or active brush if there's no hovered brush.
  * Press ':' to stop all loops.
  * Press 'Y' to toggle transform animation test.
- * Press 'y' to toggle brush drag mode. Press and drag an existing brush to move it.
+ * Press 'y' to toggle brush drag mode. Press and drag a brush to move it. Option-press and drag to duplicate.
  * In brush drag mode, hold Option/Alt when pressing a brush to drag a copy.
  * Press 'O' to pick brushes in playback order. Press 'O' again to commit.
  * Press 'R' to reset the active brush's transform, or reset instrument defaults if there is no transform.
@@ -727,7 +748,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			new float[] {0.0f, 0.5f, 1.0f},    // times
 			new float[] {0.1f, 1.0f, 0.1f} );  // values
  
-    boolean isBrushTransformTest = false;      // testing animation feature (key 'y')
+    boolean isBrushTransformTest = false;      // testing animation feature (key 'Y')
 
     // dragging brushes to a new location
 	boolean dragBrushMode = false;             // toggle mode to drag brush to new location
@@ -1605,7 +1626,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		        println("-- brush transform test OFF");
 		    }
 		    break;
-		case 'y': // toggle moving existing brushes with the mouse
+		case 'y': // toggle brush drag mode. Press and drag a brush to move it. Option-press and drag to duplicate.
 		    if (brushReorderMode) {
 		        println("-- Press O to finish brush reordering before dragging.");
 		        break;
@@ -1779,7 +1800,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(" * Press ';' to stop loop for the hovered brush, or active brush if there's no hovered brush.");
 		println(" * Press ':' to stop all loops.");
 		println(" * Press 'Y' to toggle transform animation test.");
-		println(" * Press 'y' to toggle brush drag mode. Press and drag an existing brush to move it.");
+		println(" * Press 'y' to toggle brush drag mode. Press and drag a brush to move it. Option-press and drag to duplicate.");
 		println(" * In brush drag mode, hold Option/Alt when pressing a brush to drag a copy.");
 		println(" * Press 'O' to pick brushes in playback order. Press 'O' again to commit.");
 		println(" * Press 'R' to reset the active brush's transform, or reset instrument defaults if there is no transform.");
@@ -1893,7 +1914,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 				new float[] {0.0f, 0.5f, 1.0f},      // times
 				new float[] {0.1f, 1.0f, 0.1f} );    // values
 
-		isBrushTransformTest = false;      // testing animation feature (key 'y')
+		isBrushTransformTest = false;      // testing animation feature (key 'Y')
 		dragBrushMode = false;
 		draggedBrush = null;
 
