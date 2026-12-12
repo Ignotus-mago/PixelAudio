@@ -747,19 +747,19 @@ public class LoadImageToAudio extends PApplet {
 	 * @param audioFile    an audio file
 	 */
 	public void loadAudioFile(File audioFile) {
-		// read audio file into our MultiChannelBuffer
-		float fileSampleRate = minim.loadFileIntoBuffer(audioFile.getAbsolutePath(), playBuffer);
-		// sampleRate > 0 means we read audio from the file
-		if (fileSampleRate > 0) {
-			// resize the buffer to mapSize, if necessary -- signal will not be overwritten
-			if (playBuffer.getBufferSize() != mapper.getSize()) playBuffer.setBufferSize(mapper.getSize());
-			// read a copy of channel 0 of the buffer into audioSignal, truncated or padded to fit mapSize
-			audioSignal = Arrays.copyOf(playBuffer.getChannel(0), mapSize);
-			synth.setBuffer(audioSignal, fileSampleRate);
-			audioLength = audioSignal.length;
-			writeAudioToImage(audioSignal, mapper, mapImage, chan);
-			totalShift = 0;    // reset animation shift
+		MultiChannelBuffer loaded = new MultiChannelBuffer(1024, 1);
+		float fileSampleRate = minim.loadFileIntoBuffer(audioFile.getAbsolutePath(), loaded);
+		if (fileSampleRate <= 0 || loaded.getBufferSize() == 0) {
+			println("-- Unable to load audio: " + audioFile.getName());
+			return;
 		}
+		loaded.setBufferSize(mapper.getSize());
+		playBuffer = loaded;
+		audioSignal = Arrays.copyOf(playBuffer.getChannel(0), mapSize);
+		synth.setBuffer(audioSignal, fileSampleRate);
+		audioLength = audioSignal.length;
+		writeAudioToImage(audioSignal, mapper, mapImage, chan);
+		totalShift = 0;    // reset animation shift
 	}
 
 	
@@ -797,6 +797,10 @@ public class LoadImageToAudio extends PApplet {
 	 */
 	public void loadImageFile(File imgFile) {
 	  PImage img = loadImage(imgFile.getAbsolutePath());
+	  if (img == null || img.width <= 0 || img.height <= 0) {
+	    println("-- Unable to load image: " + imgFile.getName());
+	    return;
+	  }
 	  // stash information about the image in imgFileWidth, imageFileHeight for future use
 	  imageFileWidth = img.width;
 	  imageFileHeight = img.height;
@@ -811,9 +815,10 @@ public class LoadImageToAudio extends PApplet {
 	    // copy only specified channels of the new image
 	    PImage mixImage = createImage(w, h, RGB);
 	    mixImage.copy(mapImage, 0, 0, w, h, 0, 0, w, h);
-	    img.loadPixels();
+	    PImage sourceRegion = img.get(0, 0, w, h);
+	    sourceRegion.loadPixels();
 	    mixImage.loadPixels();
-	    mixImage.pixels = PixelAudioMapper.pushChannelToPixel(img.pixels, mixImage.pixels, chan);
+	    mixImage.pixels = PixelAudioMapper.pushChannelToPixel(sourceRegion.pixels, mixImage.pixels, chan);
 	    mixImage.updatePixels();
 	    mapImage.copy(mixImage, 0, 0, w, h, 0, 0, w, h);
 	  }

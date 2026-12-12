@@ -578,30 +578,26 @@ import ddf.minim.*;
 	public void loadAudioFile(File audFile) {
 		MultiChannelBuffer buff = new MultiChannelBuffer(1024, 1);
 		fileSampleRate =  minim.loadFileIntoBuffer(audFile.getAbsolutePath(), buff);
-        // load the audio file and resample it if necessary
-		if (fileSampleRate > 0) {
-			if (fileSampleRate != audioOut.sampleRate() && doResample) {
-				// resample audio file data to audioOut.sampleRate and load it to buff channel 0
-				float[] resampled = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
-				buff.setBufferSize(resampled.length);
-				buff.setChannel(0, resampled);
-				bufferSampleRate = audioOut.sampleRate();
-			}
-			else {
-				// set bufferSampleRate to the file's sample rate
-				bufferSampleRate = fileSampleRate;
-			}
-			this.audioFileLength = buff.getBufferSize();
-			if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate 
-					+", buffer sample rate = "+ bufferSampleRate
-					+", audio output sample rate = "+ audioOut.sampleRate());
-		}
-		else {
+		if (fileSampleRate <= 0) {
 			println("-- Unable to load file. File may be empty, wrong format, or damaged.");
 			return;
 		}
+		float[] sig;
+		// load the audio file and resample it if necessary
+		if (fileSampleRate != audioOut.sampleRate() && doResample) {
+			sig = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
+			bufferSampleRate = audioOut.sampleRate();
+		}
+		else {
+			sig = Arrays.copyOf(buff.getChannel(0), buff.getBufferSize());
+			bufferSampleRate = fileSampleRate;
+		}
+		this.audioFileLength = sig.length;
+		if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate
+				+", buffer sample rate = "+ bufferSampleRate
+				+", audio output sample rate = "+ audioOut.sampleRate());
 		// update dependent audio sources
-		updateAudioChain(buff.getChannel(0), bufferSampleRate);
+		updateAudioChain(sig, bufferSampleRate);
 		// write the signal to mapImage
 		// we do it automatically here, but that will change in later examples
 		writeAudioToImage(audioSignal, mapper, mapImage, chan);
@@ -638,6 +634,10 @@ import ddf.minim.*;
 	 */
 	public void loadImageFile(File imgFile) {
 		PImage img = loadImage(imgFile.getAbsolutePath());
+		if (img == null || img.width <= 0 || img.height <= 0) {
+			println("-- Unable to load image: " + imgFile.getName());
+			return;
+		}
 		// stash information about the image in imgFileWidth, imageFileHeight for future use
 		imageFileWidth = img.width;
 		imageFileHeight = img.height;
@@ -652,9 +652,10 @@ import ddf.minim.*;
 			// copy only specified channels of the new image
 			PImage mixImage = createImage(w, h, RGB);
 			mixImage.copy(mapImage, 0, 0, w, h, 0, 0, w, h);
-			img.loadPixels();
+			PImage sourceRegion = img.get(0, 0, w, h);
+			sourceRegion.loadPixels();
 			mixImage.loadPixels();
-			mixImage.pixels = PixelAudioMapper.pushChannelToPixel(img.pixels, mixImage.pixels, chan);
+			mixImage.pixels = PixelAudioMapper.pushChannelToPixel(sourceRegion.pixels, mixImage.pixels, chan);
 			mixImage.updatePixels();
 			mapImage.copy(mixImage, 0, 0, w, h, 0, 0, w, h);
 		}

@@ -1606,6 +1606,7 @@ public class TutorialOne_04_Network extends PApplet implements PANetworkClientIN
 	 * @param audFile    an audio file
 	 */
 	public void loadAudioFile(File audFile) {
+		float previousBufferRate = bufferSampleRate;
 		MultiChannelBuffer buff = new MultiChannelBuffer(1024, 1);
 		fileSampleRate =  minim.loadFileIntoBuffer(audFile.getAbsolutePath(), buff);
  		if (fileSampleRate <= 0) {
@@ -1626,8 +1627,15 @@ public class TutorialOne_04_Network extends PApplet implements PANetworkClientIN
         if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate 
                 +", buffer sample rate = "+ bufferSampleRate
                 +", audio output sample rate = "+ audioOut.sampleRate());
-        // update dependent audio resources
-		updateAudioChain(buff.getChannel(0), bufferSampleRate);
+		if (isBlending && previousBufferRate == bufferSampleRate) {
+			buff.setBufferSize(sig.length);
+			buff.setChannel(0, sig);
+			blendInto(playBuffer, buff, 0.5f, false, -12.0f);
+			updateAudioChain(playBuffer.getChannel(0), bufferSampleRate);
+		}
+		else {
+			updateAudioChain(sig, bufferSampleRate);
+		}
 		if (isLoadToBoth) {
 		    if (isVerbose) println("-- loading transcoded audio to display image\n");
 		    renderAudioToMapImage(chan, 0);   
@@ -1718,6 +1726,10 @@ public class TutorialOne_04_Network extends PApplet implements PANetworkClientIN
 	 */
 	public void loadImageFile(File imgFile) {
 		PImage img = loadImage(imgFile.getAbsolutePath());
+		if (img == null || img.width <= 0 || img.height <= 0) {
+			println("-- Unable to load image: " + imgFile.getName());
+			return;
+		}
 		// stash information about the image in imgFileWidth, imageFileHeight for future use
 		imageFileWidth = img.width;
 		imageFileHeight = img.height;
@@ -1745,9 +1757,10 @@ public class TutorialOne_04_Network extends PApplet implements PANetworkClientIN
 			// copy only specified channels of the new image
 			PImage mixImage = createImage(w, h, RGB);
 			mixImage.copy(mapImage, 0, 0, w, h, 0, 0, w, h);
-			img.loadPixels();
+			PImage sourceRegion = img.get(0, 0, w, h);
+			sourceRegion.loadPixels();
 			mixImage.loadPixels();
-			mixImage.pixels = PixelAudioMapper.pushChannelToPixel(img.pixels, mixImage.pixels, chan);
+			mixImage.pixels = PixelAudioMapper.pushChannelToPixel(sourceRegion.pixels, mixImage.pixels, chan);
 			mixImage.updatePixels();
 			mapImage.copy(mixImage, 0, 0, w, h, 0, 0, w, h);
 		}

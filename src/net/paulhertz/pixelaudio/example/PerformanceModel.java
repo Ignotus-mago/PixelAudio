@@ -2438,6 +2438,10 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 */
 	public void loadImageFile(File imgFile) {
 		PImage img = loadImage(imgFile.getAbsolutePath());
+		if (img == null || img.width <= 0 || img.height <= 0) {
+			println("-- Unable to load image: " + imgFile.getName());
+			return;
+		}
 		// stash information about the image in imgFileWidth, imageFileHeight for future use
 		imageFileWidth = img.width;
 		imageFileHeight = img.height;
@@ -2465,9 +2469,10 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			// copy only specified channels of the new image
 			PImage mixImage = createImage(w, h, RGB);
 			mixImage.copy(mapImage, 0, 0, w, h, 0, 0, w, h);
-			img.loadPixels();
+			PImage sourceRegion = img.get(0, 0, w, h);
+			sourceRegion.loadPixels();
 			mixImage.loadPixels();
-			mixImage.pixels = PixelAudioMapper.pushChannelToPixel(img.pixels, mixImage.pixels, chan);
+			mixImage.pixels = PixelAudioMapper.pushChannelToPixel(sourceRegion.pixels, mixImage.pixels, chan);
 			mixImage.updatePixels();
 			mapImage.copy(mixImage, 0, 0, w, h, 0, 0, w, h);
 		}
