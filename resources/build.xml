@@ -211,7 +211,7 @@ ${line}
 	<target name="generate.javadoc" if="is.normal">
 	  	<!-- create the java reference of the Library -->
 		<javadoc bottom="Processing Library ${project.name} by ${author.name}. ${library.copyright}" 
-				classpath="${classpath.local.location}/core.jar;{project.bin}" 
+				classpathref="classpath"
 				destdir="${project.tmp}/${project.name}/reference" 
 				verbose="false" 
 				stylesheetfile="resources/stylesheet.css" 
@@ -222,9 +222,9 @@ ${line}
  			<link href="${javadoc.java.href}" />
 			<link href="${javadoc.processing.href}" />
 			<!--<taglet name="ExampleTaglet" path="resources/code" />-->
- 			<fileset dir="${project.tmp}/${project.name}/src" defaultexcludes="yes">
-			<!-- add packages to be added to reference. -->
-				<include name="**/*"/>
+			<fileset dir="${project.tmp}/${project.name}/src" defaultexcludes="yes">
+			<!-- Only source files belong in the Javadoc input set; doc-files assets are copied separately. -->
+				<include name="**/*.java"/>
 			</fileset>
 	 	</javadoc>
 	</target>
