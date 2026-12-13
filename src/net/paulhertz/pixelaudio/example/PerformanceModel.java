@@ -129,7 +129,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press 1 through 4 to toggle the example presets, or 0 to clear them. Keys 5 through 9 are reserved.
  *
  * ----- Drawing, Audio Settings, Playback -----
- * Press TAB to open the hovered brush's editor in an editable mode.
+ * Press TAB to deselect the hovered active brush, or select a hovered brush in an editable mode.
  * Press ' ' to (spacebar) trigger a brush if we're hovering over a brush, otherwise trigger a point event.
  * Press 'm' to toggle searching the cursor's rectangle for a brush when pressing Space.
  * Press 'a' to toggle animation, turning off window traversal when enabled.
@@ -170,7 +170,9 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press ':' to stop all loops.
  * Press 'Y' to toggle transform animation test.
  * Press 'y' to toggle brush drag mode. Press and drag a brush to move it. Option-press and drag to duplicate.
- * In brush drag mode, hold Option/Alt when pressing a brush to drag a copy.
+ *   In brush drag mode, hold Option/Alt when pressing a brush to drag a copy.
+ *   While holding a brush, press 'r' to switch between moving and rotating with
+ *   the mouse, 'v' to flip left/right, 'h' to flip top/bottom, or 'b' to reverse playback direction.
  * Press 'O' to pick brushes in playback order. Press 'O' again to commit.
  * Press 'R' to reset the active brush's transform, or reset instrument defaults if there is no transform.
  * Press 'G' to create a beatBrush.
@@ -186,6 +188,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press '|' to toggle automatic window traversal. Starting traversal turns off image animation.
  *
  * ----- Brush Deletion -----
+ * Deletion keys are disabled in brush drag and reorder modes.
  * Press 'x' to delete the hovered brush, or the oldest brush if none is hovered.
  * Press 'X' to delete the most recent brush shape.
  * Press '≈' to option-x on MacOS keyboard, clear all brushes.
@@ -755,6 +758,8 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	AudioBrush draggedBrush;                   // the brush to drag
 	boolean brushDragGesture;                  // flag that a brush is being dragged
 	boolean duplicateOnBrushDrag;
+	PVector brushRotationCenter;
+	float brushRotationAngle;
 	boolean brushReorderMode;
 	final ArrayList<AudioBrush> brushOrderPicks = new ArrayList<>();
 	int playbackGapTime = 10; // milliseconds
@@ -1205,6 +1210,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 * The built-in mousePressed handler for Processing, used to begin drawing.
 	 */
 	public void mousePressed() {
+		brushRotationCenter = null;
 		if (brushReorderMode) return;
 		brushDragGesture = dragBrushMode;
 		if (brushDragGesture) {
@@ -1232,16 +1238,16 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	/** Moves the pressed brush or, on the first Option/Alt drag, its copy. */
 	public void mouseDragged() {
 		if (draggedBrush == null) return;
+		if (brushRotationCenter != null) {
+			rotateHeldBrushWithMouse();
+			return;
+		}
 
 		int dx = mouseX - brushDragX;
 		int dy = mouseY - brushDragY;
 		if (dx == 0 && dy == 0) return;
 
-		if (duplicateOnBrushDrag) {
-			duplicateOnBrushDrag = false;
-			draggedBrush = duplicateBrushForDrag(draggedBrush);
-			if (draggedBrush == null) return;
-		}
+		if (brushForDragEdit() == null) return;
 
 		PACurveMaker curve = draggedBrush.curve();
 		curve.mutateAllPoints(points -> {
@@ -1264,7 +1270,118 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		brushDragY = mouseY;
 	}
 	
+	/** Uses the original brush or creates the Option/Alt copy on the first edit. */
+	AudioBrush brushForDragEdit() {
+		if (duplicateOnBrushDrag) {
+			duplicateOnBrushDrag = false;
+			draggedBrush = duplicateBrushForDrag(draggedBrush);
+		}
+		return draggedBrush;
+	}
+
+	boolean handleHeldBrushEdit(char key) {
+		if (!dragBrushMode || !mousePressed || draggedBrush == null) return false;
+		switch (key) {
+		case 'r':
+			toggleHeldBrushRotation();
+			return true;
+		case 'v':
+		case 'h':
+			PABezShape path = draggedBrush.curve().getCurveShape();
+			if (path != null && brushForDragEdit() != null) {
+				applyHeldBrushTransform(draggedBrush, path.getBoundsCenter(), 0f,
+						key == 'v' ? -1f : 1f, key == 'h' ? -1f : 1f);
+			}
+			return true;
+		case 'b':
+			if (draggedBrush.curve().getDragTimes().length >= 2 && brushForDragEdit() != null) {
+				reverseHeldBrushGesture(draggedBrush);
+			}
+			return true;
+		default:
+			return false;
+		}
+	}
+
+	void toggleHeldBrushRotation() {
+		if (brushRotationCenter != null) {
+			brushRotationCenter = null;
+			brushDragX = mouseX;
+			brushDragY = mouseY;
+			return;
+		}
+		PABezShape path = draggedBrush.curve().getCurveShape();
+		if (path == null) return;
+		PVector center = path.getBoundsCenter();
+		float dx = mouseX - center.x;
+		float dy = mouseY - center.y;
+		if (dx * dx + dy * dy < 4f) {
+			println("-- Move the pointer away from the brush center before rotating.");
+			return;
+		}
+		brushRotationCenter = center.copy();
+		brushRotationAngle = atan2(dy, dx);
+	}
+
+	void rotateHeldBrushWithMouse() {
+		float dx = mouseX - brushRotationCenter.x;
+		float dy = mouseY - brushRotationCenter.y;
+		if (dx * dx + dy * dy < 4f) return;
+
+		float angle = atan2(dy, dx);
+		float turn = angle - brushRotationAngle;
+		if (turn == 0f || brushForDragEdit() == null) return;
+		applyHeldBrushTransform(draggedBrush, brushRotationCenter, turn, 1f, 1f);
+		brushRotationAngle = angle;
+	}
+
+	void applyHeldBrushTransform(AudioBrush brush, PVector center, float angle,
+			float scaleX, float scaleY) {
+		PACurveMaker curve = brush.curve();
+		float cosAngle = cos(angle);
+		float sinAngle = sin(angle);
+		curve.mutateAllPoints(points -> {
+			for (PVector point : points) {
+				float dx = (point.x - center.x) * scaleX;
+				float dy = (point.y - center.y) * scaleY;
+				point.x = center.x + cosAngle * dx - sinAngle * dy;
+				point.y = center.y + sinAngle * dx + cosAngle * dy;
+			}
+		});
+		if (curve.brushIsCustom) {
+			PABezShape outline = curve.getBrushShape();
+			if (outline != null) {
+				if (scaleX != 1f || scaleY != 1f) {
+					outline.scaleShape(scaleX, scaleY, center.x, center.y);
+				}
+				if (angle != 0f) outline.rotateShape(center.x, center.y, angle);
+				curve.setCustomBrushShape(outline);
+			}
+		}
+		GestureTransformState state = brush.transform();
+		if (state != null) {
+			state.pivot = center.copy();
+			state.captureRestPoints(curve.copyAllPoints());
+			state.resetTransform();
+		}
+	}
+
+	void reverseHeldBrushGesture(AudioBrush brush) {
+		PACurveMaker curve = brush.curve();
+		int[] times = curve.getDragTimes();
+		int[] reversedTimes = new int[times.length];
+		int endTime = times[times.length - 1];
+		for (int i = 0; i < times.length; i++) {
+			reversedTimes[i] = endTime - times[times.length - 1 - i];
+		}
+		curve.mutateAllPoints(Collections::reverse);
+		curve.setDragTimes(reversedTimes);
+		GestureTransformState state = brush.transform();
+		if (state != null && state.hasRestPoints()) Collections.reverse(state.restPoints);
+	}
+
 	public void mouseReleased() {
+		brushRotationCenter = null;
 		duplicateOnBrushDrag = false;
 		if (brushReorderMode) return;
 		if (dragBrushMode || brushDragGesture) {
@@ -1365,12 +1482,19 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 * @param keyCode    numeric code for key that was pressed
 	 */
 	public void parseKey(char key, int keyCode) { // TODO create auto-adjust Sampler note duration toggle
-		if (brushReorderMode && (key == 'x' || key == 'X' || key == '≈')) return;
+		if (handleHeldBrushEdit(key)) return;
+		if ((dragBrushMode || brushReorderMode) && (key == 'x' || key == 'X' || key == '≈')) return;
 		String msg;
 		if ("0123456789".contains("" + key)) {numericKey(key);}
 		switch(key) {
-		case TAB: // set hovered brush to active and open brush editor if brush is editable
-			if (isEditable() && hoverBrush !=  null) openBrushEditor(hoverBrush);
+		case TAB: // toggle selection of the hovered brush
+			if (hoverBrush == null) break;
+			if (hoverBrush == activeBrush) {
+				deselectActiveBrush();
+			}
+			else if (isEditable()) {
+				openBrushEditor(hoverBrush);
+			}
 			break;
 		case ' ': // (spacebar) trigger a brush if we're hovering over a brush, otherwise trigger a point event
 			if (doMagicClick) {
@@ -1634,6 +1758,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		    dragBrushMode = !dragBrushMode;
 		    if (mousePressed) brushDragGesture = true;
 		    draggedBrush = null;
+		    brushRotationCenter = null;
 		    if (allPoints != null) allPoints.clear();
 		    println("-- brush drag mode = " + dragBrushMode);
 		    break;
@@ -1743,6 +1868,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		}
 	}
 
+
 	/**
 	 * to generate help output, run RegEx search/replace on parseKey case lines with:
 	 * // case ('.'): // (.+)
@@ -1760,7 +1886,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(" * Press 1 through 4 to toggle the example presets, or 0 to clear them. Keys 5 through 9 are reserved.");
 
 		println(" * ----- Drawing, Audio Settings, Playback -----");
-		println(" * Press TAB to open the hovered brush's editor in an editable mode.");
+		println(" * Press TAB to deselect the hovered active brush, or select a hovered brush in an editable mode.");
 		println(" * Press ' ' to (spacebar) trigger a brush if we're hovering over a brush, otherwise trigger a point event.");
 		println(" * Press 'm' to toggle searching the cursor's rectangle for a brush when pressing Space.");
 		println(" * Press 'a' to toggle animation, turns off window traversal when true.");
@@ -1801,7 +1927,9 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(" * Press ':' to stop all loops.");
 		println(" * Press 'Y' to toggle transform animation test.");
 		println(" * Press 'y' to toggle brush drag mode. Press and drag a brush to move it. Option-press and drag to duplicate.");
-		println(" * In brush drag mode, hold Option/Alt when pressing a brush to drag a copy.");
+		println(" *   In brush drag mode, hold Option/Alt when pressing a brush to drag a copy.");
+		println(" *   While holding a brush, press 'r' to switch between moving and rotating with the mouse.");
+		println(" *   Press 'v' to flip left/right, 'h' to flip top/bottom, or 'b' to reverse the held brush.");
 		println(" * Press 'O' to pick brushes in playback order. Press 'O' again to commit.");
 		println(" * Press 'R' to reset the active brush's transform, or reset instrument defaults if there is no transform.");
 		println(" * Press 'G' to create a beatBrush.");
@@ -1818,6 +1946,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		}
 		
 		println(" * ----- Brush Deletion -----");
+		println(" * Deletion keys are disabled in brush drag and reorder modes.");
 		println(" * Press 'x' to delete the current hovered brush or the oldest brush, if none hovered.");
 		println(" * Press 'X' to delete the most recent brush shape.");
 		println(" * Press '≈' to option-x on MacOS keyboard, clear all brushes.");
@@ -1834,6 +1963,19 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(" * Press 'h' to show help message.");
 	}
 
+	/**
+	 * Deselects activeBrush, resetting variables as necessary.
+	 */
+	public void deselectActiveBrush() {
+		activeBrush = null;
+		activeGranularBrush = null;
+		activeGranularIndex = -1;
+		activeSamplerBrush = null;
+		activeSamplerIndex = -1;
+		// Play Only retains the current settings, so detach them from the brush.
+		if (!isEditable()) gConfig = gConfig.copy();
+		resetConfigForMode();
+	}
 	
 	/*----------------------------------------------------------------*/
 	/*                  BEGIN PERFORMANCE METHODS                     */
@@ -1917,6 +2059,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		isBrushTransformTest = false;      // testing animation feature (key 'Y')
 		dragBrushMode = false;
 		draggedBrush = null;
+		brushRotationCenter = null;
 
 		isBrushSelectionModal = false;     // if false, select all brushes, otherwise, select by active mode		
 	}
