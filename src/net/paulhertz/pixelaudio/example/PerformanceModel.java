@@ -18,6 +18,7 @@
 
 package net.paulhertz.pixelaudio.example;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -26,6 +27,11 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 
+import javax.sound.sampled.AudioFileFormat;
+import javax.sound.sampled.AudioFormat;
+import javax.sound.sampled.AudioInputStream;
+import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.UnsupportedAudioFileException;
 
 import processing.core.PApplet;
 import processing.core.PImage;
@@ -60,27 +66,31 @@ import net.paulhertz.pixelaudio.sampler.*;
 /**
  * A reusable real-time PixelAudio performance application with drawing, sampler and granular
  * synthesis, brush editing, presets, JSON session I/O, looping, animation, video export, and
- * optional UDP control. It is a neutral reference model derived from Bagatelle: composition-specific
- * presets and cues have been removed, while {@link OK_PerformancePreset} remains as an example and
- * extension point.
+ * optional UDP control. {@code PerformanceModel} is a neutral reference model derived from 
+ * Bagatelle: composition-specific presets and cues have been removed, while {@link OK_PerformancePreset} 
+ * remains as an example and extension point.
  * <p>
- * See {@link Bagatelle} for a detailed description of how PerformanceModel works. Otherwise, I'm
- * leaving this space open for your own performance notes. 
+ * See {@link Bagatelle} for a detailed description of how PerformanceModel works. Otherwise, 
+ * aside from documenting a few new features (window buffer traversal, brush dragging and reordering), 
+ * I'm leaving this space open for your own performance notes. 
  * </p><p>
- * Number keys 1-4 toggle example presets, and 0 clears the preset stack. Use the o key to load
- * audio, image, brush, or session data. The remaining commands are printed by {@link #showHelp()}.
+ * Number keys 1-4 toggle example presets, and 0 clears the preset stack. The '4' key plays
+ * current brush strokes in time stamp order. Use the o key to load audio, 
+ * image, brush, or session data. The remaining commands are printed by {@link #showHelp()}.
  * Customize {@link OK_PerformancePreset}, {@link #runPerformanceCue(char)},
  * {@link #loadPerformanceGen()}, and {@link #initCustomSettings()} for a particular performance.
  * </p>
  * <h2>WindowBuffer Features</h2>
  * <p>
  * {@link WindowedBuffer} buffer traversal code is marked with {@code // *** WindowedBuffer support *** //}.
- * Edit the defaults at the start of {@link #setup()} when adapting this sketch.
+ * Edit the defaults at the start of {@link #setup()} when adapting this sketch. By default,
+ * the window buffer is disabled and mapper-sized audio and image buffers are in use. Set 
+ * boolean variables as follows for different behaviors:
  * </p>
  * <ul>
  * <li><b>Mapper-sized playback (default).</b> Leave {@code useWindowedBuffer} and
- * {@code isWindowing} false. With {@code isLoadToBoth} true, loading audio also
- * updates the image. Enable {@code isBlending} for a 50/50 audio mix over the
+ * {@code isWindowing} false. With {@code isLoadToBoth} ('b') true, loading audio also
+ * updates the image. Enable {@code isBlending} ('B') for a 50/50 audio mix over the
  * overlapping samples when the buffer sample rates match.</li>
  * <li><b>Window traversal with audio visualization.</b> Set {@code useWindowedBuffer}
  * and {@code isLoadToBoth} true. Press {@code |} to start or pause automatic
@@ -90,7 +100,8 @@ import net.paulhertz.pixelaudio.sampler.*;
  * and image-file loads leave the audio source in place.</li>
  * </ul>
  * <p>In windowed mode, audio files replace the full backing source even while
- * traversal is paused. The blend switch still applies to eligible image loads.
+ * traversal is paused. The blend switch still applies to eligible image loads,
+ * but not to audio loads. 
  * </p>
  * <h2>Brush Dragging and Duplicating</h2>
  * <p>
@@ -311,7 +322,6 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	ADSRParams granularEnv;           // envelope for a sequence of Granular events
 	final int noteDuration = 1000;    // average sample synth note duration, milliseconds, for reference
 	int envDurationMs = noteDuration;   // current envelope duration
-	boolean isAdjustEnvelope = true;  // if true, adjust envelope duration based on gesture duration, otherwise, use envDuration
     float overlapFactor = 3.0f;       // envelope overlap
     int envMinDurationMs = 40;        // min envelope duration, milliseconds
     int envMaxDurationMs = 1280;      // max envelope duration, milliseconds
@@ -462,6 +472,20 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	SamplerBrush activeSamplerBrush;             // the currently active PACurveMaker, collecting points as user drags the mouse
 	int activeSamplerIndex = 0;                  // index of active brush in samplerBrushes
 
+    // dragging brushes to a new location
+	boolean dragBrushMode = false;    // toggle mode to drag brush to new location
+	AudioBrush draggedBrush;          // the brush to drag
+	boolean brushDragGesture;         // flag that a brush is being dragged
+	boolean duplicateOnBrushDrag;     // option-press and drag duplicates a brush
+	PVector brushRotationCenter;      // the center of rotation for brush rotation
+	float brushRotationAngle;         // angle to rotate brush
+	
+	// reordering brushes
+	boolean brushReorderMode;         // modal switch for reordering brushes
+	final ArrayList<AudioBrush> brushOrderPicks = new ArrayList<>();
+	int brushDragX, brushDragY;       // dragged brush coordinates
+
+	int playbackGapTime = 10;         // milliseconds between brush play back events or reordered brushes
 	
 	/** Selects which instruments are included when replaying the brush-creation timeline. */
 	public enum BrushPlaybackMode { GRANULAR, SAMPLER, BOTH }
@@ -614,7 +638,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
      *    2. Impose some weird settings.
      *    3. Create a random app.dynamics setting each time you draw. 
      *       isAddDynamics must be true to hear the dynamics.
-     *    4. Left blank, but used in runPerformanceCue() to play brushstrokes.
+     *    4. No action in preset, but used in runPerformanceCue() to play brushstrokes.
 	 */ 
 	/**
 	 * Presets are applied to each new brush at the moment drawing is completed by 
@@ -642,7 +666,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	        }
 	    },
 	    WEIRD('2') {
-	    	// make the sound reeeally weird; add pitch jitter ('p') for more weirdness
+	    	// make granular sound reeeally weird; add pitch jitter ('p') for more weirdness
 	        @Override
 	        CueResult apply(GestureGranularConfig.Builder cfg, PACurveMaker curve, PerformanceModel app) {
 				cfg.pathMode = GestureGranularConfig.PathMode.ALL_POINTS;
@@ -730,8 +754,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	
 	boolean shiftIsDown = false;         // flag for shift key down
 	
-	// performance state
-	
+	// performance state	
 	boolean doPlayOnNewBrush = false;    // play audio when a curve is drawn
 	boolean doPlayWhileDrawing = false;  // play audio events while drawing, or not
 	boolean isAutoOptimize = false;      // optimize the freshly drawn curve before playing it 
@@ -746,24 +769,13 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	boolean isRaining = false;           // if true, run random audio/animation point events
 	
     boolean isAddDynamics = false;       // add dynamics curve to gestures
+
     // dynamics for sampler and granular gestures
     PAControlCurve dynamics = new PAKeyframeControlCurve (
 			new float[] {0.0f, 0.5f, 1.0f},    // times
 			new float[] {0.1f, 1.0f, 0.1f} );  // values
  
     boolean isBrushTransformTest = false;      // testing animation feature (key 'Y')
-
-    // dragging brushes to a new location
-	boolean dragBrushMode = false;             // toggle mode to drag brush to new location
-	AudioBrush draggedBrush;                   // the brush to drag
-	boolean brushDragGesture;                  // flag that a brush is being dragged
-	boolean duplicateOnBrushDrag;
-	PVector brushRotationCenter;
-	float brushRotationAngle;
-	boolean brushReorderMode;
-	final ArrayList<AudioBrush> brushOrderPicks = new ArrayList<>();
-	int playbackGapTime = 10; // milliseconds
-	int brushDragX, brushDragY;                // dragged brush coordinates
 	
 	boolean isBrushSelectionModal = false;     // if false, select all brushes, otherwise, select by active mode
 	
@@ -810,7 +822,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		isWindowing = false;
 		// Use a common professional-audio sample rate and a responsive visual frame rate.
 		sampleRate = 48000;
-		frameRate(120);
+		frameRate(120);       // 60, 30, 24 all good, actual frame rate may be different 
 		surface.setTitle("PixelAudio Performance Model");
 		// we can put application and control panel always on top, see createControlWindow()
 		surface.setAlwaysOnTop(false);    
@@ -968,6 +980,9 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 
 	
 	public void draw() {
+		// File chooser callbacks queue loads so they run before the next frame.
+		Runnable action;
+		while ((action = fileActions.poll()) != null) action.run();
 		// *** WindowedBuffer support *** //
 		if (isWindowing && windowBuff != null) {
 			refreshWindowFromBacking(true);
@@ -1237,35 +1252,21 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 
 	/** Moves the pressed brush or, on the first Option/Alt drag, its copy. */
 	public void mouseDragged() {
+		// handle dragged brushes or return
 		if (draggedBrush == null) return;
+		// rotate brush and return
 		if (brushRotationCenter != null) {
 			rotateHeldBrushWithMouse();
 			return;
 		}
-
+		// handle dragging if mouse was displaced, otherwise return
 		int dx = mouseX - brushDragX;
 		int dy = mouseY - brushDragY;
 		if (dx == 0 && dy == 0) return;
-
-		if (brushForDragEdit() == null) return;
-
-		PACurveMaker curve = draggedBrush.curve();
-		curve.mutateAllPoints(points -> {
-			for (PVector point : points) point.add(dx, dy);
-		});
-		if (curve.brushIsCustom) {
-			PABezShape shape = curve.getBrushShape();
-			if (shape != null) {
-				shape.translateShape(dx, dy);
-				curve.setCustomBrushShape(shape);
-			}
-		}
-		// Move the animation's rest pose too, so restoring it keeps the new location.
-		GestureTransformState transform = draggedBrush.transform();
-		if (transform != null && transform.hasRestPoints()) {
-			for (PVector point : transform.restPoints) point.add(dx, dy);
-			if (transform.pivot != null) transform.pivot.add(dx, dy);
-		}
+		AudioBrush brush = brushForDragEdit();
+		if (brush == null) return;
+		brush.translate(dx, dy);
+		// update drag coordinates
 		brushDragX = mouseX;
 		brushDragY = mouseY;
 	}
@@ -1279,23 +1280,32 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		return draggedBrush;
 	}
 
+	/**
+	 * Handles modal key commands when drag brush mode is on.
+	 * @param key   'r', 'v', 'h', or 'b' to rotate, flip, or reverse brush
+	 * @return
+	 */
 	boolean handleHeldBrushEdit(char key) {
 		if (!dragBrushMode || !mousePressed || draggedBrush == null) return false;
 		switch (key) {
-		case 'r':
+		case 'r': // rotate around bounding box center
 			toggleHeldBrushRotation();
 			return true;
-		case 'v':
-		case 'h':
+		case 'v': // flip on vertical axis (flip x)
+		case 'h': // flip on horizontal axis (flip y)
 			PABezShape path = draggedBrush.curve().getCurveShape();
-			if (path != null && brushForDragEdit() != null) {
-				applyHeldBrushTransform(draggedBrush, path.getBoundsCenter(), 0f,
-						key == 'v' ? -1f : 1f, key == 'h' ? -1f : 1f);
-			}
+			if (path == null) return true;
+			PVector center = path.getBoundsCenter();
+			AudioBrush brush = brushForDragEdit();
+			if (brush == null) return true;
+			if (key == 'v') brush.mirrorAcrossVerticalAxis(center);
+			else brush.mirrorAcrossHorizontalAxis(center);
 			return true;
-		case 'b':
-			if (draggedBrush.curve().getDragTimes().length >= 2 && brushForDragEdit() != null) {
-				reverseHeldBrushGesture(draggedBrush);
+		case 'b': // "backwards"
+			// Skip copying if there is no gesture to reverse.
+			if (draggedBrush.curve().getDragTimes().length >= 2) {
+				AudioBrush brushToReverse = brushForDragEdit();
+				if (brushToReverse != null) brushToReverse.reverseGesture();
 			}
 			return true;
 		default:
@@ -1303,6 +1313,9 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		}
 	}
 
+	/**
+	 * Initialize or cancel brush rotation in drag brush mode.
+	 */
 	void toggleHeldBrushRotation() {
 		if (brushRotationCenter != null) {
 			brushRotationCenter = null;
@@ -1323,6 +1336,9 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		brushRotationAngle = atan2(dy, dx);
 	}
 
+	/**
+	 * Interactive brush rotation in drag brush mode.
+	 */
 	void rotateHeldBrushWithMouse() {
 		float dx = mouseX - brushRotationCenter.x;
 		float dy = mouseY - brushRotationCenter.y;
@@ -1330,54 +1346,11 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 
 		float angle = atan2(dy, dx);
 		float turn = angle - brushRotationAngle;
-		if (turn == 0f || brushForDragEdit() == null) return;
-		applyHeldBrushTransform(draggedBrush, brushRotationCenter, turn, 1f, 1f);
+		if (turn == 0f) return;
+		AudioBrush brush = brushForDragEdit();
+		if (brush == null) return;
+		brush.rotate(brushRotationCenter, turn);
 		brushRotationAngle = angle;
-	}
-
-	void applyHeldBrushTransform(AudioBrush brush, PVector center, float angle,
-			float scaleX, float scaleY) {
-		PACurveMaker curve = brush.curve();
-		float cosAngle = cos(angle);
-		float sinAngle = sin(angle);
-		curve.mutateAllPoints(points -> {
-			for (PVector point : points) {
-				float dx = (point.x - center.x) * scaleX;
-				float dy = (point.y - center.y) * scaleY;
-				point.x = center.x + cosAngle * dx - sinAngle * dy;
-				point.y = center.y + sinAngle * dx + cosAngle * dy;
-			}
-		});
-		if (curve.brushIsCustom) {
-			PABezShape outline = curve.getBrushShape();
-			if (outline != null) {
-				if (scaleX != 1f || scaleY != 1f) {
-					outline.scaleShape(scaleX, scaleY, center.x, center.y);
-				}
-				if (angle != 0f) outline.rotateShape(center.x, center.y, angle);
-				curve.setCustomBrushShape(outline);
-			}
-		}
-		GestureTransformState state = brush.transform();
-		if (state != null) {
-			state.pivot = center.copy();
-			state.captureRestPoints(curve.copyAllPoints());
-			state.resetTransform();
-		}
-	}
-
-	void reverseHeldBrushGesture(AudioBrush brush) {
-		PACurveMaker curve = brush.curve();
-		int[] times = curve.getDragTimes();
-		int[] reversedTimes = new int[times.length];
-		int endTime = times[times.length - 1];
-		for (int i = 0; i < times.length; i++) {
-			reversedTimes[i] = endTime - times[times.length - 1 - i];
-		}
-		curve.mutateAllPoints(Collections::reverse);
-		curve.setDragTimes(reversedTimes);
-		GestureTransformState state = brush.transform();
-		if (state != null && state.hasRestPoints()) Collections.reverse(state.restPoints);
 	}
 
 	public void mouseReleased() {
@@ -1400,11 +1373,12 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	}
 	
 	public void mouseClicked() {
+		// pick a brush and skip out if we're in brush reorder mode
 		if (brushReorderMode) {
 			pickBrushForReorder();
 			return;
 		}
-		// skip out if we are in brush dragging mode
+		// drag a brush and skip out if we are in brush dragging mode
 		if (dragBrushMode || brushDragGesture) return;
 		int x = this.clipToWidth(mouseX);
 		int y = this.clipToHeight(mouseY);
@@ -1420,7 +1394,6 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			}
 			return;
 		}
-		// in other sketches we called audioMousePressed(), handleClickOutsideBrush() does the same sort of things
 		if (isDebugging) println(" in mouseClicked, calling handleClickOutsideBrush, drawing mode is "+ drawingMode.toString());
 		handleClickOutsideBrush(x, y);
 	}
@@ -1482,13 +1455,19 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 * @param keyCode    numeric code for key that was pressed
 	 */
 	public void parseKey(char key, int keyCode) { // TODO create auto-adjust Sampler note duration toggle
+		// handle modal key commands in brush drag mode and return
 		if (handleHeldBrushEdit(key)) return;
+		// ignore certain key commands in drag brush or reorder mode
 		if ((dragBrushMode || brushReorderMode) && (key == 'x' || key == 'X' || key == '≈')) return;
 		String msg;
+		// handle keys reserved for preset triggering
 		if ("0123456789".contains("" + key)) {numericKey(key);}
 		switch(key) {
 		case TAB: // toggle selection of the hovered brush
-			if (hoverBrush == null) break;
+			if (hoverBrush == null) {
+				deselectActiveBrush();
+				break;
+			}
 			if (hoverBrush == activeBrush) {
 				deselectActiveBrush();
 			}
@@ -1623,6 +1602,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			chooseFile();
 			break;
 		case 'w': // write the map image to the audio buffer
+			println("-- Writing transcoded mapImage to audio buffer");
 			renderMapImageToAudio(PixelAudioMapper.ChannelNames.L);
 			updateAudioChain(audioSignal);
 			break;
@@ -1630,6 +1610,12 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			writeAudioToImage(audioSignal, mapper, mapImage, PixelAudioMapper.ChannelNames.L);
 			commitMapImageToBaseImage();
 			if (applyColorMapOnLoad) applyColorMapToDisplay(true);
+			break;
+		case 's': // save image buffer to a PNG file
+			saveToImage();
+			break;
+		case 'S': // save audio buffer to a .wav file
+			saveToAudio();
 			break;
 		case 'm': // toggle doMagicClick, play brushstroke on click or spacebar in a determined rectangle - see getBrushInRect()
 			doMagicClick = !doMagicClick;
@@ -1665,9 +1651,11 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			println("-- isAutoOptimize is "+ isAutoOptimize);
 			break;
 		case 'E': // toggle calculating envelope duration from brush points or setting it to envDurationMs
-			isAdjustEnvelope = !isAdjustEnvelope;
-			if (drawingMode == DrawingMode.DRAW_EDIT_SAMPLER) envFitToBrushCheck.setSelected(isAdjustEnvelope);
-			println("-- isAdjustEnvelope is "+ isAdjustEnvelope);
+			gConfig.fitEnvelopeToBrush = !gConfig.fitEnvelopeToBrush;
+			if (drawingMode == DrawingMode.DRAW_EDIT_SAMPLER) {
+				envFitToBrushCheck.setSelected(gConfig.fitEnvelopeToBrush);
+			}
+			println("-- Fit to brush is " + gConfig.fitEnvelopeToBrush);
 			break;
 		case 'g': // toggle use of dynamics in gainCurve with gesture 
 			isAddDynamics = !isAddDynamics;
@@ -1911,9 +1899,12 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(" * Press 'J' to save all brushes curve and config to JSON Session file.");
 		println(" * Press 'o' to open an audio file, image file, or JSON file.");
 		println(" * Press 'b' to toggle linked audio and image updates on file load and window movement.");
-		println(" * Press 'B' to toggle blending for mapper-sized audio loads and all channel image loads; audio blending is bypassed when useWindowedBuffer is true.");
+		println(" * Press 'B' to toggle blending for mapper-sized audio loads and all-channel image loads; "
+				+ "\n *   audio blending is bypassed when useWindowedBuffer is true.");
 		println(" * Press 'w' to write the display image to the audio buffer.");
 		println(" * Press 'W' to write the audio buffer to the display image.");
+		println(" * Press 's' to save the image buffer to a PNG file.");
+		println(" * Press 'S' to save the audio buffer to a WAV file.");
 		
 		println(" * ----- Audio Mix Dynamics -----");
 		println(" * Press 'n' to set noise reduction policy for Sampler instrument audio mix.");
@@ -2022,7 +2013,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 				break;
 			case '4': // BLANK
 				// an odd way to give a command, but possible
-				this.playBrushstrokes(BrushPlaybackMode.BOTH, 10, true);
+				this.playBrushstrokes(BrushPlaybackMode.BOTH, playbackGapTime, true); 
 				break;
 		}
 	}
@@ -2412,6 +2403,9 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	/*                                                                */
 	/*----------------------------------------------------------------*/
 	
+	final java.util.concurrent.ConcurrentLinkedQueue<Runnable> fileActions =
+		new java.util.concurrent.ConcurrentLinkedQueue<>();
+
 	/**
 	 * Wrapper method for Processing's selectInput command
 	 */
@@ -2430,13 +2424,18 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 * @param selectedFile    the File the user selected
 	 */
 	public void fileSelected(File selectedFile) {
+		fileActions.add(() -> openSelectedFile(selectedFile));
+	}
+
+	void openSelectedFile(File selectedFile) {
 		if (null != selectedFile) {
 			String filePath = selectedFile.getAbsolutePath();
 			String fileName = selectedFile.getName();
-			String fileTag = fileName.substring(fileName.lastIndexOf('.') + 1);
-			fileName = fileName.substring(0, fileName.lastIndexOf('.'));
+			int extensionStart = fileName.lastIndexOf('.');
+			String fileTag = extensionStart > 0 ? fileName.substring(extensionStart + 1) : "";
+			if (extensionStart > 0) fileName = fileName.substring(0, extensionStart);
 			if (fileTag.equalsIgnoreCase("json")) {
-				jsonFileSelectedRead(selectedFile);
+				readGestureJSON(selectedFile);
 			}
 			else if (fileTag.equalsIgnoreCase("mp3") || fileTag.equalsIgnoreCase("wav") || fileTag.equalsIgnoreCase("aif")
 					|| fileTag.equalsIgnoreCase("aiff")) {
@@ -2742,6 +2741,99 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	    mapImage.updatePixels();
 	}
 	
+	// ------------- SAVE AUDIO ------------- //
+	
+	/**
+	 * Calls Processing's selectOutput method to start the process of saving 
+	 * the current audio signal to a .wav file. 
+	 */
+	public void saveToAudio() {
+		// File folderToStartFrom = new File(dataPath("") + "/");
+		// selectOutput("Select an audio file to write to:", "audioFileSelectedWrite", folderToStartFrom);
+		selectOutput("Select an audio file to write to:", "audioFileSelectedWrite");
+	}
+
+	/**
+	 * @param selection    a File to write as audio
+	 */
+	public void audioFileSelectedWrite(File selection) {
+		if (selection == null) {
+			println("Window was closed or the user hit cancel.");
+			return;
+		}
+		String fileName = selection.getAbsolutePath();
+		if (!selection.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".wav")) {
+			fileName += ".wav";
+		}
+		try {
+		    // Save at the current audio output rate. This favors performance use, but the rate
+		    // may differ from the originally loaded file if resampling was disabled or applied.
+			saveAudioToFile(audioSignal, sampleRate, fileName);
+		} catch (IOException e) {
+			println("--->> There was an error outputting the audio file " + fileName +", "	+ e.getMessage());
+		} catch (UnsupportedAudioFileException e) {
+			println("--->> The file format is unsupported " + e.getMessage());
+		}
+	}
+	
+	/**
+	 * Saves audio data to 16-bit integer PCM format, which Processing can also open.
+	 * This same method can be called as a static method in AudioUtility.
+	 * 
+	 * @param samples			an array of floats in the audio range (-1.0f, 1.0f)
+	 * @param sampleRate		audio sample rate for the file
+	 * @param fileName			name of the file to save to
+	 * @throws IOException		an Exception you'll need to handle to call this method
+	 * @throws UnsupportedAudioFileException		another Exception
+	 */
+	public void saveAudioToFile(float[] samples, float sampleRate, String fileName)
+	        throws IOException, UnsupportedAudioFileException {
+	    // Convert samples from float to 16-bit PCM
+	    byte[] audioBytes = new byte[samples.length * 2];
+	    int index = 0;
+	    for (float sample : samples) {
+	        // Scale sample to 16-bit signed integer
+	        int intSample = (int) (sample * 32767);
+	        // Convert to bytes
+	        audioBytes[index++] = (byte) (intSample & 0xFF);
+	        audioBytes[index++] = (byte) ((intSample >> 8) & 0xFF);
+	    }
+	    // Create an AudioInputStream
+	    ByteArrayInputStream byteStream = new ByteArrayInputStream(audioBytes);
+	    AudioFormat format = new AudioFormat(sampleRate, 16, 1, true, false);
+	    AudioInputStream audioInputStream = new AudioInputStream(byteStream, format, samples.length);
+	    // Save the AudioInputStream to a WAV file
+	    File outFile = new File(fileName);
+	    AudioSystem.write(audioInputStream, AudioFileFormat.Type.WAVE, outFile);
+	}
+
+	// ------------- SAVE IMAGE ------------- //
+	
+	/**
+	 * Calls Processing's selectOutput method to start the process of saving 
+	 * the mapImage (the offscreen copy of the display image) to a .png file. 
+	 */
+	public void saveToImage() {
+		// File folderToStartFrom = new File(dataPath(""));
+		selectOutput("Select an image file to write to:", "imageFileSelectedWrite");
+	}
+
+	public void imageFileSelectedWrite(File selection) {
+		if (selection == null) {
+			println("Window was closed or the user hit cancel.");
+			return;
+		}
+		String fileName = selection.getAbsolutePath();
+		if (!selection.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".png")) {
+			fileName += ".png";
+		}
+		saveImageToFile(mapImage, fileName);
+	}
+
+	public void saveImageToFile(PImage img, String fileName) {
+		img.save(fileName);
+	}
+	
 
 	// ------------- JSON FILE I/O ------------- 
 	
@@ -2886,6 +2978,16 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	}
 	
 	public void jsonFileSelectedRead(File jsonFile) {
+		fileActions.add(() -> {
+			try {
+				readGestureJSON(jsonFile);
+			} finally {
+				isAnimating = oldIsAnimating;
+			}
+		});
+	}
+
+	void readGestureJSON(File jsonFile) {
 		if (jsonFile == null) return;
 		try {
 			AudioBrushSessionLoader.LoadResult result = AudioBrushSessionLoader.load(jsonFile);
@@ -2946,6 +3048,10 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	}
 	
 	public void gestureLibraryFolderSelected(File folder) {
+	    fileActions.add(() -> openGestureLibraryFolder(folder));
+	}
+
+	void openGestureLibraryFolder(File folder) {
 	    if (folder == null) {
 	        println("Folder selection cancelled.");
 	        return;
@@ -5039,7 +5145,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	            int x = Math.round(loc.x);
 	            int y = Math.round(loc.y);
 	            int pos = backingIndexFromLocal(mapper.lookupSignalPosShifted(x, y, totalShift));
-	            int eventDuration = isAdjustEnvelope
+	            int eventDuration = snap.fitEnvelopeToBrush
 	                    ? computeEnvDurationMs(sched, envNameFor(baseEnv), noteDuration)
 	                    : snap.envDurationMs;
 	            int len = calcSampleLen(eventDuration, 1.0f, 0.0625f);
@@ -6693,7 +6799,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		if (drawingMode == DrawingMode.DRAW_EDIT_GRANULAR) {
 			return;
 		}
-		isAdjustEnvelope = (source.isSelected());
+		gConfig.fitEnvelopeToBrush = source.isSelected();
 	}
 
 	public void granDuration_changed(GSlider source, GEvent event) {
@@ -6860,7 +6966,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			}
 			envDurationSlider.setLimits(envDurShown, 125, 5000);
 			envDurationField.setText(""+ envDurShown);
-			envFitToBrushCheck.setSelected(isAdjustEnvelope);
+			envFitToBrushCheck.setSelected(gConfig.fitEnvelopeToBrush);
 
 			// granular point event duration
 			int granDurShown = clampInt(granPointDurationMs, 125, 5000);
