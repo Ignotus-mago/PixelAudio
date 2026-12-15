@@ -20,6 +20,7 @@ package net.paulhertz.pixelaudio.curves;
 
 import java.util.Objects;
 import net.paulhertz.pixelaudio.granular.GestureGranularConfig;
+import processing.core.PVector;
 
 /**
  * Abstract class for combining gesture data from PACurveMaker with audio synthesis parameters 
@@ -105,7 +106,6 @@ public abstract class AudioBrush {
         return transformState != null;
     }
 
-    
 	/**
 	 * Ensures that a transform state is available for this brush.
 	 * @return the GestureTransformState for this brush
@@ -119,7 +119,6 @@ public abstract class AudioBrush {
         return transformState;
     }
 
-    
 	/**
 	 * Captures the untransformed rest points for the current transform state.
 	 */
@@ -136,13 +135,156 @@ public abstract class AudioBrush {
         }
     }
 
-    
 	/**
 	 * Restores the original transform for the curve.
 	 */
     public void restoreTransform() {
         if (transformState != null) {
             curve.restoreTransform(transformState);
+        }
+    }
+
+    /******** TRANSFORMS ********/
+    
+    /** 
+     * Moves the gesture, custom outline, and any existing transform rest pose. 
+     * @param dx    displacement on x-axis
+     * @param dy    displacement on y-axis
+     */
+    public void translate(float dx, float dy) {
+        if (dx == 0f && dy == 0f) return;
+        curve.mutateAllPoints(points -> {
+            for (PVector point : points) point.add(dx, dy);
+        });
+        PABezShape outline = customOutline();
+        if (outline != null) {
+            outline.translateShape(dx, dy);
+            curve.setCustomBrushShape(outline);
+        }
+        if (transformState != null) {
+            if (transformState.hasRestPoints()) {
+                for (PVector point : transformState.restPoints) point.add(dx, dy);
+            }
+            if (transformState.pivot != null) transformState.pivot.add(dx, dy);
+        }
+    }
+
+    /** 
+     * Rotates the visible brush around center by angleRadians. 
+     * @param center         PVector for rotation center
+     * @param angleRadians   angle to rotate, in radians
+     */
+    public void rotate(PVector center, float angleRadians) {
+        if (angleRadians == 0f) return;
+        float cx = center.x;
+        float cy = center.y;
+        float cosAngle = (float) Math.cos(angleRadians);
+        float sinAngle = (float) Math.sin(angleRadians);
+        curve.mutateAllPoints(points -> {
+            for (PVector point : points) {
+                float dx = point.x - cx;
+                float dy = point.y - cy;
+                point.x = cx + cosAngle * dx - sinAngle * dy;
+                point.y = cy + sinAngle * dx + cosAngle * dy;
+            }
+        });
+        PABezShape outline = customOutline();
+        if (outline != null) {
+            outline.rotateShape(cx, cy, angleRadians);
+            curve.setCustomBrushShape(outline);
+        }
+        commitRestPose(center);
+    }
+
+    /** 
+     * Mirrors left and right across the vertical axis through center. 
+     * @param center    PVector for mirror center
+     */
+    public void mirrorAcrossVerticalAxis(PVector center) {
+        scale(center, -1f, 1f);
+    }
+
+    /** 
+     * Mirrors top and bottom across the horizontal axis through center. 
+     * @param center    PVector for mirror center
+     */
+    public void mirrorAcrossHorizontalAxis(PVector center) {
+        scale(center, 1f, -1f);
+    }
+
+    /**
+     * Scales the visible brush around a fixed center.
+     * Negative factors also mirror the brush across the corresponding axis.
+     * @param center fixed point of the scale
+     * @param scaleX horizontal scale factor
+     * @param scaleY vertical scale factor
+     */
+    public void scale(PVector center, float scaleX, float scaleY) {
+        if (scaleX == 1f && scaleY == 1f) return;
+
+        float cx = center.x;
+        float cy = center.y;
+        curve.mutateAllPoints(points -> {
+            for (PVector point : points) {
+                point.x = cx + (point.x - cx) * scaleX;
+                point.y = cy + (point.y - cy) * scaleY;
+            }
+        });
+        PABezShape outline = customOutline();
+        if (outline != null) {
+            outline.scaleShape(scaleX, scaleY, cx, cy);
+            curve.setCustomBrushShape(outline);
+        }
+        commitRestPose(center);
+    }
+
+    /**
+     * Shears the visible brush around a fixed center. Both offsets are
+     * calculated from the original coordinates of each point.
+     * @param center fixed point of the shear
+     * @param shearX horizontal displacement per unit of vertical distance
+     * @param shearY vertical displacement per unit of horizontal distance
+     */
+    public void shear(PVector center, float shearX, float shearY) {
+        if (shearX == 0f && shearY == 0f) return;
+
+        float cx = center.x;
+        float cy = center.y;
+        curve.mutateAllPoints(points -> {
+            for (PVector point : points) {
+                float dx = point.x - cx;
+                float dy = point.y - cy;
+                point.x += shearX * dy;
+                point.y += shearY * dx;
+            }
+        });
+        PABezShape outline = customOutline();
+        if (outline != null) {
+            outline.shearShape(cx, cy, shearX, shearY);
+            curve.setCustomBrushShape(outline);
+        }
+        commitRestPose(center);
+    }
+
+    private PABezShape customOutline() {
+        return curve.brushIsCustom ? curve.getBrushShape() : null;
+    }
+
+    /** Makes the edited geometry the rest pose for any later animation. */
+    private void commitRestPose(PVector center) {
+        if (transformState == null) return;
+
+        transformState.pivot = center.copy();
+        transformState.captureRestPoints(curve.copyAllPoints());
+        transformState.resetTransform();
+    }
+
+    /** Reverses the gesture and keeps the transform rest pose in the same point order. */
+    public void reverseGesture() {
+        if (curve.reverseGesture()
+                && transformState != null
+                && transformState.hasRestPoints()) {
+            java.util.Collections.reverse(transformState.restPoints);
         }
     }
 

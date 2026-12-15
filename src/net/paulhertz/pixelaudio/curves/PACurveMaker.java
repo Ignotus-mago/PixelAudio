@@ -702,6 +702,27 @@ public class PACurveMaker implements PAGesture {
 	    markDirtyAll();
 	}
 
+	/**
+	 * Reverses the gesture while preserving each segment's duration, the
+	 * overall duration, and the playback timestamp.
+	 *
+	 * @return true if the gesture was reversed
+	 */
+	public boolean reverseGesture() {
+		int count = dragTimes.length;
+		if (count < 2) return false;
+
+		int endTime = dragTimes[count - 1];
+		int[] reversedTimes = new int[count];
+		for (int i = 0; i < count; i++) {
+			reversedTimes[i] = endTime - dragTimes[count - 1 - i];
+		}
+
+		mutateAllPoints(java.util.Collections::reverse);
+		setDragTimes(reversedTimes);
+		return true;
+	}
+
 	/** 
 	 * Simple Processing-friendly callback interface.
 	 * 

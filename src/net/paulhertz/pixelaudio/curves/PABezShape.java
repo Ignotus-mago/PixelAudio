@@ -1009,6 +1009,32 @@ public class PABezShape {
 	}
 	
 	/**
+	 * Shears this shape around a fixed point, including Bézier control points.
+	 * Both displacements use the original coordinates.
+	 */
+	void shearShape(float cx, float cy, float shearX, float shearY) {
+		float startX = x;
+		x += shearX * (y - cy);
+		y += shearY * (startX - cx);
+		for (PAVertex2DINF vertex : curves) {
+			float[] coords = vertex.coords();
+			if (vertex instanceof PABezVertex bezier) {
+				bezier.setCx1(coords[0] + shearX * (coords[1] - cy));
+				bezier.setCy1(coords[1] + shearY * (coords[0] - cx));
+				bezier.setCx2(coords[2] + shearX * (coords[3] - cy));
+				bezier.setCy2(coords[3] + shearY * (coords[2] - cx));
+				bezier.setX(coords[4] + shearX * (coords[5] - cy));
+				bezier.setY(coords[5] + shearY * (coords[4] - cx));
+			}
+			else if (vertex instanceof PALineVertex line) {
+				line.setX(coords[0] + shearX * (coords[1] - cy));
+				line.setY(coords[1] + shearY * (coords[0] - cx));
+			}
+		}
+		bounds = null;
+	}
+
+	/**
 	 * Rotates this shape around a supplied center point.
 	 * 
 	 * @param theta    degrees to rotate (in radians)

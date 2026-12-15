@@ -724,8 +724,7 @@ public class WaveSynthBuilder {
 		System.out.println("User selected " + selection.getAbsolutePath());
 		String jsonFileName;
 		// Do we have a .json at the end?
-		if (selection.getName().length() < 5
-				|| selection.getName().indexOf(".json") != selection.getName().length() - 5) {
+		if (!selection.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".json")) {
 			// problem missing ".json"
 			jsonFileName = selection.getAbsolutePath() + ".json"; // very rough approach...
 		} else {
