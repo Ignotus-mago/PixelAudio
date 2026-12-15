@@ -1,0 +1,89 @@
+{
+  "session": {
+    "audioFileTag": "mp3",
+    "name": "symmetrical_01",
+    "description": "PixelAudio PerformanceModel session",
+    "audioFileName": "ZocoMix_48Khz",
+    "id": "symmetrical_01",
+    "audioFilePath": "/Users/paulhz/Code/Workspace/PixelAudio/examples/examples_data/_sonic/ZocoMix_48Khz.mp3"
+  },
+  "header": {
+    "format": "net.paulhertz.pixelaudio.session",
+    "type": "AudioBrushSession",
+    "version": 2
+  },
+  "brushes": [
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/symmetrical_01_gesture_0.json",
+      "name": "sampler_0",
+      "startTimeMs": 0,
+      "configPath": "configs/symmetrical_01_config_0.json",
+      "id": "sampler_0",
+      "durationMs": 1575
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/symmetrical_01_gesture_1.json",
+      "name": "sampler_1",
+      "startTimeMs": 1585,
+      "configPath": "configs/symmetrical_01_config_1.json",
+      "id": "sampler_1",
+      "durationMs": 1575
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/symmetrical_01_gesture_2.json",
+      "name": "granular_0",
+      "startTimeMs": 3170,
+      "configPath": "configs/symmetrical_01_config_2.json",
+      "id": "granular_0",
+      "durationMs": 1575
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/symmetrical_01_gesture_3.json",
+      "name": "granular_1",
+      "startTimeMs": 4755,
+      "configPath": "configs/symmetrical_01_config_3.json",
+      "id": "granular_1",
+      "durationMs": 1575
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/symmetrical_01_gesture_4.json",
+      "name": "granular_2",
+      "startTimeMs": 6340,
+      "configPath": "configs/symmetrical_01_config_4.json",
+      "id": "granular_2",
+      "durationMs": 1575
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/symmetrical_01_gesture_5.json",
+      "name": "granular_3",
+      "startTimeMs": 7925,
+      "configPath": "configs/symmetrical_01_config_5.json",
+      "id": "granular_3",
+      "durationMs": 1575
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/symmetrical_01_gesture_6.json",
+      "name": "sampler_2",
+      "startTimeMs": 9510,
+      "configPath": "configs/symmetrical_01_config_6.json",
+      "id": "sampler_2",
+      "durationMs": 1575
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/symmetrical_01_gesture_7.json",
+      "name": "sampler_3",
+      "startTimeMs": 11095,
+      "configPath": "configs/symmetrical_01_config_7.json",
+      "id": "sampler_3",
+      "durationMs": 1575
+    }
+  ]
+}

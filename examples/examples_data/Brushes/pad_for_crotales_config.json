@@ -5,14 +5,19 @@
     "version": 1
   },
   "config": {
-    "timingMode": "RAW_GESTURE",
-    "instrumentType": "SAMPLER",
     "basePointCount": 0,
     "baseDurationMs": 0,
     "autoBurstGainComp": false,
-    "rdpEpsilon": 1,
+    "fitEnvelopeToBrush": false,
     "curveSteps": 8,
     "hopMode": "GESTURE",
+    "envDurationMs": 4880,
+    "gainDb": -12.122447967529297,
+    "grainLengthSamples": 108,
+    "id": "1",
+    "timingMode": "RAW_GESTURE",
+    "instrumentType": "SAMPLER",
+    "rdpEpsilon": 1,
     "targetDurationMs": 0,
     "env": {
       "amplitude": 1,
@@ -21,19 +26,15 @@
       "decay": 0.6000000238418579,
       "sustain": 0.8500000238418579
     },
-    "hopLengthSamples": 512,
-    "envDurationMs": 5000,
+    "hopLengthSamples": 216,
     "pitchSemitones": 0,
     "useArcLengthTime": false,
-    "warpShape": "LINEAR",
-    "burstGrains": 1,
-    "gainDb": 0,
+    "warpShape": "EXP",
+    "burstGrains": 8,
     "resampleCount": 0,
     "pathMode": "REDUCED_POINTS",
-    "grainLengthSamples": 2048,
     "curveBias": 0,
-    "id": "1",
-    "warpExponent": 2,
+    "warpExponent": 1.5,
     "linkedGesture": {"path": "pad_for_crotales_gesture.json"}
   }
 }
