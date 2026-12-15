@@ -20,7 +20,7 @@ public void imageFileSelectedWrite(File selection) {
     return;
   }
   String fileName = selection.getAbsolutePath();
-  if (selection.getName().indexOf(".png") != selection.getName().length() - 4) {
+  if (!selection.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".png")) {
     fileName += ".png";
   }
   saveImageToFile(drawOffscreen(), fileName);

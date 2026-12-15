@@ -23,8 +23,9 @@
 		if (null != selectedFile) {
 			String filePath = selectedFile.getAbsolutePath();
 			String fileName = selectedFile.getName();
-			String fileTag = fileName.substring(fileName.lastIndexOf('.') + 1);
-			fileName = fileName.substring(0, fileName.lastIndexOf('.'));
+			int extensionStart = fileName.lastIndexOf('.');
+			String fileTag = extensionStart > 0 ? fileName.substring(extensionStart + 1) : "";
+			if (extensionStart > 0) fileName = fileName.substring(0, extensionStart);
 			if (fileTag.equalsIgnoreCase("json")) {
 				jsonFileSelectedRead(selectedFile);
 			}
