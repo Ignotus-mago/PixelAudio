@@ -1547,7 +1547,7 @@ public class WaveSynthEditor extends PApplet {
 	        return;            
 	    }
 	    String fileName = selection.getAbsolutePath();
-	    if (selection.getName().indexOf(".png") != selection.getName().length() - 4) {
+	    if (!selection.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".png")) {
 	        fileName += ".png";
 	    }
 	    // saveImageToFile(mapImage, fileName);

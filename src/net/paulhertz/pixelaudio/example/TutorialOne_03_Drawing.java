@@ -1424,8 +1424,9 @@ public class TutorialOne_03_Drawing extends PApplet {
 		if (null != selectedFile) {
 			String filePath = selectedFile.getAbsolutePath();
 			String fileName = selectedFile.getName();
-			String fileTag = fileName.substring(fileName.lastIndexOf('.') + 1);
-			fileName = fileName.substring(0, fileName.lastIndexOf('.'));
+			int extensionStart = fileName.lastIndexOf('.');
+			String fileTag = extensionStart > 0 ? fileName.substring(extensionStart + 1) : "";
+			if (extensionStart > 0) fileName = fileName.substring(0, extensionStart);
 			if (fileTag.equalsIgnoreCase("png") || fileTag.equalsIgnoreCase("jpg") || fileTag.equalsIgnoreCase("jpeg")) {
 				imageFile = selectedFile;
 				imageFilePath = filePath;
@@ -1493,8 +1494,9 @@ public class TutorialOne_03_Drawing extends PApplet {
 		if (null != selectedFile) {
 			String filePath = selectedFile.getAbsolutePath();
 			String fileName = selectedFile.getName();
-			String fileTag = fileName.substring(fileName.lastIndexOf('.') + 1);
-			fileName = fileName.substring(0, fileName.lastIndexOf('.'));
+			int extensionStart = fileName.lastIndexOf('.');
+			String fileTag = extensionStart > 0 ? fileName.substring(extensionStart + 1) : "";
+			if (extensionStart > 0) fileName = fileName.substring(0, extensionStart);
 			if (fileTag.equalsIgnoreCase("mp3") || fileTag.equalsIgnoreCase("wav") || fileTag.equalsIgnoreCase("aif")
 					|| fileTag.equalsIgnoreCase("aiff")) {
 				// we chose an audio file
@@ -1814,7 +1816,7 @@ public class TutorialOne_03_Drawing extends PApplet {
 			return;
 		}
 		String fileName = selection.getAbsolutePath();
-		if (selection.getName().indexOf(".wav") != selection.getName().length() - 4) {
+		if (!selection.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".wav")) {
 			fileName += ".wav";
 		}
 		try {
@@ -1874,7 +1876,7 @@ public class TutorialOne_03_Drawing extends PApplet {
 			return;
 		}
 		String fileName = selection.getAbsolutePath();
-		if (selection.getName().indexOf(".png") != selection.getName().length() - 4) {
+		if (!selection.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".png")) {
 			fileName += ".png";
 		}
 		saveImageToFile(mapImage, fileName);

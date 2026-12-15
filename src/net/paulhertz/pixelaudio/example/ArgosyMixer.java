@@ -549,8 +549,6 @@ public class ArgosyMixer extends PApplet {
 		if (isShowArgo2) image(argo2Image, 0, 0);
 		if (isAnimating) {
 			animate();
-			// TODO set isBufferStale when Argosy changes, not on every animation frame
-			// mostly done, but double check
 			isBufferStale = true;
 		}
 		runTimeArray();		// animate audio event markers
@@ -960,7 +958,7 @@ public class ArgosyMixer extends PApplet {
 		    return;			
 		}
 		String fileName = selection.getAbsolutePath();
-		if (selection.getName().indexOf(".png") != selection.getName().length() - 4) {
+		if (!selection.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".png")) {
 			fileName += ".png";
 		}
 		saveImageToFile(drawOffscreen(), fileName);
@@ -2502,6 +2500,7 @@ public class ArgosyMixer extends PApplet {
 		argo1SamplePos = getSamplePos(argo1, x, y, argo1Step);
 		argo2SamplePos = getSamplePos(argo2, x, y, argo2Step);
 		panning = map(sampleX, 0, width, -0.8f, 0.8f);
+		// critical point for checking state of signals and audio buffer
 		if (argo1Signal == null || argo2Signal == null || isBufferStale) {
 			renderSignals();
 			isBufferStale = false;
@@ -2585,6 +2584,7 @@ public class ArgosyMixer extends PApplet {
 				float panning = map(sampleX, 0, width, -0.8f, 0.8f);
 				argo1SamplePos = getSamplePos(argo1, sampleX, sampleY, argo1Step);
 				argo2SamplePos = getSamplePos(argo2, sampleX, sampleY, argo2Step);
+				// critical point for checking state of signals and audio buffer
 				if (argo1Signal == null || argo2Signal == null || isBufferStale) {
 					renderSignals();
 					isBufferStale = false;
