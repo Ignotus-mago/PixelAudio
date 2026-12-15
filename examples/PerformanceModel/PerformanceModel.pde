@@ -766,6 +766,9 @@ import oscP5.OscP5;
 
 
 	public void draw() {
+		// File chooser callbacks queue loads so they run before the next frame.
+		Runnable action;
+		while ((action = fileActions.poll()) != null) action.run();
 		// *** WindowedBuffer support *** //
 		if (isWindowing && windowBuff != null) {
 			refreshWindowFromBacking(true);

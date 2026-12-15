@@ -4,6 +4,9 @@
 	/*                                                                */
 	/*----------------------------------------------------------------*/
 
+	final java.util.concurrent.ConcurrentLinkedQueue<Runnable> fileActions =
+		new java.util.concurrent.ConcurrentLinkedQueue<>();
+
 	/**
 	 * Wrapper method for Processing's selectInput command
 	 */
@@ -22,13 +25,18 @@
 	 * @param selectedFile    the File the user selected
 	 */
 	public void fileSelected(File selectedFile) {
+		fileActions.add(() -> openSelectedFile(selectedFile));
+	}
+
+	void openSelectedFile(File selectedFile) {
 		if (null != selectedFile) {
 			String filePath = selectedFile.getAbsolutePath();
 			String fileName = selectedFile.getName();
-			String fileTag = fileName.substring(fileName.lastIndexOf('.') + 1);
-			fileName = fileName.substring(0, fileName.lastIndexOf('.'));
+			int extensionStart = fileName.lastIndexOf('.');
+			String fileTag = extensionStart > 0 ? fileName.substring(extensionStart + 1) : "";
+			if (extensionStart > 0) fileName = fileName.substring(0, extensionStart);
 			if (fileTag.equalsIgnoreCase("json")) {
-				jsonFileSelectedRead(selectedFile);
+				readGestureJSON(selectedFile);
 			}
 			else if (fileTag.equalsIgnoreCase("mp3") || fileTag.equalsIgnoreCase("wav") || fileTag.equalsIgnoreCase("aif")
 					|| fileTag.equalsIgnoreCase("aiff")) {
@@ -424,6 +432,16 @@
 	}
 
 	public void jsonFileSelectedRead(File jsonFile) {
+		fileActions.add(() -> {
+			try {
+				readGestureJSON(jsonFile);
+			} finally {
+				isAnimating = oldIsAnimating;
+			}
+		});
+	}
+
+	void readGestureJSON(File jsonFile) {
 		if (jsonFile == null) return;
 		try {
 			AudioBrushSessionLoader.LoadResult result = AudioBrushSessionLoader.load(jsonFile);
@@ -484,6 +502,10 @@
 	}
 
 	public void gestureLibraryFolderSelected(File folder) {
+	    fileActions.add(() -> openGestureLibraryFolder(folder));
+	}
+
+	void openGestureLibraryFolder(File folder) {
 	    if (folder == null) {
 	        println("Folder selection cancelled.");
 	        return;
