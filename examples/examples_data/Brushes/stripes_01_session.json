@@ -1,0 +1,71 @@
+{
+  "session": {
+    "audioFileTag": "wav",
+    "name": "stripes_01",
+    "description": "PixelAudio PerformanceModel session",
+    "audioFileName": "psyche9mm",
+    "id": "stripes_01",
+    "audioFilePath": "/Users/paulhz/Code/Workspace/PixelAudio/examples/examples_data/_sonic/psyche9mm.wav"
+  },
+  "header": {
+    "format": "net.paulhertz.pixelaudio.session",
+    "type": "AudioBrushSession",
+    "version": 2
+  },
+  "brushes": [
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/stripes_01_gesture_0.json",
+      "name": "granular_0",
+      "startTimeMs": 0,
+      "configPath": "configs/stripes_01_config_0.json",
+      "id": "granular_0",
+      "durationMs": 6334
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/stripes_01_gesture_1.json",
+      "name": "granular_1",
+      "startTimeMs": 5510,
+      "configPath": "configs/stripes_01_config_1.json",
+      "id": "granular_1",
+      "durationMs": 6334
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/stripes_01_gesture_2.json",
+      "name": "granular_2",
+      "startTimeMs": 11020,
+      "configPath": "configs/stripes_01_config_2.json",
+      "id": "granular_2",
+      "durationMs": 6334
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/stripes_01_gesture_3.json",
+      "name": "granular_3",
+      "startTimeMs": 16530,
+      "configPath": "configs/stripes_01_config_3.json",
+      "id": "granular_3",
+      "durationMs": 6334
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/stripes_01_gesture_4.json",
+      "name": "granular_4",
+      "startTimeMs": 22040,
+      "configPath": "configs/stripes_01_config_4.json",
+      "id": "granular_4",
+      "durationMs": 6334
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/stripes_01_gesture_5.json",
+      "name": "granular_5",
+      "startTimeMs": 27550,
+      "configPath": "configs/stripes_01_config_5.json",
+      "id": "granular_5",
+      "durationMs": 6334
+    }
+  ]
+}
