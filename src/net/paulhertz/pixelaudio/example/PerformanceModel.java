@@ -80,7 +80,8 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Customize {@link OK_PerformancePreset}, {@link #runPerformanceCue(char)},
  * {@link #loadPerformanceGen()}, and {@link #initCustomSettings()} for a particular performance.
  * </p>
- * <h2>WindowBuffer Features</h2>
+ * <h1>New Features</h1>
+ * <h2>WindowBuffer</h2>
  * <p>
  * {@link WindowedBuffer} buffer traversal code is marked with {@code // *** WindowedBuffer support *** //}.
  * Edit the defaults at the start of {@link #setup()} when adapting this sketch. By default,
@@ -123,6 +124,17 @@ import net.paulhertz.pixelaudio.sampler.*;
  * 10 ms gap between brush events. You can trigger brush playback with the {@code
  * playBrushstrokes()} method. When the {@code OK_PerformancePreset} is loaded, you can
  * use the '4' key to trigger brush playback. 
+ * </p>
+ * <h2>File Loading</h2>
+ * <p>
+ * With the {@code fileActions} queue, PerformanceModel enables thread-safe 
+ * File chooser and file loading callbacks during the draw() loop. 
+ * This results in animation continuing while file dialogs are running. 
+ * Large files may cause a slowdown. This is not included in other examples,
+ * but it's particularly useful in performance situations when you aren't 
+ * loading files with application code. When you can anticipate the files 
+ * you'll want to load, you can use a preset action, as in this line from
+ * {@link Bagatelle}: "loadAudioFile(new File(daPath + "bag_1_gest_1_tail.wav"))".
  * </p>
  * 
  * 
@@ -274,6 +286,15 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	boolean isLoadToBoth;
 	/** Enables blending for mapper-sized audio loads and whole-color image loads. */
 	boolean isBlending;
+	
+	/** 
+	 * File chooser callbacks queue enables the draw() loop to run while running file loading.
+	 * This results in continuing animation and while file dialogs are running. 
+	 * Large files may cause a slowdown. 
+	 */
+	final java.util.concurrent.ConcurrentLinkedQueue<Runnable> fileActions =
+			new java.util.concurrent.ConcurrentLinkedQueue<>();
+
 
 	/* ------------------------------------------------------------------ */
 	/*                          AUDIO VARIABLES                           */
@@ -307,8 +328,6 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	boolean useWindowedBuffer;
 	/** Whether draw() automatically advances an installed audio window. */
 	boolean isWindowing;
-	/** Window traversal state saved while a file chooser is open. */
-	boolean oldIsWindowing = false;
 	/** True when the installed audio source is ready to bind to instruments. */
 	boolean windowAudioReady = false;
 	/** Tracks the source currently bound to the Sampler pool. */
@@ -379,7 +398,6 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
     int leap = 65536;                    // a big shift 
     int totalShift = 0;                  // cumulative shift
     boolean isAnimating = false;         // do we run animation or not?
-    boolean oldIsAnimating;              // keep track of animation state when opening a file
     boolean isTrackMouse = false;        // if true, drag the mouse to change shift value
     // animation variables
     int animSteps = 720;                 // how many steps in an animation loop
@@ -436,6 +454,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	int dimLineColor = color(178, 168, 136);
     int animatedCircleColor = color(233, 220, 199);     // color for animated circles when playing audio   
 
+	public float circleWidth = 12;                      // diameter of circle at event points
 	boolean isIgnoreOutsideBounds = true;               // when drawing, clip or ignore points outside display bounds
 	
 	
@@ -818,7 +837,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		// Playback and file-loading defaults for this performance.
 		isLoadToBoth = true;
 		isBlending = false;
-		useWindowedBuffer = false;
+		useWindowedBuffer = true;
 		isWindowing = false;
 		// Use a common professional-audio sample rate and a responsive visual frame rate.
 		sampleRate = 48000;
@@ -1008,7 +1027,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			if (isRecordingVideo) {
 				isRecordingVideo = false;
 				videx.endMovie();
-				isAnimating = oldIsAnimating;
+				isAnimating = false;
 				println("--- Completed video at frame " + videoSteps);
 			}
 			step = 0;
@@ -2403,17 +2422,11 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	/*                                                                */
 	/*----------------------------------------------------------------*/
 	
-	final java.util.concurrent.ConcurrentLinkedQueue<Runnable> fileActions =
-		new java.util.concurrent.ConcurrentLinkedQueue<>();
-
+	
 	/**
 	 * Wrapper method for Processing's selectInput command
 	 */
 	public void chooseFile() {
-		oldIsAnimating = isAnimating;
-		oldIsWindowing = isWindowing;
-		isAnimating = false;
-		isWindowing = false;
 		selectInput("Choose an audio, image, or JSON file: ", "fileSelected");
 	}
 	
@@ -2467,8 +2480,6 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		else {
 			println("----- No audio, image, or JSON file was selected.");
 		}
-		isAnimating = oldIsAnimating;
-		isWindowing = oldIsWindowing && windowBuff != null;
 	}
 
 	/**
@@ -2972,19 +2983,11 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	}
 	
 	void loadGestureJSON() {
-		oldIsAnimating = isAnimating;
-		isAnimating = false;
 		selectInput("Choose a JSON file: ", "jsonFileSelectedRead");
 	}
 	
 	public void jsonFileSelectedRead(File jsonFile) {
-		fileActions.add(() -> {
-			try {
-				readGestureJSON(jsonFile);
-			} finally {
-				isAnimating = oldIsAnimating;
-			}
-		});
+		fileActions.add(() -> readGestureJSON(jsonFile));
 	}
 
 	void readGestureJSON(File jsonFile) {
@@ -4565,23 +4568,26 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			int w = 1, d = 5;
 			int lc = isSelected ? lineColor : dimLineColor;
 			int cc = isSelected ? circleColor : dimCircleColor;
-			switch (pm) {
-			case REDUCED_POINTS:
-				PACurveUtility.lineDraw(this, brush.getReducedPoints(), lc, w);
-				PACurveUtility.pointsDraw(this, brush.getReducedPoints(), cc, d);
-				break;
-			case CURVE_POINTS:
-				PACurveUtility.lineDraw(this, brush.getCurvePoints(), lc, w);
-				PACurveUtility.pointsDraw(this, brush.getCurvePoints(), cc, d);
-				break;
-			case ALL_POINTS:
-				PACurveUtility.lineDraw(this, brush.getAllPoints(), lc, w);
-				PACurveUtility.pointsDraw(this, brush.getAllPoints(), cc, d);
-				break;
-			default: {
-				PACurveUtility.lineDraw(this, brush.getAllPoints(), lc, w);
-				PACurveUtility.pointsDraw(this, brush.getAllPoints(), cc, d);
-			}
+			// new feature, turn points off when not editable
+			if (isEditable()) {
+				switch (pm) {
+				case REDUCED_POINTS:
+					PACurveUtility.lineDraw(this, brush.getReducedPoints(), lc, w);
+					PACurveUtility.pointsDraw(this, brush.getReducedPoints(), cc, d);
+					break;
+				case CURVE_POINTS:
+					PACurveUtility.lineDraw(this, brush.getCurvePoints(), lc, w);
+					PACurveUtility.pointsDraw(this, brush.getCurvePoints(), cc, d);
+					break;
+				case ALL_POINTS:
+					PACurveUtility.lineDraw(this, brush.getAllPoints(), lc, w);
+					PACurveUtility.pointsDraw(this, brush.getAllPoints(), cc, d);
+					break;
+				default: {
+					PACurveUtility.lineDraw(this, brush.getAllPoints(), lc, w);
+					PACurveUtility.pointsDraw(this, brush.getAllPoints(), cc, d);
+				}
+				}
 			}
 		}
 		if (activeBrush == null) {
@@ -5345,7 +5351,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		//float size = isRaining? random(10, 30) : 60;
 		fill(circleColor);
 		noStroke();
-		circle(x, y, 18);
+		circle(x, y, circleWidth);
 	}
 	
 	// ------------- BRUSH REORDERING AND PLAYBACK ------------- //

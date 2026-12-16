@@ -18,19 +18,29 @@ import processing.core.PImage;
 import processing.event.KeyEvent;
 
 /**
+ * Testing ground for the visual effects of different PixelMapGens. 
  * Shift a picture along the signal paths from MultiGenZoo. Try the same picture
  * and shift with several generators, then keep a frame and animate it again
  * along a different path. Open a sound file to see how its waveform folds.
- *
- * Click the generator name or press G for the generator list.
- * Click the transform name or press T to orient the entire signal path.
- * Left/right selects a generator. Q changes the size of square generators.
- * Space plays or pauses. Up/down adjusts the shift by 1.
- * Hold Shift to move to the next multiple of 16 in either direction.
- * A reverses playback. F, . and > step with playback. , and < step against it.
- * P toggles the switch policy. R restores the original source.
- * B shows component boundaries. C shows signal order as a color overlay.
- * O opens an image or audio file. S saves a PNG. W saves a mono WAV.
+ * <pre>
+ * Click the generator name or press 'g' for the generator list.
+ * Click the transform name or press 't' to orient the entire signal path.
+ * Left/right selects a generator. 
+ * 'q' changes the size of square generators.
+ * Space plays or pauses. 
+ * Up/down adjusts the shift by 1.
+ *    Hold Shift to move to the next multiple of 16 in either direction.
+ * 'a' reverses playback. 
+ * '.' and '>' step with playback. ',' and '<' step against it.
+ * 'p' toggles the switch policy. 
+ * 'r' restores the original source.
+ * 'b' shows component boundaries. 
+ * 'c' shows signal order as a color overlay.
+ * 'o' opens an image or audio file.
+ * 's' saves a PNG. 
+ * 'w' saves a mono WAV.
+ * </pre>
+ * 
  */
 public class MultiGenZooAnimation extends PApplet {
     final int imageWidth = 1536;
@@ -196,7 +206,7 @@ public class MultiGenZooAnimation extends PApplet {
         image(mapImage, 0, 0);
         if (showColors) {
             if (pathColors == null) buildPathColors();
-            tint(255, 125);
+            tint(255, 120);
             image(pathColors, 0, 0);
             noTint();
         }
@@ -220,7 +230,7 @@ public class MultiGenZooAnimation extends PApplet {
         pushStyle();
         colorMode(HSB, positions.length, 100, 100);
         for (int i = 0; i < positions.length; i++) {
-            pathColors.pixels[positions[i]] = color(i, 80, 95);
+            pathColors.pixels[positions[i]] = color(i, 100, 50);
         }
         popStyle();
         pathColors.updatePixels();
@@ -308,7 +318,6 @@ public class MultiGenZooAnimation extends PApplet {
     	case 'a': 
     		direction = -direction;
     		break;
-    	case 'f':
     	case '.':
     	case '>':
     		stepAnimation();
@@ -352,10 +361,22 @@ public class MultiGenZooAnimation extends PApplet {
 	 * Help messages print to console.
 	 */
 	public void showHelp() {
-		println("G or Left/Right: generators | Space: play/pause | A: reverse");
-		println("Up/Down: adjust shift by 1 (Shift: next multiple of 16) | F or ./>: step forward | ,/<: step back");
-        println("P: switch policy | R: restore | B: boundaries | C: path colors | Q: square size");
-        println("O: open image/audio | S: save PNG | W: save WAV");
+		println(" * Click the generator name or press 'g' for the generator list.");
+		println(" * Click the transform name or press 't' to orient the entire signal path.");
+		println(" * Left/right selects a generator. ");
+		println(" * 'q' changes the size of square generators.");
+		println(" * Space plays or pauses. ");
+		println(" * Up/down adjusts the shift by 1.");
+		println(" *    Hold Shift to move to the next multiple of 16 in either direction.");
+		println(" * 'a' reverses playback. ");
+		println(" * '.' and '>' step with playback. ',' and '<' step against it.");
+		println(" * 'p' toggles the switch policy. ");
+		println(" * 'r' restores the original source.");
+		println(" * 'b' shows component boundaries. ");
+		println(" * 'c' shows signal order as a color overlay.");
+		println(" * 'o' opens an image or audio file.");
+		println(" * 's' saves a PNG. ");
+		println(" * 'w' saves a mono WAV.");
 	}
 
     
@@ -519,7 +540,11 @@ public class MultiGenZooAnimation extends PApplet {
         "Random Hilbert 6x4",
         "Random Hilbert 12x8",
         "Random Hilbert 24x16",
-        "Boustrophedon", "Diagonal zigzag", "Hilbert", "Moore"
+        "Horizontal Boustrophedon", 
+        "Vertical Boustrophedon", 
+        "Diagonal zigzag", 
+        "Hilbert", 
+        "Moore"
     };
 
     public static AffineTransformType r270 = AffineTransformType.R270;
@@ -576,12 +601,14 @@ public class MultiGenZooAnimation extends PApplet {
             case 17:
                 return hilbertRowRandomFlip(24, 16, genW, genH);
             case 18:
-                return new BoustropheGen(1536, 1024);
-            case 19:
-                return new DiagonalZigzagGen(1536, 1024);
+                return new BoustropheGen(1536, 1024);         // horizontal
+            case 19: 
+                return new BoustropheGen(1024, 1536, r90);    // vertical
             case 20:
-                return new HilbertGen(squareSize, squareSize);
+                return new DiagonalZigzagGen(1536, 1024);
             case 21:
+                return new HilbertGen(squareSize, squareSize);
+            case 22:
                 return new MooreGen(squareSize, squareSize);
             default:
                 return hilbertLoop3x2(genW, genH);

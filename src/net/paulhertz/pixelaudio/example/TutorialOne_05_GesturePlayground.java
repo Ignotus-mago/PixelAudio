@@ -2453,23 +2453,26 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 			int w = 1, d = 5;
 			int lc = isSelected ? lineColor : dimLineColor;
 			int cc = isSelected ? circleColor : dimCircleColor;
-			switch (pm) {
-			case REDUCED_POINTS:
-				PACurveUtility.lineDraw(this, brush.getReducedPoints(), lc, w);
-				PACurveUtility.pointsDraw(this, brush.getReducedPoints(), cc, d);
-				break;
-			case CURVE_POINTS:
-				PACurveUtility.lineDraw(this, brush.getCurvePoints(), lc, w);
-				PACurveUtility.pointsDraw(this, brush.getCurvePoints(), cc, d);
-				break;
-			case ALL_POINTS:
-				PACurveUtility.lineDraw(this, brush.getAllPoints(), lc, w);
-				PACurveUtility.pointsDraw(this, brush.getAllPoints(), cc, d);
-				break;
-			default: {
-				PACurveUtility.lineDraw(this, brush.getAllPoints(), lc, w);
-				PACurveUtility.pointsDraw(this, brush.getAllPoints(), cc, d);
-			}
+			// new feature, turn points off when not editable
+			if (isEditable()) {
+				switch (pm) {
+				case REDUCED_POINTS:
+					PACurveUtility.lineDraw(this, brush.getReducedPoints(), lc, w);
+					PACurveUtility.pointsDraw(this, brush.getReducedPoints(), cc, d);
+					break;
+				case CURVE_POINTS:
+					PACurveUtility.lineDraw(this, brush.getCurvePoints(), lc, w);
+					PACurveUtility.pointsDraw(this, brush.getCurvePoints(), cc, d);
+					break;
+				case ALL_POINTS:
+					PACurveUtility.lineDraw(this, brush.getAllPoints(), lc, w);
+					PACurveUtility.pointsDraw(this, brush.getAllPoints(), cc, d);
+					break;
+				default: {
+					PACurveUtility.lineDraw(this, brush.getAllPoints(), lc, w);
+					PACurveUtility.pointsDraw(this, brush.getAllPoints(), cc, d);
+				}
+				}
 			}
 		}
 		if (activeBrush == null) {
