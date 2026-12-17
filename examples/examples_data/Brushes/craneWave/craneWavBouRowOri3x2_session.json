@@ -1,0 +1,359 @@
+{
+  "session": {
+    "audioFileTag": "wav",
+    "name": "craneWavBouRowOri3x2",
+    "description": "PixelAudio PerformanceModel session",
+    "audioFileName": "crane+crotales_pattern",
+    "id": "craneWavBouRowOri3x2",
+    "audioFilePath": "/Users/paulhz/Code/Workspace/PixelAudio/examples/examples_data/crane+crotales_pattern.wav"
+  },
+  "header": {
+    "format": "net.paulhertz.pixelaudio.session",
+    "type": "AudioBrushSession",
+    "version": 2
+  },
+  "brushes": [
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_0.json",
+      "name": "sampler_0",
+      "startTimeMs": 0,
+      "configPath": "configs/craneWavBouRowOri3x2_config_0.json",
+      "id": "sampler_0",
+      "durationMs": 462
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_1.json",
+      "name": "sampler_37",
+      "startTimeMs": 1065,
+      "configPath": "configs/craneWavBouRowOri3x2_config_1.json",
+      "id": "sampler_37",
+      "durationMs": 1873
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_2.json",
+      "name": "sampler_1",
+      "startTimeMs": 2520,
+      "configPath": "configs/craneWavBouRowOri3x2_config_2.json",
+      "id": "sampler_1",
+      "durationMs": 330
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_3.json",
+      "name": "sampler_2",
+      "startTimeMs": 3585,
+      "configPath": "configs/craneWavBouRowOri3x2_config_3.json",
+      "id": "sampler_2",
+      "durationMs": 651
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_4.json",
+      "name": "sampler_3",
+      "startTimeMs": 4641,
+      "configPath": "configs/craneWavBouRowOri3x2_config_4.json",
+      "id": "sampler_3",
+      "durationMs": 795
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_5.json",
+      "name": "sampler_4",
+      "startTimeMs": 6764,
+      "configPath": "configs/craneWavBouRowOri3x2_config_5.json",
+      "id": "sampler_4",
+      "durationMs": 483
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_6.json",
+      "name": "sampler_5",
+      "startTimeMs": 7323,
+      "configPath": "configs/craneWavBouRowOri3x2_config_6.json",
+      "id": "sampler_5",
+      "durationMs": 491
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_7.json",
+      "name": "sampler_6",
+      "startTimeMs": 7824,
+      "configPath": "configs/craneWavBouRowOri3x2_config_7.json",
+      "id": "sampler_6",
+      "durationMs": 351
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_8.json",
+      "name": "sampler_7",
+      "startTimeMs": 12799,
+      "configPath": "configs/craneWavBouRowOri3x2_config_8.json",
+      "id": "sampler_7",
+      "durationMs": 535
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_9.json",
+      "name": "sampler_8",
+      "startTimeMs": 13344,
+      "configPath": "configs/craneWavBouRowOri3x2_config_9.json",
+      "id": "sampler_8",
+      "durationMs": 1529
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_10.json",
+      "name": "sampler_9",
+      "startTimeMs": 13894,
+      "configPath": "configs/craneWavBouRowOri3x2_config_10.json",
+      "id": "sampler_9",
+      "durationMs": 1341
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_11.json",
+      "name": "sampler_10",
+      "startTimeMs": 15179,
+      "configPath": "configs/craneWavBouRowOri3x2_config_11.json",
+      "id": "sampler_10",
+      "durationMs": 509
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_12.json",
+      "name": "sampler_11",
+      "startTimeMs": 15500,
+      "configPath": "configs/craneWavBouRowOri3x2_config_12.json",
+      "id": "sampler_11",
+      "durationMs": 550
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_13.json",
+      "name": "sampler_12",
+      "startTimeMs": 15862,
+      "configPath": "configs/craneWavBouRowOri3x2_config_13.json",
+      "id": "sampler_12",
+      "durationMs": 779
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_14.json",
+      "name": "sampler_13",
+      "startTimeMs": 17442,
+      "configPath": "configs/craneWavBouRowOri3x2_config_14.json",
+      "id": "sampler_13",
+      "durationMs": 442
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_15.json",
+      "name": "sampler_14",
+      "startTimeMs": 17894,
+      "configPath": "configs/craneWavBouRowOri3x2_config_15.json",
+      "id": "sampler_14",
+      "durationMs": 256
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_16.json",
+      "name": "sampler_15",
+      "startTimeMs": 20599,
+      "configPath": "configs/craneWavBouRowOri3x2_config_16.json",
+      "id": "sampler_15",
+      "durationMs": 2194
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_17.json",
+      "name": "sampler_16",
+      "startTimeMs": 22803,
+      "configPath": "configs/craneWavBouRowOri3x2_config_17.json",
+      "id": "sampler_16",
+      "durationMs": 533
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_18.json",
+      "name": "sampler_17",
+      "startTimeMs": 23346,
+      "configPath": "configs/craneWavBouRowOri3x2_config_18.json",
+      "id": "sampler_17",
+      "durationMs": 246
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_19.json",
+      "name": "sampler_18",
+      "startTimeMs": 24393,
+      "configPath": "configs/craneWavBouRowOri3x2_config_19.json",
+      "id": "sampler_18",
+      "durationMs": 351
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_20.json",
+      "name": "sampler_19",
+      "startTimeMs": 24952,
+      "configPath": "configs/craneWavBouRowOri3x2_config_20.json",
+      "id": "sampler_19",
+      "durationMs": 585
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_21.json",
+      "name": "sampler_20",
+      "startTimeMs": 26997,
+      "configPath": "configs/craneWavBouRowOri3x2_config_21.json",
+      "id": "sampler_20",
+      "durationMs": 473
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_22.json",
+      "name": "sampler_21",
+      "startTimeMs": 27546,
+      "configPath": "configs/craneWavBouRowOri3x2_config_22.json",
+      "id": "sampler_21",
+      "durationMs": 406
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_23.json",
+      "name": "sampler_22",
+      "startTimeMs": 27962,
+      "configPath": "configs/craneWavBouRowOri3x2_config_23.json",
+      "id": "sampler_22",
+      "durationMs": 541
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_24.json",
+      "name": "sampler_23",
+      "startTimeMs": 28513,
+      "configPath": "configs/craneWavBouRowOri3x2_config_24.json",
+      "id": "sampler_23",
+      "durationMs": 802
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_25.json",
+      "name": "sampler_24",
+      "startTimeMs": 29589,
+      "configPath": "configs/craneWavBouRowOri3x2_config_25.json",
+      "id": "sampler_24",
+      "durationMs": 730
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_26.json",
+      "name": "sampler_25",
+      "startTimeMs": 30197,
+      "configPath": "configs/craneWavBouRowOri3x2_config_26.json",
+      "id": "sampler_25",
+      "durationMs": 722
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_27.json",
+      "name": "sampler_26",
+      "startTimeMs": 30929,
+      "configPath": "configs/craneWavBouRowOri3x2_config_27.json",
+      "id": "sampler_26",
+      "durationMs": 712
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_28.json",
+      "name": "sampler_27",
+      "startTimeMs": 31651,
+      "configPath": "configs/craneWavBouRowOri3x2_config_28.json",
+      "id": "sampler_27",
+      "durationMs": 1026
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_29.json",
+      "name": "sampler_28",
+      "startTimeMs": 33807,
+      "configPath": "configs/craneWavBouRowOri3x2_config_29.json",
+      "id": "sampler_28",
+      "durationMs": 839
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_30.json",
+      "name": "sampler_29",
+      "startTimeMs": 34656,
+      "configPath": "configs/craneWavBouRowOri3x2_config_30.json",
+      "id": "sampler_29",
+      "durationMs": 697
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_31.json",
+      "name": "sampler_30",
+      "startTimeMs": 35363,
+      "configPath": "configs/craneWavBouRowOri3x2_config_31.json",
+      "id": "sampler_30",
+      "durationMs": 1726
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_32.json",
+      "name": "sampler_31",
+      "startTimeMs": 37099,
+      "configPath": "configs/craneWavBouRowOri3x2_config_32.json",
+      "id": "sampler_31",
+      "durationMs": 227
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_33.json",
+      "name": "sampler_32",
+      "startTimeMs": 37336,
+      "configPath": "configs/craneWavBouRowOri3x2_config_33.json",
+      "id": "sampler_32",
+      "durationMs": 469
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_34.json",
+      "name": "sampler_33",
+      "startTimeMs": 37815,
+      "configPath": "configs/craneWavBouRowOri3x2_config_34.json",
+      "id": "sampler_33",
+      "durationMs": 331
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_35.json",
+      "name": "sampler_34",
+      "startTimeMs": 38156,
+      "configPath": "configs/craneWavBouRowOri3x2_config_35.json",
+      "id": "sampler_34",
+      "durationMs": 400
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_36.json",
+      "name": "sampler_35",
+      "startTimeMs": 38566,
+      "configPath": "configs/craneWavBouRowOri3x2_config_36.json",
+      "id": "sampler_35",
+      "durationMs": 389
+    },
+    {
+      "instrumentType": "SAMPLER",
+      "gesturePath": "gestures/craneWavBouRowOri3x2_gesture_37.json",
+      "name": "sampler_36",
+      "startTimeMs": 38965,
+      "configPath": "configs/craneWavBouRowOri3x2_config_37.json",
+      "id": "sampler_36",
+      "durationMs": 358
+    }
+  ]
+}

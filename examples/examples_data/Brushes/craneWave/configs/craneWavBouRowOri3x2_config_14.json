@@ -1,0 +1,41 @@
+{
+  "header": {
+    "format": "net.paulhertz.pixelaudio.brushconfig",
+    "type": "GestureGranularConfig.Builder",
+    "version": 1
+  },
+  "config": {
+    "basePointCount": 0,
+    "baseDurationMs": 0,
+    "autoBurstGainComp": false,
+    "fitEnvelopeToBrush": false,
+    "curveSteps": 8,
+    "hopMode": "GESTURE",
+    "envDurationMs": 1000,
+    "gainDb": -6,
+    "grainLengthSamples": 2048,
+    "id": "sampler_13",
+    "timingMode": "RAW_GESTURE",
+    "instrumentType": "SAMPLER",
+    "rdpEpsilon": 8,
+    "targetDurationMs": 0,
+    "env": {
+      "amplitude": 1,
+      "attack": 0.8999999761581421,
+      "release": 0.8999999761581421,
+      "decay": 0.4000000059604645,
+      "sustain": 0.699999988079071
+    },
+    "hopLengthSamples": 512,
+    "pitchSemitones": 0,
+    "useArcLengthTime": false,
+    "warpShape": "LINEAR",
+    "burstGrains": 1,
+    "resampleCount": 42,
+    "name": "sampler_13",
+    "pathMode": "REDUCED_POINTS",
+    "curveBias": 0,
+    "warpExponent": 2,
+    "linkedGesture": {"path": "gestures/craneWavBouRowOri3x2_gesture_14.json"}
+  }
+}

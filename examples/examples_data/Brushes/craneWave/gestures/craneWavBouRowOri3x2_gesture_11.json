@@ -1,0 +1,125 @@
+{
+  "header": {
+    "format": "net.paulhertz.pixelaudio.gesture",
+    "type": "PACurveMaker",
+    "version": 1
+  },
+  "gesture": {
+    "dragTimes": [
+      0,
+      114,
+      149,
+      181,
+      198,
+      212,
+      228,
+      263,
+      277,
+      312,
+      328,
+      344,
+      362,
+      377,
+      393,
+      409,
+      426,
+      442,
+      476,
+      509
+    ],
+    "bezierBias": 0.390524297952652,
+    "brushIsCustom": false,
+    "linkedConfig": {"path": "configs/craneWavBouRowOri3x2_config_11.json"},
+    "timeOffset": 509,
+    "curveSteps": 8,
+    "polySteps": 8,
+    "epsilon": 8,
+    "brushSize": 24,
+    "name": "sampler_10",
+    "dragPoints": [
+      {
+        "x": 161,
+        "y": 729
+      },
+      {
+        "x": 162,
+        "y": 729
+      },
+      {
+        "x": 165,
+        "y": 729
+      },
+      {
+        "x": 172,
+        "y": 728
+      },
+      {
+        "x": 175,
+        "y": 728
+      },
+      {
+        "x": 178,
+        "y": 726
+      },
+      {
+        "x": 182,
+        "y": 726
+      },
+      {
+        "x": 185,
+        "y": 724
+      },
+      {
+        "x": 194,
+        "y": 721
+      },
+      {
+        "x": 201,
+        "y": 718
+      },
+      {
+        "x": 204,
+        "y": 717
+      },
+      {
+        "x": 207,
+        "y": 715
+      },
+      {
+        "x": 210,
+        "y": 714
+      },
+      {
+        "x": 213,
+        "y": 712
+      },
+      {
+        "x": 214,
+        "y": 712
+      },
+      {
+        "x": 217,
+        "y": 710
+      },
+      {
+        "x": 219,
+        "y": 709
+      },
+      {
+        "x": 222,
+        "y": 707
+      },
+      {
+        "x": 224,
+        "y": 706
+      },
+      {
+        "x": 225,
+        "y": 706
+      }
+    ],
+    "startTime": 6784854,
+    "id": "sampler_10",
+    "drawWeighted": false
+  }
+}
