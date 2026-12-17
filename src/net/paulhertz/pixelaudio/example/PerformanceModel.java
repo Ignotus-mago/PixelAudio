@@ -80,7 +80,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Customize {@link OK_PerformancePreset}, {@link #runPerformanceCue(char)},
  * {@link #loadPerformanceGen()}, and {@link #initCustomSettings()} for a particular performance.
  * </p>
- * <h1>New Features</h1>
+ * 
  * <h2>WindowBuffer</h2>
  * <p>
  * {@link WindowedBuffer} buffer traversal code is marked with {@code // *** WindowedBuffer support *** //}.
@@ -104,6 +104,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * traversal is paused. The blend switch still applies to eligible image loads,
  * but not to audio loads. 
  * </p>
+ * 
  * <h2>Brush Dragging and Duplicating</h2>
  * <p>
  * The 'y' key command toggles brush drag mode using the {@code dragBrushMode} 
@@ -113,6 +114,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * available: it's just for relocating a brush. Tap the 'y' key again to 
  * exit brush drag mode.
  * </p>
+ * 
  * <h2>Reordering Brushes</h2>
  * <p>
  * The 'O' (capital 'O') key command toggles brush reordering, when you have multiple
@@ -125,6 +127,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * playBrushstrokes()} method. When the {@code OK_PerformancePreset} is loaded, you can
  * use the '4' key to trigger brush playback. 
  * </p>
+ * 
  * <h2>File Loading</h2>
  * <p>
  * With the {@code fileActions} queue, PerformanceModel enables thread-safe 
@@ -242,6 +245,37 @@ import net.paulhertz.pixelaudio.sampler.*;
  *   To receive audio from Processing, create a patcher that gets signals 
  *   from an adc~, route the adc~ to some sort of effects and out to a dac~.<br>
  * 
+ * <h2>Video Capture with OBS in MacOS</h2>
+ * <p>
+ * YMMV, here's how I set things up:
+ * <p>
+ * <ol>
+ * <li>
+ * Launch OBS and set up OBS Sources to macOS Screen Capture
+ * and Audio Output Capture.
+ * </li>
+ * <li>
+ * Launch PerformanceModel. In OBS, double-click on MacOS Screen Capture,
+ * select Window Capture as in the Method menu, and select the PerformanceModel window
+ * in the Window menu. Optionally, uncheck the Show cursor checkbox. Click OK.
+ * </li>
+ * <li>
+ * In the OBS main window you should see a mini PerformanceModel window. Click on it
+ * to get a pop-up menu. Select "Resize output (source size)" to set OBS output to
+ * the size of your source window.
+ * </li>
+ * <li>
+ * Click Start Recording in OBS, then go to PerformanceModel and perfrom.
+ * </li>
+ * <li>
+ * Click Stop Recording in OBS, then go to the File Menu and select "Remux Recordings'. 
+ * In the Remux dialog, clikc on the '...' pop-up menu and navigate to your .mkv file. 
+ * </li>
+ * <li>
+ * 
+ * </li>
+ * </ol>
+ *
  *
  */
 public class PerformanceModel extends PApplet implements PANetworkClientINF {
@@ -837,7 +871,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		// Playback and file-loading defaults for this performance.
 		isLoadToBoth = true;
 		isBlending = false;
-		useWindowedBuffer = true;
+		useWindowedBuffer = false;
 		isWindowing = false;
 		// Use a common professional-audio sample rate and a responsive visual frame rate.
 		sampleRate = 48000;
