@@ -22,7 +22,7 @@ import processing.event.KeyEvent;
  * Shift a picture along the signal paths from MultiGenZoo. Try the same picture
  * and shift with several generators, then keep a frame and animate it again
  * along a different path. Open a sound file to see how its waveform folds.
- * <pre>
+ * <pre>{@code
  * Click the generator name or press 'g' for the generator list.
  * Click the transform name or press 't' to orient the entire signal path.
  * Left/right selects a generator. 
@@ -39,7 +39,7 @@ import processing.event.KeyEvent;
  * 'o' opens an image or audio file.
  * 's' saves a PNG. 
  * 'w' saves a mono WAV.
- * </pre>
+ * }</pre>
  * 
  */
 public class MultiGenZooAnimation extends PApplet {
@@ -76,6 +76,11 @@ public class MultiGenZooAnimation extends PApplet {
     int transformIndex = transformNames.length - 1;
     int patternWidth;
     int patternHeight;
+    
+	String performanceBasePath;
+	String daPath;   // path derived from performanceBasePath
+	String daFilename = "crane_pattern.png";    // file to load
+
 
     public static void main(String[] args) {
         PApplet.main(MultiGenZooAnimation.class.getName());
@@ -101,6 +106,11 @@ public class MultiGenZooAnimation extends PApplet {
         }
         sourceImage.updatePixels();
         loadPattern(0);
+        
+		performanceBasePath = sketchPath("examples/examples_data") + File.separator;
+		println("-- performanceBasePath = "+ performanceBasePath);
+		File source = new File(performanceBasePath + daFilename);
+		fileSelected(source);
         showHelp();
     }
 
@@ -536,10 +546,11 @@ public class MultiGenZooAnimation extends PApplet {
         "Zigzag columns alt ortho",
         "Random zigzag 6x4",
         "Random zigzag 12x8",
-        "Random boustrophe 6x4",
+        "Random boustrophedon 6x4",
         "Random Hilbert 6x4",
         "Random Hilbert 12x8",
         "Random Hilbert 24x16",
+        "Oriented Boustrophedon 6x4",
         "Horizontal Boustrophedon", 
         "Vertical Boustrophedon", 
         "Diagonal zigzag", 
@@ -559,7 +570,7 @@ public class MultiGenZooAnimation extends PApplet {
     public PixelMapGen createPattern(int selector) {
         // Choose tile sizes that fill 1536 x 1024 at native resolution.
         int genW = 256;
-        if (selector == 0) genW = 512;
+        if (selector == 0 || selector == 18) genW = 512;
         if (selector == 3 || selector == 4 || selector == 13 || selector == 16) genW = 128;
         if (selector == 17) genW = 64;
         int genH = genW;
@@ -601,19 +612,22 @@ public class MultiGenZooAnimation extends PApplet {
             case 17:
                 return hilbertRowRandomFlip(24, 16, genW, genH);
             case 18:
+            	return BoustropheGen.boustrophRowOriented(3, 2, genW, genH, nada);
+            case 19:
                 return new BoustropheGen(1536, 1024);         // horizontal
-            case 19: 
+            case 20: 
                 return new BoustropheGen(1024, 1536, r90);    // vertical
-            case 20:
-                return new DiagonalZigzagGen(1536, 1024);
             case 21:
-                return new HilbertGen(squareSize, squareSize);
+                return new DiagonalZigzagGen(1536, 1024);
             case 22:
+                return new HilbertGen(squareSize, squareSize);
+            case 23:
                 return new MooreGen(squareSize, squareSize);
             default:
                 return hilbertLoop3x2(genW, genH);
         }
     }
+    
     /**
      * hilbertLoop3x2() returns a looping fractal signal path consisting of
      * 6 Hilbert gens, 3 wide by 2 tall, to fit a 3 * genW by 2 * genH image.
