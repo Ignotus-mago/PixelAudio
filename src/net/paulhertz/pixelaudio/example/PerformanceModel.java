@@ -285,7 +285,8 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	/* ------------------------------------------------------------------ */
 	
 	PixelAudio pixelaudio;     // our shiny new library
-	MultiGen multigen;         // a PixelMapGen that links together multiple PixelMapGens
+	PixelMapGen multigen;      // a PixelMapGen that links together multiple PixelMapGens
+	PixelMapGen gen;           // parent type for all gens
 	int genWidth = 512;        // width of multigen PixelMapGens
 	int genHeight = 512;       // height of  multigen PixelMapGens
 	PixelAudioMapper mapper;   // object for reading, writing, and transcoding audio and image data
@@ -980,12 +981,175 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		controlWindow.loop();
 	}
 	
+	// ----------------- Begin PixelMapGen Section ----------------- //
+	
+	/*
+	 * The MultiGen and PixelMapGen methods below are mostly predicated on a 
+	 * display size of 3 * genWidth wide by 2 * genWidth high, where genWidth
+	 * is a power of 2. A 1536 x 1024 pixel display works well, and that is
+	 * what PerformanceModel is designed to use. If you understand how the
+	 * PixelMapGens work, you can vary things.  
+	 */
+	
 	/**
 	 * @return the default signal-path generator for the performance model
 	 */
-	MultiGen loadPerformanceGen() {
-		return BoustropheGen.boustrophRowOriented(3, 2, width/3, height/2, PixelMapGen.nada);
+	PixelMapGen loadPerformanceGen() {
+		return createPattern(9);
 	}
+	
+
+	String[] patternNames = {
+			"Hilbert Row Ortho 3x2",
+			"Hilbert 4-letter Word Stack 3x2",
+			"Hilbert Loop 3x2",
+			"Hilbert Loop 6x4",
+			"Hilbert Loop 12 x 8",
+			"Zigzag Loop 6x4",
+			"Hilbert Zigzag Loop 6x4",
+			"Oriented Boustrophedon 3x2",
+			"Horizontal Boustrophedon",
+			"Vertical Bourstropehdon",
+			"Diagonal zigzag"
+	};
+	
+    public PixelMapGen createPattern(int selector) {
+        // Choose tile sizes that fill 1536 x 1024 at native resolution.
+        int genW = genWidth/2;
+
+        if (selector == 0 || selector == 18) genW = 512;
+        if (selector == 3 || selector == 4 || selector == 13 || selector == 16) genW = 128;
+        if (selector == 17) genW = 64;
+
+        int genH = genW;
+        switch (selector) {
+            case 0:
+                return hilbRowOrtho();
+            case 1:
+                return hilb4LetterWordStack3x2();
+            case 2:
+                return hilbLoop3x2();
+            case 3:
+                return hilbLoop6x4();
+            case 4:
+                return hilbLoop12x8();
+            case 5:
+                return zigzagLoop6x4();
+            case 6:
+                return hilbZigzagLoop6x4();
+            case 7:
+                return bouRowOriented();
+            case 8:
+                return bouHorizontal();
+            case 9:
+                return bouVertical();
+            case 10:
+                return zigzag();
+             default:
+                return hilbLoop3x2();
+        }
+    }
+
+	
+	
+	MultiGen hilbRowOrtho() {
+		return HilbertGen.hilbertRowOrtho(3, 2, width/3, height/2);
+	}
+	
+	MultiGen hilb4LetterWordStack3x2() {
+		return loadWordGen(genWidth/4, genHeight/4);
+	}
+	
+	/**
+	 * Adds PixelMapGen objects to the local variable genList. The genList 
+	 * initializes a MultiGen, which can be used to map audio and pixel data.
+	 * Generation order in {@code offsetList} follows the words in the workFlowPanel.png graphic.
+	 *
+	 * @param wordGenW    width of single gen element
+	 * @param wordGenH    height of single gen element
+	 * @return a MultiGen for DEADBODYWORKFLOW performance
+	 */
+	public MultiGen loadWordGen(int wordGenW, int wordGenH) {
+		// list of PixelMapGens that create an image using mapper
+		ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>(); 
+		// list of x,y coordinates for placing gens from genList
+		ArrayList<int[]> offsetList = new ArrayList<int[]>(); 		
+		for (int y = 0; y < 4; y++) {
+			for (int x = 0; x < 4; x++) {
+				genList.add(new HilbertGen(wordGenW, wordGenH));
+				offsetList.add(new int[] {x * wordGenW, y * wordGenH});
+			}
+		}
+		for (int y = 4; y < 8; y++) {
+			for (int x = 0; x < 4; x++) {
+				genList.add(new HilbertGen(wordGenW, wordGenH));
+				offsetList.add(new int[] {x * wordGenW, y * wordGenH});
+			}
+		}
+		for (int y = 0; y < 4; y++) {
+			for (int x = 4; x < 8; x++) {
+				genList.add(new HilbertGen(wordGenW, wordGenH));
+				offsetList.add(new int[] {x * wordGenW, y * wordGenH});
+			}
+		}
+		for (int y = 4; y < 8; y++) {
+			for (int x = 4; x < 8; x++) {
+				genList.add(new HilbertGen(wordGenW, wordGenH));
+				offsetList.add(new int[] {x * wordGenW, y * wordGenH});
+			}
+		}
+		for (int y = 0; y < 4; y++) {
+			for (int x = 8; x < 12; x++) {
+				genList.add(new HilbertGen(wordGenW, wordGenH));
+				offsetList.add(new int[] {x * wordGenW, y * wordGenH});
+			}
+		}
+		for (int y = 4; y < 8; y++) {
+			for (int x = 8; x < 12; x++) {
+				genList.add(new HilbertGen(wordGenW, wordGenH));
+				offsetList.add(new int[] {x * wordGenW, y * wordGenH});
+			}
+		}
+		return new MultiGen(width, height, offsetList, genList);
+	}
+
+	MultiGen hilbLoop3x2() {
+		return HilbertGen.hilbertLoop3x2(width/3, height/2);
+	}
+	
+	MultiGen hilbLoop6x4() {
+		return HilbertGen.hilbertMultigenLoop(6, 4, width/6);
+	}
+	
+	MultiGen hilbLoop12x8() {
+		return HilbertGen.hilbertMultigenLoop(12, 8, width/12);
+	}
+
+	MultiGen zigzagLoop6x4() {
+		return DiagonalZigzagGen.zigzagLoop6x4(width/6, height/4);
+	}
+	
+	MultiGen hilbZigzagLoop6x4() {
+		return MultiGen.hilbertZigzagLoop6x4(width/6, height/4);
+	}
+	
+	MultiGen bouRowOriented() {
+		return BoustropheGen.boustrophRowOriented(3, 2, genWidth, genHeight, PixelMapGen.nada);
+	}
+	
+	PixelMapGen bouHorizontal() {
+		return new BoustropheGen(width, height);                     // horizontal
+	}
+
+	PixelMapGen bouVertical() {
+		return new BoustropheGen(height, width, PixelMapGen.r90);    // vertical
+	}
+	
+	PixelMapGen zigzag() {
+		return new DiagonalZigzagGen(width, height, PixelMapGen.nada);
+	}
+
+	// ----------------- End PixelMapGen Section ----------------- //
 	
 	/**
 	 * Initializes performance presets and cues, including path to performance files, and loads
