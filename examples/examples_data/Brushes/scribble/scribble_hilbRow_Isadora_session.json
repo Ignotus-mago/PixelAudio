@@ -1,0 +1,161 @@
+{
+  "session": {
+    "audioFileTag": "wav",
+    "name": "scribble_hilbRow_Isadora",
+    "description": "PixelAudio PerformanceModel session",
+    "audioFileName": "Crotales",
+    "id": "scribble_hilbRow_Isadora",
+    "audioFilePath": "/Users/paulhz/Code/Workspace/PixelAudio/examples/examples_data/_sonic/Crotales.wav"
+  },
+  "header": {
+    "format": "net.paulhertz.pixelaudio.session",
+    "type": "AudioBrushSession",
+    "version": 2
+  },
+  "brushes": [
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/scribble_hilbRow_Isadora_gesture_0.json",
+      "name": "granular_0",
+      "startTimeMs": 0,
+      "configPath": "configs/scribble_hilbRow_Isadora_config_0.json",
+      "id": "granular_0",
+      "durationMs": 905
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/scribble_hilbRow_Isadora_gesture_1.json",
+      "name": "granular_1",
+      "startTimeMs": 735,
+      "configPath": "configs/scribble_hilbRow_Isadora_config_1.json",
+      "id": "granular_1",
+      "durationMs": 1151
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/scribble_hilbRow_Isadora_gesture_2.json",
+      "name": "granular_2",
+      "startTimeMs": 1654,
+      "configPath": "configs/scribble_hilbRow_Isadora_config_2.json",
+      "id": "granular_2",
+      "durationMs": 3755
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/scribble_hilbRow_Isadora_gesture_3.json",
+      "name": "granular_3",
+      "startTimeMs": 5418,
+      "configPath": "configs/scribble_hilbRow_Isadora_config_3.json",
+      "id": "granular_3",
+      "durationMs": 433
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/scribble_hilbRow_Isadora_gesture_4.json",
+      "name": "granular_4",
+      "startTimeMs": 5753,
+      "configPath": "configs/scribble_hilbRow_Isadora_config_4.json",
+      "id": "granular_4",
+      "durationMs": 367
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/scribble_hilbRow_Isadora_gesture_5.json",
+      "name": "granular_5",
+      "startTimeMs": 6120,
+      "configPath": "configs/scribble_hilbRow_Isadora_config_5.json",
+      "id": "granular_5",
+      "durationMs": 389
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/scribble_hilbRow_Isadora_gesture_6.json",
+      "name": "granular_6",
+      "startTimeMs": 6499,
+      "configPath": "configs/scribble_hilbRow_Isadora_config_6.json",
+      "id": "granular_6",
+      "durationMs": 415
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/scribble_hilbRow_Isadora_gesture_7.json",
+      "name": "granular_7",
+      "startTimeMs": 6924,
+      "configPath": "configs/scribble_hilbRow_Isadora_config_7.json",
+      "id": "granular_7",
+      "durationMs": 827
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/scribble_hilbRow_Isadora_gesture_8.json",
+      "name": "granular_8",
+      "startTimeMs": 7728,
+      "configPath": "configs/scribble_hilbRow_Isadora_config_8.json",
+      "id": "granular_8",
+      "durationMs": 937
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/scribble_hilbRow_Isadora_gesture_9.json",
+      "name": "granular_9",
+      "startTimeMs": 8675,
+      "configPath": "configs/scribble_hilbRow_Isadora_config_9.json",
+      "id": "granular_9",
+      "durationMs": 1451
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/scribble_hilbRow_Isadora_gesture_10.json",
+      "name": "granular_10",
+      "startTimeMs": 10135,
+      "configPath": "configs/scribble_hilbRow_Isadora_config_10.json",
+      "id": "granular_10",
+      "durationMs": 450
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/scribble_hilbRow_Isadora_gesture_11.json",
+      "name": "granular_11",
+      "startTimeMs": 10595,
+      "configPath": "configs/scribble_hilbRow_Isadora_config_11.json",
+      "id": "granular_11",
+      "durationMs": 484
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/scribble_hilbRow_Isadora_gesture_12.json",
+      "name": "granular_12",
+      "startTimeMs": 11089,
+      "configPath": "configs/scribble_hilbRow_Isadora_config_12.json",
+      "id": "granular_12",
+      "durationMs": 651
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/scribble_hilbRow_Isadora_gesture_13.json",
+      "name": "granular_13",
+      "startTimeMs": 11750,
+      "configPath": "configs/scribble_hilbRow_Isadora_config_13.json",
+      "id": "granular_13",
+      "durationMs": 1866
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/scribble_hilbRow_Isadora_gesture_14.json",
+      "name": "granular_14",
+      "startTimeMs": 13626,
+      "configPath": "configs/scribble_hilbRow_Isadora_config_14.json",
+      "id": "granular_14",
+      "durationMs": 773
+    },
+    {
+      "instrumentType": "GRANULAR",
+      "gesturePath": "gestures/scribble_hilbRow_Isadora_gesture_15.json",
+      "name": "granular_15",
+      "startTimeMs": 14328,
+      "configPath": "configs/scribble_hilbRow_Isadora_config_15.json",
+      "id": "granular_15",
+      "durationMs": 5096
+    }
+  ]
+}
