@@ -37,6 +37,7 @@ import processing.core.PApplet;
 import processing.core.PImage;
 import processing.core.PVector;
 import processing.event.KeyEvent;
+import processing.event.MouseEvent;
 
 // video export
 import com.hamoid.VideoExport;
@@ -6246,7 +6247,12 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	GTextField resampleField; 
 	GLabel durationLabel;
 	GSlider durationSlider; 
-	GTextField durationField; 
+	GTextField durationField;
+	private static final int TIMING_DRAG_PIXELS = 4;
+	private static final int LENGTH_STEP_SAMPLES = 16;
+	private static final int POINT_DURATION_STEP_MS = 5;
+	private GTextField timingDragField;
+	private int timingDragStartY, timingDragStartValue;
 	GLabel burstLabel;
 	GSlider burstSlider;
 	GLabel hopModeLabel; 
@@ -6313,6 +6319,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		controlWindow.setActionOnClose(G4P.EXIT_APP);
 		controlWindow.addDrawHandler(this, "winDraw");
 		controlWindow.addKeyHandler(this, "winKey");
+		controlWindow.addMouseHandler(this, "winMouse");
 		controlWindow.setAlwaysOnTop(true);
 	}
 
@@ -6833,38 +6840,143 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		
 	}
 
-	public void resampleSlider_changed(GSlider source, GEvent event) { 
-		if (!isEditable()) return;
-		if (guiSyncing) return;
-		// resample is set on an active brush, changing it without a brush will have no effect
-		// if (activeBrush == null) return;
+	// G4P reports child positions relative to the control panel.
+	private boolean overTimingField(GTextField field, int x, int y) {
+		float left = controlPanel.getX() + field.getX();
+		float top = controlPanel.getY() + field.getY();
+		return x >= left && x < left + field.getWidth()
+				&& y >= top && y < top + field.getHeight();
+	}
+
+	/** Drag upward to increase a timing value, downward to decrease it. */
+	public void winMouse(PApplet appc, GWinData data, MouseEvent evt) {
+		if (evt.getAction() == MouseEvent.RELEASE && timingDragField != null
+				&& timingDragField == hopLengthField && !guiSyncing && isEditable()
+				&& gConfig.hopLengthSamples != timingDragStartValue) {
+			refreshHopTiming();
+		}
+		if (evt.getAction() == MouseEvent.RELEASE || guiSyncing || !isEditable()) {
+			timingDragField = null;
+			return;
+		}
+		if (evt.getAction() == MouseEvent.PRESS) {
+			timingDragField = null;
+			if (evt.getButton() != LEFT || controlPanel == null) return;
+			int x = evt.getX(), y = evt.getY();
+			if (activeBrush != null && resampleSlider.isEnabled() && overTimingField(resampleField, x, y)) {
+				timingDragField = resampleField;
+				timingDragStartValue = shownResampleCount();
+			} else if (activeBrush != null && durationSlider.isEnabled() && overTimingField(durationField, x, y)) {
+				timingDragField = durationField;
+				timingDragStartValue = shownDurationMs();
+			} else if (envDurationField.isVisible() && envDurationSlider.isEnabled()
+					&& overTimingField(envDurationField, x, y)) {
+				timingDragField = envDurationField;
+				timingDragStartValue = envDurationMs;
+			} else if (granDurationField.isVisible() && granDurationSlider.isEnabled()
+					&& overTimingField(granDurationField, x, y)) {
+				timingDragField = granDurationField;
+				timingDragStartValue = granPointDurationMs;
+			} else if (grainLengthField.isVisible() && grainLengthSlider.isEnabled()
+					&& overTimingField(grainLengthField, x, y)) {
+				timingDragField = grainLengthField;
+				timingDragStartValue = gConfig.grainLengthSamples;
+			} else if (hopLengthField.isVisible() && hopLengthSlider.isEnabled()
+					&& overTimingField(hopLengthField, x, y)) {
+				timingDragField = hopLengthField;
+				timingDragStartValue = gConfig.hopLengthSamples;
+			}
+			timingDragStartY = y;
+		} else if (evt.getAction() == MouseEvent.DRAG && timingDragField != null) {
+			int steps = (timingDragStartY - evt.getY()) / TIMING_DRAG_PIXELS;
+			int stepSize = 1;
+			if (timingDragField == grainLengthField || timingDragField == hopLengthField) {
+				stepSize = LENGTH_STEP_SAMPLES;
+			} else if (timingDragField == envDurationField || timingDragField == granDurationField) {
+				stepSize = POINT_DURATION_STEP_MS;
+			}
+			// For an off-grid preset, move to the next multiple in the drag direction.
+			int v = timingDragStartValue;
+			if (steps > 0) v -= v % stepSize;
+			if (steps < 0) v += (stepSize - v % stepSize) % stepSize;
+			v += steps * stepSize;
+			// A single step can be smaller than G4P's slider update threshold.
+			// Apply it directly so the field and config retain the exact value.
+			if (timingDragField == envDurationField) {
+				v = clampInt(v, 125, 5000);
+				if (v == envDurationMs) return;
+				setEnvelopeDurationMs(v);
+				envDurationSlider.setValue(v);
+			} else if (timingDragField == granDurationField) {
+				v = clampInt(v, 125, 5000);
+				if (v == granPointDurationMs) return;
+				setGranPointDurationMs(v);
+				granDurationSlider.setValue(v);
+			} else if (timingDragField == grainLengthField) {
+				v = clampInt(v, 64, 4096);
+				if (v == gConfig.grainLengthSamples) return;
+				setGrainLengthSamples(v);
+				grainLengthSlider.setValue(v);
+			} else if (timingDragField == hopLengthField) {
+				v = clampInt(v, 64, 4096);
+				if (v == gConfig.hopLengthSamples) return;
+				setHopLengthSamples(v);
+				hopLengthSlider.setValue(v);
+			} else if (activeBrush == null) {
+				timingDragField = null;
+			} else if (timingDragField == resampleField) {
+				v = clampInt(v, 2, 2048);
+				if (v == shownResampleCount()) return;
+				setResampleCount(v);
+				resampleSlider.setValue(v);
+			} else {
+				v = clampInt(v, 50, 16000);
+				if (v == shownDurationMs()) return;
+				setDurationMs(v);
+				durationSlider.setValue(v);
+			}
+		}
+	}
+
+	private int shownResampleCount() {
+		return clampInt(gConfig.resampleCount == 0 ? baselineCount : gConfig.resampleCount, 2, 2048);
+	}
+
+	private int shownDurationMs() {
+		return clampInt(gConfig.targetDurationMs == 0 ? baselineDurationMs : gConfig.targetDurationMs, 50, 16000);
+	}
+
+	private void setResampleCount(int v) {
+		gConfig.resampleCount = (v == baselineCount) ? 0 : v;
+		resampleField.setText("" + v);
+	}
+
+	private void setDurationMs(int v) {
+		gConfig.targetDurationMs = (v == baselineDurationMs) ? 0 : v;
+		durationField.setText("" + v);
+	}
+
+	public void resampleSlider_changed(GSlider source, GEvent event) {
+		if (!isEditable() || guiSyncing || activeBrush == null) return;
 		int v = source.getValueI();
-		if (v == baselineCount) {
-			gConfig.resampleCount = 0;
-		} else {
-			gConfig.resampleCount = v;
+		setResampleCount(v);
+		if (event == GEvent.RELEASED && isVerbose) {
+			println("gConfig.resampleCount = " + gConfig.resampleCount + " (slider=" + v + ")");
 		}
-		resampleField.setText(""+ gConfig.resampleCount);
-		if (event == GEvent.RELEASED) {
-			if (isVerbose) println("gConfig.resampleCount = " + gConfig.resampleCount + " (slider=" + v + ")");
-		}
-	} 
+	}
 
 	public void durationSlider_changed(GSlider source, GEvent event) {
-		if (!isEditable()) return;
-		if (guiSyncing) return;
-		// gesture duration is set by the activeBrush, changing it without a brush will have no effect
-		if (activeBrush == null) return;
+		if (!isEditable() || guiSyncing || activeBrush == null) return;
 		int v = source.getValueI();
-		if (v == baselineDurationMs) {
-			gConfig.targetDurationMs = 0;
-		} else {
-			gConfig.targetDurationMs = v;
+		setDurationMs(v);
+		if (event == GEvent.RELEASED && isVerbose) {
+			println("gConfig.targetDurationMs = " + gConfig.targetDurationMs + " (slider=" + v + ")");
 		}
-		durationField.setText("" + v);
-		if (event == GEvent.RELEASED) {
-			if (isVerbose) println("gConfig.targetDurationMs = " + gConfig.targetDurationMs + " (slider=" + v + ")");
-		}
+	}
+
+	private void setGrainLengthSamples(int value) {
+		gConfig.grainLengthSamples = value;
+		grainLengthField.setText("" + value);
 	}
 
 	public void grainLengthSlider_changed(GSlider source, GEvent event) { 
@@ -6872,25 +6984,32 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		if (guiSyncing) return;
 		if (drawingMode != DrawingMode.DRAW_EDIT_GRANULAR) return;
 		int raw = source.getValueI();
-		int quant = quantizeToStep(raw, 16);
+		int quant = quantizeToStep(raw, LENGTH_STEP_SAMPLES);
 		if (quant != raw) source.setValue(quant);
-		gConfig.grainLengthSamples = quant;
-		grainLengthField.setText(""+ gConfig.grainLengthSamples);
+		setGrainLengthSamples(quant);
 		if (event == GEvent.RELEASED) if (isVerbose) println("gConfig.grainLengthSamples = "+ gConfig.grainLengthSamples);
 	}
 	
+	private void refreshHopTiming() {
+		recomputeUIBaselinesFromActiveBrush();
+		syncGuiFromConfig();
+	}
+
+	private void setHopLengthSamples(int value) {
+		gConfig.hopLengthSamples = value;
+		hopLengthField.setText("" + value);
+	}
+
 	public void hopLengthSlider_changed(GSlider source, GEvent event) { 
 		if (!isEditable()) return;
 		if (guiSyncing) return;
 		if (drawingMode != DrawingMode.DRAW_EDIT_GRANULAR) return;
 		int raw = source.getValueI();
-		int quant = quantizeToStep(raw, 16);
+		int quant = quantizeToStep(raw, LENGTH_STEP_SAMPLES);
 		source.setValue(quant);
-		gConfig.hopLengthSamples = quant;
-		hopLengthField.setText(""+ gConfig.hopLengthSamples);
+		setHopLengthSamples(quant);
 		if (event == GEvent.RELEASED) {
-			recomputeUIBaselinesFromActiveBrush();
-			syncGuiFromConfig();
+			refreshHopTiming();
 			if (isVerbose) println("gConfig.hopLengthSamples = "+ gConfig.hopLengthSamples);
 		}
 	} 
@@ -7005,15 +7124,26 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		}
 	} 
 	
+	private void setEnvelopeDurationMs(int value) {
+		gConfig.envDurationMs = value;
+		envDurationMs = value;
+		envDurationField.setText("" + value);
+	}
+
+	private void setGranPointDurationMs(int value) {
+		granPointDurationMs = value;
+		granDurationField.setText("" + value);
+	}
+
 	public void envDuration_changed(GSlider source, GEvent event) {
 		if (!isEditable()) return;
 		if (guiSyncing) return;
 		int raw = source.getValueI();
-		int quant = quantizeToStep(raw, 5);
+		// Ignore G4P's delayed echo of a precise field edit before rounding slider input.
+		if (raw == envDurationMs) return;
+		int quant = quantizeToStep(raw, POINT_DURATION_STEP_MS);
 		if (quant != raw) source.setValue(quant);
-		gConfig.envDurationMs = quant;
-		this.envDurationMs = gConfig.envDurationMs;
-		this.envDurationField.setText(""+ gConfig.envDurationMs);
+		setEnvelopeDurationMs(quant);
 		if (event == GEvent.RELEASED) if (isVerbose) println("gConfig.envDurationMs = "+ gConfig.envDurationMs);
 	}
 	
@@ -7031,10 +7161,11 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		if (guiSyncing) return;
 		if (drawingMode != DrawingMode.DRAW_EDIT_GRANULAR) return;
 		int raw = source.getValueI();
-		int quant = quantizeToStep(raw, 5);
+		// Ignore G4P's delayed echo of a precise field edit before rounding slider input.
+		if (raw == granPointDurationMs) return;
+		int quant = quantizeToStep(raw, POINT_DURATION_STEP_MS);
 		if (quant != raw) source.setValue(quant);
-		granPointDurationMs = quant;
-		granDurationField.setText("" + granPointDurationMs);
+		setGranPointDurationMs(quant);
 		if (event == GEvent.RELEASED) if (isVerbose) println("granPointDurationMs = " + granPointDurationMs);
 	}
 	
@@ -7120,6 +7251,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 * because a brush was selected and made active.
 	 */
 	void syncGuiFromConfig() {
+		timingDragField = null;
 		guiSyncing = true;
 		try {
 			boolean hasStroke = (activeBrush != null);
@@ -7154,15 +7286,11 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			pitchShiftText.setText(String.format("%.2f", gConfig.pitchSemitones));
 
 			// ---- Resample & Duration: show baseline unless overridden ----
-			int baseCountSafe = Math.max(2, baselineCount);         // slider min is 2
-			int shownCount = (gConfig.resampleCount == 0) ? baseCountSafe : gConfig.resampleCount;
-			shownCount = clampInt(shownCount, 2, 2048);
+			int shownCount = shownResampleCount();
 			resampleSlider.setLimits(shownCount, 2, 2048);
 			resampleField.setText("" + shownCount);
 
-			int baseDurSafe = Math.max(50, baselineDurationMs);     // slider min is 50
-			int shownDur = (gConfig.targetDurationMs == 0) ? baseDurSafe : gConfig.targetDurationMs;
-			shownDur = clampInt(shownDur, 50, 16000);
+			int shownDur = shownDurationMs();
 			durationSlider.setLimits(shownDur, 50, 16000);
 			durationField.setText("" + shownDur);
 			
@@ -7291,7 +7419,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		// Schedule controls (shared)
 		resampleSlider.setEnabled(strokeEditable);
 		durationSlider.setEnabled(strokeEditable);
-		// Fields are display-only (non-editable). Keep enabled for legibility/select/select.
+		// Keep fields legible in playback mode. Only editable brushes accept drags.
 		resampleField.setEnabled(true);
 		durationField.setEnabled(true);
 
