@@ -285,8 +285,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	/* ------------------------------------------------------------------ */
 	
 	PixelAudio pixelaudio;     // our shiny new library
-	PixelMapGen multigen;      // a PixelMapGen that links together multiple PixelMapGens
-	PixelMapGen gen;           // parent type for all gens
+	PixelMapGen pixmapgen;     // a PixelMapGen that links together multiple PixelMapGens
 	int genWidth = 512;        // width of multigen PixelMapGens
 	int genHeight = 512;       // height of  multigen PixelMapGens
 	PixelAudioMapper mapper;   // object for reading, writing, and transcoding audio and image data
@@ -835,6 +834,8 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	
     PABoundsPolicy.PABoundaryMode boundaryMode = PABoundsPolicy.PABoundaryMode.CLIP;
     PABoundsPolicy boundsPolicy;
+    
+    int genSelector = 7;    // choose the PixelMapGen from {@code patternNames}
 	
 	
 	// *****]]] NETWORKING [[[***** //
@@ -883,9 +884,9 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		// 1) initialize our library
 		pixelaudio = new PixelAudio(this);
 		// 2) create a PixelMapGen instance with dimensions equal to the display window.
-		multigen = loadPerformanceGen();
+		pixmapgen = loadPerformanceGen();
 		// 3) Create a PixelAudioMapper to handle the mapping of pixel colors to audio samples.
-		mapper = new PixelAudioMapper(multigen);
+		mapper = new PixelAudioMapper(pixmapgen);
 		mapSize = mapper.getSize();
 		scheduleBuilder = new GestureScheduleBuilder();
 		// initialize the boundary policy for keeping points and indices in bounds
@@ -995,7 +996,33 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 * @return the default signal-path generator for the performance model
 	 */
 	PixelMapGen loadPerformanceGen() {
-		return createPattern(9);
+		println("-- Loading PixelMapGen "+ patternNames[genSelector]);
+		return createPattern(genSelector);
+	}
+
+	/**
+	 * Queues a pattern change for the start of the next draw frame.
+	 * Call after setup, including from a GUI callback.
+	 *
+	 * @param selector index into {@code patternNames}
+	 */
+	public void selectGenerator(int selector) {
+		if (selector < 0 || selector >= patternNames.length) {
+			throw new IllegalArgumentException("Unknown generator index: " + selector);
+		}
+		fileActions.add(() -> {
+			if (selector == genSelector) return;
+			PixelMapGen nextGen = createPattern(selector);
+			if (nextGen.getWidth() != mapper.getWidth() || nextGen.getHeight() != mapper.getHeight()) {
+				println("-- Generator must match the current map dimensions: " + patternNames[selector]);
+				return;
+			}
+			mapper.setGenerator(nextGen);
+			pixmapgen = nextGen;
+			genSelector = selector;
+			if (totalShift != 0) refreshMapImageFromBase();
+			println("-- Selected PixelMapGen " + patternNames[selector]);
+		});
 	}
 	
 
@@ -1009,55 +1036,49 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			"Hilbert Zigzag Loop 6x4",
 			"Oriented Boustrophedon 3x2",
 			"Horizontal Boustrophedon",
-			"Vertical Bourstropehdon",
+			"Vertical Boustrophedon",
 			"Diagonal zigzag"
 	};
 	
     public PixelMapGen createPattern(int selector) {
         // Choose tile sizes that fill 1536 x 1024 at native resolution.
-        int genW = genWidth/2;
-
-        if (selector == 0 || selector == 18) genW = 512;
-        if (selector == 3 || selector == 4 || selector == 13 || selector == 16) genW = 128;
-        if (selector == 17) genW = 64;
-
-        int genH = genW;
+        int genW = genWidth;
         switch (selector) {
             case 0:
-                return hilbRowOrtho();
+                return hilbRowOrtho(genW);
             case 1:
-                return hilb4LetterWordStack3x2();
+                return hilb4LetterWordStack3x2(genW/4);
             case 2:
-                return hilbLoop3x2();
+                return hilbLoop3x2(genW);
             case 3:
-                return hilbLoop6x4();
+                return hilbLoop6x4(genW/2);
             case 4:
-                return hilbLoop12x8();
+                return hilbLoop12x8(genW/4);
             case 5:
-                return zigzagLoop6x4();
+                return zigzagLoop6x4(genW/2);
             case 6:
-                return hilbZigzagLoop6x4();
+                return hilbZigzagLoop6x4(genW/2);
             case 7:
-                return bouRowOriented();
+                return bouRowOriented(genW);
             case 8:
-                return bouHorizontal();
+                return bouHorizontal(width, height);
             case 9:
-                return bouVertical();
+                return bouVertical(height, width);
             case 10:
-                return zigzag();
+                return zigzag(width, height);
              default:
-                return hilbLoop3x2();
+                return hilbLoop3x2(genW);
         }
     }
 
 	
 	
-	MultiGen hilbRowOrtho() {
-		return HilbertGen.hilbertRowOrtho(3, 2, width/3, height/2);
+	MultiGen hilbRowOrtho(int edgeLength) {
+		return HilbertGen.hilbertRowOrtho(3, 2, edgeLength, edgeLength);
 	}
 	
-	MultiGen hilb4LetterWordStack3x2() {
-		return loadWordGen(genWidth/4, genHeight/4);
+	MultiGen hilb4LetterWordStack3x2(int edgeLength) {
+		return loadWordGen(edgeLength, edgeLength);
 	}
 	
 	/**
@@ -1113,39 +1134,39 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		return new MultiGen(width, height, offsetList, genList);
 	}
 
-	MultiGen hilbLoop3x2() {
-		return HilbertGen.hilbertLoop3x2(width/3, height/2);
+	MultiGen hilbLoop3x2(int edgeLength) {
+		return HilbertGen.hilbertLoop3x2(edgeLength, edgeLength);
 	}
 	
-	MultiGen hilbLoop6x4() {
-		return HilbertGen.hilbertMultigenLoop(6, 4, width/6);
+	MultiGen hilbLoop6x4(int edgeLength) {
+		return HilbertGen.hilbertMultigenLoop(6, 4, edgeLength);
 	}
 	
-	MultiGen hilbLoop12x8() {
-		return HilbertGen.hilbertMultigenLoop(12, 8, width/12);
+	MultiGen hilbLoop12x8(int edgeLength) {
+		return HilbertGen.hilbertMultigenLoop(12, 8, edgeLength);
 	}
 
-	MultiGen zigzagLoop6x4() {
-		return DiagonalZigzagGen.zigzagLoop6x4(width/6, height/4);
+	MultiGen zigzagLoop6x4(int edgeLength) {
+		return DiagonalZigzagGen.zigzagLoop6x4(edgeLength, edgeLength);
 	}
 	
-	MultiGen hilbZigzagLoop6x4() {
-		return MultiGen.hilbertZigzagLoop6x4(width/6, height/4);
+	MultiGen hilbZigzagLoop6x4(int edgeLength) {
+		return MultiGen.hilbertZigzagLoop6x4(edgeLength, edgeLength);
 	}
 	
-	MultiGen bouRowOriented() {
-		return BoustropheGen.boustrophRowOriented(3, 2, genWidth, genHeight, PixelMapGen.nada);
+	MultiGen bouRowOriented(int edgeLength) {
+		return BoustropheGen.boustrophRowOriented(3, 2, edgeLength, edgeLength, PixelMapGen.nada);
 	}
 	
-	PixelMapGen bouHorizontal() {
-		return new BoustropheGen(width, height);                     // horizontal
+	PixelMapGen bouHorizontal(int w, int h) {
+		return new BoustropheGen(w, h);                     // horizontal
 	}
 
-	PixelMapGen bouVertical() {
-		return new BoustropheGen(height, width, PixelMapGen.r90);    // vertical
+	PixelMapGen bouVertical(int w, int h) {
+		return new BoustropheGen(w, h, PixelMapGen.r90);    // vertical
 	}
 	
-	PixelMapGen zigzag() {
+	PixelMapGen zigzag(int w, int h) {
 		return new DiagonalZigzagGen(width, height, PixelMapGen.nada);
 	}
 
@@ -2066,7 +2087,8 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		case 'h': // show help message
 			showHelp();
 			break; 
-		case 'H': // reserved for testing, write your own result for the 'H' key
+		case 'H': // cycle to the next PixelMapGen
+			selectGenerator((genSelector + 1) % patternNames.length);
 			break;
 		default:
 			break;
@@ -2104,6 +2126,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(" * Press 'D' to toggle doPlayOnDraw: if true, drawing triggers audio while you drag the mouse.");
 		println(" * Press 'p' to jitter the pitch of granular gestures and point events.");
 		println(" * Press 'P' to toggle useLinearPointTraversal (granular click event behavior).");
+		println(" * Press 'H' to cycle to the next PixelMapGen.");
 		println(" * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).");
 		println(" * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.");
 		println(" * Press '*' to toggle automatic coloring when loaded audio or a window refresh updates the display.");
@@ -3797,9 +3820,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			samplerSourceRateRef = sourceRate;
 			println("-- initialized pool sampler synth");
 		}
-		else {
-			pool.setBuffer(source, sourceRate);
-		}
+		// Reuse the unchanged source. setBuffer() would stop active and releasing voices.
 		pool.setGain(samplerGain);
 	}
 	
@@ -5735,13 +5756,12 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	
 	/**
 	 * Replays brushstrokes in timestamp order, spacing each brush relative to the
-	 * end of the previous brush.
-	 * A zero offset starts each brush when the previous brush ends. A positive
-	 * offset adds silence between brushes. A negative offset overlaps brushes,
+	 * last scheduled point of the previous brush. Notes and release tails can
+	 * continue through a positive offset. A negative offset overlaps schedules,
 	 * but never schedules a brush before the preceding brush's start time.
 	 *
 	 * @param mode        which brush instruments to include
-	 * @param offsetMs    milliseconds between the end of one brush and the start of the next
+	 * @param offsetMs    milliseconds from the last point onset to the next brush start
 	 * @param rewriteTiming
 	 */
 	public void playBrushstrokes(BrushPlaybackMode mode, int offsetMs, boolean rewriteTiming) {
