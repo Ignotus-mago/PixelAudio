@@ -418,9 +418,7 @@
 			samplerSourceRateRef = sourceRate;
 			println("-- initialized pool sampler synth");
 		}
-		else {
-			pool.setBuffer(source, sourceRate);
-		}
+		// Reuse the unchanged source. setBuffer() would stop active and releasing voices.
 		pool.setGain(samplerGain);
 	}
 

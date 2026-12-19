@@ -1659,8 +1659,8 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 	 */
 	void ensureSamplerReady() {
 		if (playBuffer == null) return;
-	    if (pool != null) pool.setBuffer(playBuffer);
-	    else pool = new PASamplerInstrumentPool(playBuffer, sampleRate, poolSize, sMaxVoices, audioOut, samplerEnv); 
+	    // updateAudioChain handles source changes. Reloading here would cut off release tails.
+	    if (pool == null) pool = new PASamplerInstrumentPool(playBuffer, sampleRate, poolSize, sMaxVoices, audioOut, samplerEnv);
     	pool.setGain(samplerGain);
 	}
 	

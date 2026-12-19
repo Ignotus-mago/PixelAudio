@@ -1928,8 +1928,8 @@ public class TutorialOne_03_Drawing extends PApplet {
 	 * Ensures that all resources and variable necessary for the Sampler synth are ready to go.
 	 */
 	void ensureSamplerReady() {
-	    if (pool != null) pool.setBuffer(playBuffer);
-	    else pool = new PASamplerInstrumentPool(playBuffer, sampleRate, poolSize, samplerMaxVoices, audioOut, defaultEnv);
+	    // updateAudioChain handles source changes. Reloading here would cut off release tails.
+	    if (pool == null) pool = new PASamplerInstrumentPool(playBuffer, sampleRate, poolSize, samplerMaxVoices, audioOut, defaultEnv);
 	    pool.setGain(samplerGain);
 	    pool.setWrapAround(isWrapAround);
 	}

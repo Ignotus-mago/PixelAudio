@@ -1994,8 +1994,8 @@ public class TutorialOne_04_Network extends PApplet implements PANetworkClientIN
 	 * Ensures that all resources and variable necessary for the Sampler synth are ready to go.
 	 */
 	void ensureSamplerReady() {
-	    if (pool != null) pool.setBuffer(playBuffer);
-	    else pool = new PASamplerInstrumentPool(playBuffer, sampleRate, poolSize, samplerMaxVoices, audioOut, defaultEnv);
+	    // updateAudioChain handles source changes. Reloading here would cut off release tails.
+	    if (pool == null) pool = new PASamplerInstrumentPool(playBuffer, sampleRate, poolSize, samplerMaxVoices, audioOut, defaultEnv);
 	    pool.setGain(samplerGain);
 	}
 	

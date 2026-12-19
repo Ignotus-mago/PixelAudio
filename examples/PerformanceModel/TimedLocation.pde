@@ -329,13 +329,12 @@
 
 	/**
 	 * Replays brushstrokes in creation order, spacing each brush relative to the
-	 * end of the previous brush.
-	 * A zero offset starts each brush when the previous brush ends. A positive
-	 * offset adds silence between brushes. A negative offset overlaps brushes,
+	 * last scheduled point of the previous brush. Notes and release tails can
+	 * continue through a positive offset. A negative offset overlaps schedules,
 	 * but never schedules a brush before the preceding brush's start time.
 	 *
 	 * @param mode        which brush instruments to include
-	 * @param offsetMs    milliseconds between the end of one brush and the start of the next
+	 * @param offsetMs    milliseconds from the last point onset to the next brush start
 	 * @param rewriteTiming
 	 */
 	public void playBrushstrokes(BrushPlaybackMode mode, int offsetMs, boolean rewriteTiming) {

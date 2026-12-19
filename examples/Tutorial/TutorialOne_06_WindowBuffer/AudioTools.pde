@@ -149,11 +149,8 @@ void ensureSamplerReady() {
       );
     samplerSourceRef = source;
     samplerSourceRateRef = sr;
-  } else {
-    // Important: keep the whole pool bound to anthemBuffer.
-    // Do not rely on playSample(anthemBuffer, ...) to patch one instrument at a time.
-    pool.setBuffer(source, sr);
   }
+  // Reuse the unchanged source. setBuffer() would cut off release tails.
 
   pool.setGain(samplerGain);
 }
