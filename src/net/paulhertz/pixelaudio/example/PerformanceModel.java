@@ -172,7 +172,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).
  * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.
  * Press '*' to toggle automatic coloring when an audio load or window refresh updates the display.
- * Press 'r' to reset instrument configuration to defaults in GUI.
+ * Press 'r' to reset path and timing on the hovered brush, or the active brush if none is hovered.
  * Press 'c' or 'C' to print the current configuration status to the console.
  *
  * ----- File IO and Mapping -----
@@ -201,7 +201,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  *   While holding a brush, press 'r' to switch between moving and rotating with
  *   the mouse, 'v' to flip left/right, 'h' to flip top/bottom, or 'b' to reverse playback direction.
  * Press 'O' to pick brushes in playback order. Press 'O' again to commit.
- * Press 'R' to reset the active brush's transform, or reset instrument defaults if there is no transform.
+ * Press 'R' to restore defaults in the current edit panel (edit modes only).
  * Press 'G' to create a beatBrush.
  * Press '.' to turn random raindrops audio events on or off.
  * Press '`' to fade out all instruments and cancel all loops.
@@ -812,7 +812,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	boolean doPlayOnNewBrush = false;    // play audio when a curve is drawn
 	boolean doPlayWhileDrawing = false;  // play audio events while drawing, or not
 	boolean isAutoOptimize = false;      // optimize the freshly drawn curve before playing it 
-	boolean doMagicClick = false;        // find a brush that starts in a selected rectangle and play it
+	boolean doMagicClick = false;        // trigger a brush by region; customize getBrushInRect() for your performance
     boolean usePitchedGrains = false;    // jitter granular pitch if true
     float   pitchJitter = 0.0167f;       // amount of jitter
 	boolean applyColorMapOnLoad = true;  // if true, apply the color map when a file is loaded
@@ -1382,6 +1382,9 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	/**
 	 * Tests whether a supplied coordinate pair is within a rectangular tile that contains 
 	 * a brush, if so, returns the brush in a BrushHit object.
+	 * When preparing a performance that uses Magic click, take time to write your own
+	 * version of this method. Define regions that match your display artwork and decide
+	 * which brush to trigger when a region contains several candidates.
 	 * 
 	 * @param x        x-coordinate to test
 	 * @param y        y-coordinate to test
@@ -1856,7 +1859,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		case 'S': // save audio buffer to a .wav file
 			saveToAudio();
 			break;
-		case 'm': // toggle doMagicClick, play brushstroke on click or spacebar in a determined rectangle - see getBrushInRect()
+		case 'm': // toggle Magic click; customize getBrushInRect() to control which brush a region triggers
 			doMagicClick = !doMagicClick;
 			println(doMagicClick ? "-- doMagicClick is true" : "-- doMagicClick is false");
 			break;
@@ -1864,18 +1867,11 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			pool.cycleMixProfile();
 			println("-- mix profile is "+ pool.getMixProfile().name());
 			break;
-		case 'R': // reset active brush's transformState, or reset instrument defaults if there's no active brush
-		    if (activeBrush != null && activeBrush.hasTransform()) {
-		        activeBrush.restoreTransform();
-		        activeBrush.transform().resetTransform();
-		        println("-- restored hover brush transform");
-		    }
-		    else {
-		    	resetConfigToDefaults(); 
-		    }
+		case 'R': // restore defaults in the current edit panel (edit modes only)
+			resetConfigToDefaults();
 			break;
-		case 'r': // reset instrument configuration to defaults in GUI
-			resetConfigToDefaults(); 
+		case 'r': // reset path and timing on the hovered brush, falling back to the active brush
+			resetBrushPathAndTiming(hoverBrush != null ? hoverBrush : activeBrush);
 			break;
 		case 'q': // automatically set an active GRANULAR brush to have an optimized number of samples
 			if (activeBrush instanceof SamplerBrush) {
@@ -2132,7 +2128,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(" * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).");
 		println(" * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.");
 		println(" * Press '*' to toggle automatic coloring when loaded audio or a window refresh updates the display.");
-		println(" * Press 'r' to reset instrument configuration to defaults in GUI.");
+		println(" * Press 'r' to reset path and timing on the hovered brush, or the active brush if none is hovered.");
 		println(" * Press 'c' or 'C' to print the current configuration status to the console.");
 		
 		println(" * ----- File IO and Mapping -----");
@@ -2164,7 +2160,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(" *   While holding a brush, press 'r' to switch between moving and rotating with the mouse.");
 		println(" *   Press 'v' to flip left/right, 'h' to flip top/bottom, or 'b' to reverse the held brush.");
 		println(" * Press 'O' to pick brushes in playback order. Press 'O' again to commit.");
-		println(" * Press 'R' to reset the active brush's transform, or reset instrument defaults if there is no transform.");
+		println(" * Press 'R' to restore defaults in the current edit panel (edit modes only).");
 		println(" * Press 'G' to create a beatBrush.");
 		println(" * Press '.' to turn random raindrops audio events on or off.");
 		println(" * Press '`' to fade out all instruments and cancel all loops.");
@@ -7571,21 +7567,37 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	
 	void resetConfigToDefaults() {
 		if (!isEditable()) return;
-		if (drawingMode == DrawingMode.DRAW_EDIT_GRANULAR) 
-			gConfig.copyFrom(defaultGranConfig);
-		else 
-			gConfig.copyFrom(defaultSampConfig);
-		// If a stroke is active, reset its per-stroke cfg too
-		if (activeBrush != null) {
-			activeBrush.cfg().copyFrom(gConfig);
-			recomputeUIBaselinesFromActiveBrush();
-		} 
-		else {
-			// no stroke: baselines don't apply
-			baselineCount = 0;
-			baselineDurationMs = 0;
+		baselineCount = 0;
+		baselineDurationMs = 0;
+		if (drawingMode == DrawingMode.DRAW_EDIT_SAMPLER) {
+			samplerEnv = defaultSampConfig.env.copy();
 		}
-		syncGuiFromConfig();
+		deselectActiveBrush();
+	}
+
+	void resetBrushPathAndTiming(AudioBrush brush) {
+		if (brush == null) return;
+		boolean isSampler = brush instanceof SamplerBrush;
+		GestureGranularConfig.Builder defaults = isSampler ? defaultSampConfig : defaultGranConfig;
+		GestureGranularConfig.Builder cfg = brush.cfg();
+		cfg.resampleCount = 0;
+		cfg.targetDurationMs = 0;
+		cfg.pathMode = defaults.pathMode;
+		cfg.rdpEpsilon = defaults.rdpEpsilon;
+		brush.curve().setEpsilon(cfg.rdpEpsilon);
+		if (isSampler) {
+			cfg.fitEnvelopeToBrush = defaults.fitEnvelopeToBrush;
+			cfg.samplerEnvelope(defaults.env.copy());
+		} else {
+			cfg.warpShape = GestureGranularConfig.WarpShape.LINEAR;
+		}
+		if (brush == hoverBrush && isEditable()) {
+			openBrushEditor(brush);
+		} else if (brush == activeBrush) {
+			if (isSampler) samplerEnv = cfg.env;
+			recomputeUIBaselinesFromActiveBrush();
+			syncGuiFromConfig();
+		}
 	}
 	
 	
