@@ -31,6 +31,7 @@ import processing.core.PApplet;
 import processing.core.PImage;
 import processing.core.PVector;
 import processing.event.KeyEvent;
+import processing.event.MouseEvent;
 
 // video export
 import com.hamoid.VideoExport;
@@ -64,10 +65,13 @@ import net.paulhertz.pixelaudio.sampler.*;
 
 /**
  * Experimental real time performance application, with an editing GUI, presets, and JSON-format
- * files for persistent brushstroke and audio configuration data. Used in performance at the
- * Outside the Box New Music Festival at Southern Illinois University, Carbondale, March 2026.
- * We played Christopher Walczak's composition "Abstract Jailbreak", one of a series of
- * "Bagatelles" we are collaborating on, and my composition "DEADBODYWORKFLOW". 
+ * files for persistent brushstroke and audio configuration data. 
+ * <p>
+ * {@link Bagatelle}, {@link TutorialOne_05_GesturePlayground}, and {@link PerformanceModel} all use the same GUI.
+ * GesturePlayground is a tutorial presenting the two audio synthesis engines available in PixelAudio: 
+ * the Sampler synth and the Granular synth. Bagatelle provides documentation of the GUI and the ways the
+ * performance presets can be used. PerformanceModel is intended as a starting point for you own code 
+ * and only documents new features.</p>
  * <p>
  * The presets and performance cues in this version of the Bagatelle sketch are set up for
  * "Abstract Jailbreak". If you change {@code pMode} to {@code PerformanceMode.DEADBODYWORKFLOW}, 
@@ -79,10 +83,9 @@ import net.paulhertz.pixelaudio.sampler.*;
  * <figcaption>Bagatelle screen for DEADBODYWORKFLOW performance, with brush presets loaded.</figcaption>
  * </figure>
  * <p>
- * Bagatelle is an experiment. I have tried to document it reasonably well, but some features are bound to
- * appear opaque or mysterious. I think most of the features will reveal themselves with experimentation.
- * You may even find that you can write your own presets and use them for your performances. That
- * would be an ideal outcome, to my mind.
+ * Bagatelle was presented at the Outside the Box New Music Festival at Southern Illinois University, 
+ * Carbondale, March 2026. We played Christopher Walczak's composition "Abstract Jailbreak", one of 
+ * a series of "Bagatelles" we are collaborating on, and my composition "DEADBODYWORKFLOW". 
  * </p>
  * <DIV>
  * <h2>QUICK START</h2>
@@ -164,41 +167,50 @@ import net.paulhertz.pixelaudio.sampler.*;
  *   <li>The 'z' command key swaps the instrument type of the brush you are hovering over and changes 
  *   edit mode to match.</li>
  *   </ol><br><br></li> 
+ * <li>Note that sliders in the GUI post their values to a text field. Some of the sliders proceed
+ * by a fixed step. You can get fine control over values by pressing in the text fields and 
+ * dragging the mouse up or down.
+ * <br><br></li>
  * </ol>
  * 
  * <h2>About Bagatelle</h2>
- * <b>Bagatelle</b> uses a GUI to view and manage the properties of the {@code AudioBrush} subclasses 
- * {@code GranularBrush} and {@code SamplerBrush}, the {@code GestureSchedule} class, 
- * and the Sampler and Granular audio synthesis instruments {@code PASamplerInstrumentPool} and 
- * {@code PAGranularInstrumentDirector}. 
- * <p>An AudioBrush combines a {@code PACurveMaker} and a {@code GestureGranularConfig.Builder}.
- * PACurveMaker models <i>gestures</i>, one of the core concepts of PixelAudio. In its simplest encoded
- * form, the {@code PAGesture} interface, a gesture consists of an array of points and an array of
- * times. The times array and the points array must be the same size, because the times array records the
- * times when something as-yet-unspecified will happen at the corresponding point in the points array. In my
- * demos for PixelAudio, what happens at a point is typically an audio event and an animation event. The
- * sound happens at the point because points in PixelAudio map onto locations in the sound buffer. Mapping
- * of bitmap locations onto audio buffer indices is another core concept of PixelAudio. Gestures over the 2D
- * space of an image become paths through audio buffers. 
- * </p><p>The audio buffer is traversed either by a granular
- * synthesis engine or by a sampling synthesizer. For the granular synth, a gesture corresponds to a
- * non-linear traversal of an audio buffer, potentially as a continuous sequence of overlapping grains with
- * a single envelope. The sampling synthesizer treats each point as a discrete event with its own envelope.
- * Depending on how gestures and schedules are structured, the two synthesizers can sound very similar, but
- * there are possibilities in each that the other cannot realize. As you might expect, {@code GranularBrush}
- * implements granular synth events and {@code SamplerBrush} implements sampler synth events. Both rely on
- * {@code PACUrveMaker} which, in addition to capturing the raw gesture of drawing a line, provides methods to
- * reduce points / times and create Bezier paths. {@code PACurveMaker} data can also be modified by changing
- * duration, interpolating samples, or non-linear time warping. DeadBodyWorkFlow uses 
- * {@code GestureScheduleBuilder} to interpolate and warp time and point lists. 
+ * <b>Bagatelle</b> uses a GUI to view and manage the properties of the 
+ * {@link AudioBrush} subclasses {@link GranularBrush} and {@link SamplerBrush}, 
+ * the {@link GestureSchedule} class, and the Sampler and Granular audio synthesis 
+ * instruments {@link PASamplerInstrumentPool} and {@link PAGranularInstrumentDirector}. 
+ * <p>
+ * An AudioBrush combines a {@link PACurveMaker} and a {@link GestureGranularConfig.Builder}.
+ * PACurveMaker models <i>gestures</i>, one of the core concepts of PixelAudio. In its simplest
+ * encoded form, the {@code PAGesture} interface, a gesture consists of an array of points and
+ * an array of times. The times array and the points array must be the same size, because the
+ * times array records the times when something as-yet-unspecified will happen at the
+ * corresponding point in the points array. In my demos for PixelAudio, what happens at a point
+ * is typically an audio event and an animation event. The sound happens at the point because
+ * points in PixelAudio map onto locations in the sound buffer. Mapping of bitmap locations onto
+ * audio buffer indices is another core concept of PixelAudio. Gestures over the 2D space of an
+ * image become paths through audio buffers. 
  * </p><p>
- * The parameters for gesture modeling, granular and sampling synthesis, time and sample interpolation, and
- * audio events are modeled in the GUI, which uses {@code GestureGranularConfig.Builder gConfig} to
- * track its current state. A GestureGranularConfig instance is associated with each AudioBrush. When you
- * click on an AudioBrush and activate it, its configuration data is loaded to the GUI and you can edit it.
- * It will be saved to the brush when you select another brush or change the edit mode. When a brush is
- * activated with a click, the schedule is built from its PACurveMaker and GestureGranularConfig.Builder
- * instance variables: </p>
+ * The audio buffer is traversed either by a granular synthesis engine or by a sampling
+ * synthesizer. For the granular synth, a gesture corresponds to a non-linear traversal of an
+ * audio buffer, potentially as a continuous sequence of overlapping grains with a single
+ * envelope. The sampling synthesizer treats each point as a discrete event with its own
+ * envelope. Depending on how gestures and schedules are structured, the two synthesizers can
+ * sound very similar, but there are possibilities in each that the other cannot realize. As you
+ * might expect, {@code GranularBrush} implements granular synth events and {@code SamplerBrush}
+ * implements sampler synth events. Both rely on {@code PACUrveMaker} which, in addition to
+ * capturing the raw gesture of drawing a line, provides methods to reduce points / times and
+ * create Bezier paths. {@code PACurveMaker} data can also be modified by changing duration,
+ * interpolating samples, or non-linear time warping. DeadBodyWorkFlow uses {@code
+ * GestureScheduleBuilder} to interpolate and warp time and point lists. 
+ * </p><p>
+ * The parameters for gesture modeling, granular and sampling synthesis, time and sample
+ * interpolation, and audio events are modeled in the GUI, which uses {@code
+ * GestureGranularConfig.Builder gConfig} to track its current state. A GestureGranularConfig
+ * instance is associated with each AudioBrush. When you click on an AudioBrush and activate it,
+ * its configuration data is loaded to the GUI and you can edit it. It will be saved to the
+ * brush when you select another brush or change the edit mode. When a brush is activated with a
+ * click, the schedule is built from its PACurveMaker and GestureGranularConfig.Builder instance
+ * variables: </p>
  *     <pre>GestureSchedule schedule = scheduleBuilder.build(gb.curve(), cfg.build(), audioOut.sampleRate());</pre>
  *
  * <p>The calling chain for a GranularBrush:<br>
@@ -1103,7 +1115,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	}
 
 	/** current performance mode */
-	PerformanceMode pMode = PerformanceMode.DEADBODYWORKFLOW;
+	PerformanceMode pMode = PerformanceMode.ABSTRACT_JAILBREAK;
 	
 	boolean doPlayOnNewBrush = false;    // play audio when a curve is drawn
 	boolean doPlayWhileDrawing = false;  // play audio events while drawing, or not
@@ -6010,7 +6022,91 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	/*                                                                */
 	/*----------------------------------------------------------------*/
 
-	// GUI Variable declarations 
+	/**
+	 * Timing ranges in points, milliseconds or samples. Linear sliders use those
+	 * units directly. Curved sliders use normalized positions internally.
+	 */
+	private enum TimingScale {
+		//              min    max    exponent  step
+		RESAMPLE(         2,   2048,    3.0,     1),
+		DURATION(        50,  16000,    1.5,     1),
+		ENV_DURATION(   125,   5000,    1.0,     5),
+		GRAN_DURATION(  125,   5000,    1.0,     5),
+		GRAIN_LENGTH(    64,   4096,    1.0,    16),
+		HOP_LENGTH(      64,   4096,    1.0,    16);
+
+		final int min, max, step;
+		final double exponent;
+
+		TimingScale(int min, int max, double exponent, int step) {
+			this.min = min;
+			this.max = max;
+			this.exponent = exponent;
+			this.step = step;
+		}
+
+		int quantize(int value) {
+			return clamp(quantizeToStep(value, step));
+		}
+
+		// The first step from an off-grid preset lands on the next multiple
+		// in the drag direction. Returning to the press position restores it.
+		int dragValue(int startValue, int steps) {
+			if (steps == 0) return clamp(startValue);
+			int remainder = startValue % step;
+			int base = startValue - remainder;
+			if (steps < 0 && remainder != 0) base += step;
+			return clamp(base + steps * step);
+		}
+
+		int clamp(int value) {
+			return clampInt(value, min, max);
+		}
+
+		void configure(GSlider slider, int value) {
+			if (exponent == 1.0) {
+				slider.setLimits(clamp(value), min, max);
+				slider.setNumberFormat(G4P.INTEGER, 0);
+			} else {
+				slider.setShowValue(false);
+				slider.setShowLimits(false);
+				slider.setLimits(positionOf(value), 0f, 1f);
+			}
+		}
+
+		int read(GSlider slider) {
+			return exponent == 1.0 ? slider.getValueI() : valueAt(slider.getValueF());
+		}
+
+		int readQuantized(GSlider slider) {
+			int raw = read(slider);
+			int value = quantize(raw);
+			if (value != raw) write(slider, value);
+			return value;
+		}
+
+		void write(GSlider slider, int value) {
+			slider.setValue(exponent == 1.0 ? clamp(value) : positionOf(value));
+		}
+
+		int valueAt(float position) {
+			return min + (int) Math.round((max - min) * Math.pow(position, exponent));
+		}
+
+		float positionOf(int value) {
+			double fraction = (clamp(value) - min) / (double) (max - min);
+			return (float) Math.pow(fraction, 1.0 / exponent);
+		}
+	}
+
+	/** number of pixels away from mousePressed location before we track drag distance */
+	private static final int TIMING_DRAG_PIXELS = 4;
+
+	private TimingScale timingDragScale;
+	private int timingDragStartY, timingDragStartValue;
+
+
+	// GUI Variable declarations
 	GWindow controlWindow;
 	GPanel controlPanel; 
 	GLabel pathSourceLabel; 
@@ -6095,6 +6191,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		controlWindow.setActionOnClose(G4P.EXIT_APP);
 		controlWindow.addDrawHandler(this, "winDraw");
 		controlWindow.addKeyHandler(this, "winKey");
+		controlWindow.addMouseHandler(this, "winMouse");
 		controlWindow.setAlwaysOnTop(true);
 	}
 
@@ -6208,12 +6305,11 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		resampleLabel.setOpaque(true);
 		resampleSlider = new GSlider(controlWindow, 100, yPos, 256, 40, 10.0f);
 		resampleSlider.setShowValue(false);
-		resampleSlider.setLimits(gConfig.resampleCount, 2, 2048); 
-		resampleSlider.setNumberFormat(G4P.INTEGER, 0);
+		TimingScale.RESAMPLE.configure(resampleSlider, shownResampleCount());
 		resampleSlider.setOpaque(false);
 		resampleSlider.addEventHandler(this, "resampleSlider_changed");
 		resampleField = new GTextField(controlWindow, 366, yPos + 10, 70, 24, G4P.SCROLLBARS_NONE);
-		resampleField.setText("" + gConfig.resampleCount);
+		resampleField.setText("" + shownResampleCount());
 		resampleField.setTextEditEnabled(false);
 		// duration
 		yPos += yInc;
@@ -6222,13 +6318,12 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		durationLabel.setText("Duration (ms)");
 		durationLabel.setOpaque(true);
 		durationSlider = new GSlider(controlWindow, 100, yPos, 256, 40, 10.0f);
-		durationSlider.setShowValue(true);
-		durationSlider.setLimits(gConfig.targetDurationMs, 50, 16000);
-		durationSlider.setNumberFormat(G4P.INTEGER, 0);
+		durationSlider.setShowValue(false);
+		TimingScale.DURATION.configure(durationSlider, shownDurationMs());
 		durationSlider.setOpaque(false);
 		durationSlider.addEventHandler(this, "durationSlider_changed");
 		durationField = new GTextField(controlWindow, 366, yPos + 10, 70, 24, G4P.SCROLLBARS_NONE);
-		durationField.setText("" + gConfig.targetDurationMs);
+		durationField.setText("" + shownDurationMs());
 		durationField.setTextEditEnabled(false);
 		// hop mode
 		yPos += yInc + 20;
@@ -6271,12 +6366,10 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		grainLengthSlider = new GSlider(controlWindow, 100, yPos, 256, 40, 10.0f);
 		grainLengthSlider.setShowValue(false);
 		grainLengthSlider.setShowLimits(true);
-		grainLengthSlider.setLimits(2048, 64, 4096);
-		grainLengthSlider.setNumberFormat(G4P.INTEGER, 0);
+		TimingScale.GRAIN_LENGTH.configure(grainLengthSlider, gConfig.grainLengthSamples);
 		grainLengthSlider.setOpaque(false);
 		grainLengthSlider.addEventHandler(this, "grainLengthSlider_changed");
 		grainLengthField = new GTextField(controlWindow, 366, yPos + 10, 70, 24, G4P.SCROLLBARS_NONE);
-		grainLengthField.setText("2048");
 		grainLengthField.setOpaque(true);
 		grainLengthField.setTextEditEnabled(false);
 		grainLengthField.setText(""+ gConfig.grainLengthSamples);
@@ -6289,12 +6382,10 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		hopLengthSlider = new GSlider(controlWindow, 100, yPos, 256, 40, 10.0f);
 		hopLengthSlider.setShowValue(false);
 		hopLengthSlider.setShowLimits(true);
-		hopLengthSlider.setLimits(512, 64, 4096);
-		hopLengthSlider.setNumberFormat(G4P.INTEGER, 0);
+		TimingScale.HOP_LENGTH.configure(hopLengthSlider, gConfig.hopLengthSamples);
 		hopLengthSlider.setOpaque(false);
 		hopLengthSlider.addEventHandler(this, "hopLengthSlider_changed");
 		hopLengthField = new GTextField(controlWindow, 366, yPos + 10, 70, 24, G4P.SCROLLBARS_NONE);
-		hopLengthField.setText("512");
 		hopLengthField.setOpaque(true);
 		hopLengthField.setTextEditEnabled(false);
 		hopLengthField.setText(""+ gConfig.hopLengthSamples);
@@ -6363,13 +6454,12 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		envDurationLabel.setOpaque(true);
 		envDurationSlider = new GSlider(controlWindow, 100, yPos, 256, 40, 10.0f);
 		envDurationSlider.setShowValue(true);
-		envDurationSlider.setLimits(gConfig.envDurationMs, 125, 5000);
-		envDurationSlider.setNumberFormat(G4P.INTEGER, 0);
+		TimingScale.ENV_DURATION.configure(envDurationSlider, gConfig.envDurationMs);
 		envDurationSlider.setOpaque(false);
 		envDurationSlider.addEventHandler(this, "envDuration_changed");
 		envDurationField = new GTextField(controlWindow, 366, yPos + 10, 70, 24, G4P.SCROLLBARS_NONE);
-		envDurationField.setText("" + gConfig.envDurationMs);
-		envDurationField.setTextEditEnabled(false);		
+		envDurationField.setText("" + TimingScale.ENV_DURATION.clamp(gConfig.envDurationMs));
+		envDurationField.setTextEditEnabled(false);
 		// granular point event duration (shares the sampler duration row)
 		granDurationLabel = new GLabel(controlWindow, 10, yPos + 10, 80, 40);
 		granDurationLabel.setTextAlign(GAlign.RIGHT, GAlign.MIDDLE);
@@ -6377,12 +6467,11 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		granDurationLabel.setOpaque(true);
 		granDurationSlider = new GSlider(controlWindow, 100, yPos, 256, 40, 10.0f);
 		granDurationSlider.setShowValue(true);
-		granDurationSlider.setLimits(granPointDurationMs, 125, 5000);
-		granDurationSlider.setNumberFormat(G4P.INTEGER, 0);
+		TimingScale.GRAN_DURATION.configure(granDurationSlider, granPointDurationMs);
 		granDurationSlider.setOpaque(false);
 		granDurationSlider.addEventHandler(this, "granDuration_changed");
 		granDurationField = new GTextField(controlWindow, 366, yPos + 10, 70, 24, G4P.SCROLLBARS_NONE);
-		granDurationField.setText("" + granPointDurationMs);
+		granDurationField.setText("" + TimingScale.GRAN_DURATION.clamp(granPointDurationMs));
 		granDurationField.setTextEditEnabled(false);
 		// sampler envelope fit duration to gesture
 		
@@ -6615,67 +6704,185 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		
 	}
 
-	public void resampleSlider_changed(GSlider source, GEvent event) { 
-		if (!isEditable()) return;
-		if (guiSyncing) return;
-		// resample is set on an active brush, changing it without a brush will have no effect
-		// if (activeBrush == null) return;
-		int v = source.getValueI();
-		if (v == baselineCount) {
-			gConfig.resampleCount = 0;
-		} else {
-			gConfig.resampleCount = v;
+	/** Returns true when mouse is over selected field,
+	 * as G4P determines child positions relative to the control panel. */
+	private boolean overTimingField(GTextField field, int x, int y) {
+		float left = controlPanel.getX() + field.getX();
+		float top = controlPanel.getY() + field.getY();
+		return x >= left && x < left + field.getWidth()
+				&& y >= top && y < top + field.getHeight();
+	}
+
+	/**
+	 * Track mouse position up and down relative to slider-linked fields.
+	 * Drag upward to increase a timing value, downward to decrease it.
+	 */
+	public void winMouse(PApplet appc, GWinData data, MouseEvent evt) {
+		if (guiSyncing || !isEditable()) {
+			timingDragScale = null;
+			return;
 		}
-		resampleField.setText(""+ gConfig.resampleCount);
-		if (event == GEvent.RELEASED) {
-			if (isVerbose) println("gConfig.resampleCount = " + gConfig.resampleCount + " (slider=" + v + ")");
+
+		// handle mouse events in sequence
+		switch (evt.getAction()) {
+		case MouseEvent.PRESS:
+			timingDragScale = null;
+			if (evt.getButton() != LEFT || controlPanel == null) return;
+			int x = evt.getX(), y = evt.getY();
+			if (activeBrush != null && resampleSlider.isEnabled() && overTimingField(resampleField, x, y)) {
+				timingDragScale = TimingScale.RESAMPLE;
+				timingDragStartValue = shownResampleCount();
+			} else if (activeBrush != null && durationSlider.isEnabled() && overTimingField(durationField, x, y)) {
+				timingDragScale = TimingScale.DURATION;
+				timingDragStartValue = shownDurationMs();
+			} else if (envDurationField.isVisible() && envDurationSlider.isEnabled()
+					&& overTimingField(envDurationField, x, y)) {
+				timingDragScale = TimingScale.ENV_DURATION;
+				timingDragStartValue = envDurationMs;
+			} else if (granDurationField.isVisible() && granDurationSlider.isEnabled()
+					&& overTimingField(granDurationField, x, y)) {
+				timingDragScale = TimingScale.GRAN_DURATION;
+				timingDragStartValue = granPointDurationMs;
+			} else if (grainLengthField.isVisible() && grainLengthSlider.isEnabled()
+					&& overTimingField(grainLengthField, x, y)) {
+				timingDragScale = TimingScale.GRAIN_LENGTH;
+				timingDragStartValue = gConfig.grainLengthSamples;
+			} else if (hopLengthField.isVisible() && hopLengthSlider.isEnabled()
+					&& overTimingField(hopLengthField, x, y)) {
+				timingDragScale = TimingScale.HOP_LENGTH;
+				timingDragStartValue = gConfig.hopLengthSamples;
+			}
+			timingDragStartY = y;
+			break;
+
+		case MouseEvent.DRAG:
+			if (timingDragScale == null) return;
+			int steps = (timingDragStartY - evt.getY()) / TIMING_DRAG_PIXELS;
+			int value = timingDragScale.dragValue(timingDragStartValue, steps);
+			applyTimingDrag(timingDragScale, value);
+			break;
+
+		case MouseEvent.RELEASE:
+			// Changing hop length can change the baseline duration in HopMode.FIXED.
+			// In HopMode.GESTURE, the recorded gesture supplies the baseline duration.
+			// applyTimingDrag() updates the value immediately. Defer the GUI refresh
+			// until release because syncGuiFromConfig() clears the drag state.
+			if (timingDragScale == TimingScale.HOP_LENGTH
+					&& gConfig.hopLengthSamples != timingDragStartValue) {
+				refreshHopTiming();
+			}
+			timingDragScale = null;
+			break;
 		}
-	} 
+	}
+
+	// Apply directly because a single step can be smaller than G4P's slider update threshold.
+	private void applyTimingDrag(TimingScale scale, int value) {
+		switch (scale) {
+		case RESAMPLE:
+			if (activeBrush == null || value == shownResampleCount()) return;
+			setResampleCount(value);
+			scale.write(resampleSlider, value);
+			break;
+		case DURATION:
+			if (activeBrush == null || value == shownDurationMs()) return;
+			setDurationMs(value);
+			scale.write(durationSlider, value);
+			break;
+		case ENV_DURATION:
+			if (value == envDurationMs) return;
+			setEnvelopeDurationMs(value);
+			scale.write(envDurationSlider, value);
+			break;
+		case GRAN_DURATION:
+			if (value == granPointDurationMs) return;
+			setGranPointDurationMs(value);
+			scale.write(granDurationSlider, value);
+			break;
+		case GRAIN_LENGTH:
+			if (value == gConfig.grainLengthSamples) return;
+			setGrainLengthSamples(value);
+			scale.write(grainLengthSlider, value);
+			break;
+		case HOP_LENGTH:
+			if (value == gConfig.hopLengthSamples) return;
+			setHopLengthSamples(value);
+			scale.write(hopLengthSlider, value);
+			break;
+		}
+	}
+
+	private int shownResampleCount() {
+		return TimingScale.RESAMPLE.clamp(gConfig.resampleCount == 0 ? baselineCount : gConfig.resampleCount);
+	}
+
+	private int shownDurationMs() {
+		return TimingScale.DURATION.clamp(gConfig.targetDurationMs == 0 ? baselineDurationMs : gConfig.targetDurationMs);
+	}
+
+	private void setResampleCount(int v) {
+		gConfig.resampleCount = (v == baselineCount) ? 0 : v;
+		resampleField.setText("" + v);
+	}
+
+	private void setDurationMs(int v) {
+		gConfig.targetDurationMs = (v == baselineDurationMs) ? 0 : v;
+		durationField.setText("" + v);
+	}
+
+	public void resampleSlider_changed(GSlider source, GEvent event) {
+		if (!isEditable() || guiSyncing || activeBrush == null) return;
+		int v = TimingScale.RESAMPLE.readQuantized(source);
+		setResampleCount(v);
+		if (event == GEvent.RELEASED && isVerbose) {
+			println("gConfig.resampleCount = " + gConfig.resampleCount + " (slider=" + v + ")");
+		}
+	}
 
 	public void durationSlider_changed(GSlider source, GEvent event) {
-		if (!isEditable()) return;
-		if (guiSyncing) return;
-		// gesture duration is set by the activeBrush, changing it without a brush will have no effect
-		if (activeBrush == null) return;
-		int v = source.getValueI();
-		if (v == baselineDurationMs) {
-			gConfig.targetDurationMs = 0;
-		} else {
-			gConfig.targetDurationMs = v;
-		}
-		durationField.setText("" + v);
-		if (event == GEvent.RELEASED) {
-			if (isVerbose) println("gConfig.targetDurationMs = " + gConfig.targetDurationMs + " (slider=" + v + ")");
+		if (!isEditable() || guiSyncing || activeBrush == null) return;
+		int v = TimingScale.DURATION.readQuantized(source);
+		setDurationMs(v);
+		if (event == GEvent.RELEASED && isVerbose) {
+			println("gConfig.targetDurationMs = " + gConfig.targetDurationMs + " (slider=" + v + ")");
 		}
 	}
 
-	public void grainLengthSlider_changed(GSlider source, GEvent event) { 
+	private void setGrainLengthSamples(int value) {
+		gConfig.grainLengthSamples = value;
+		grainLengthField.setText("" + value);
+	}
+
+	public void grainLengthSlider_changed(GSlider source, GEvent event) {
 		if (!isEditable()) return;
 		if (guiSyncing) return;
 		if (drawingMode != DrawingMode.DRAW_EDIT_GRANULAR) return;
-		int raw = source.getValueI();
-		int quant = quantizeToStep(raw, 16);
-		if (quant != raw) source.setValue(quant);
-		gConfig.grainLengthSamples = quant;
-		grainLengthField.setText(""+ gConfig.grainLengthSamples);
+		int quant = TimingScale.GRAIN_LENGTH.readQuantized(source);
+		setGrainLengthSamples(quant);
 		if (event == GEvent.RELEASED) if (isVerbose) println("gConfig.grainLengthSamples = "+ gConfig.grainLengthSamples);
 	}
-	
-	public void hopLengthSlider_changed(GSlider source, GEvent event) { 
+
+	private void refreshHopTiming() {
+		recomputeUIBaselinesFromActiveBrush();
+		syncGuiFromConfig();
+	}
+
+	private void setHopLengthSamples(int value) {
+		gConfig.hopLengthSamples = value;
+		hopLengthField.setText("" + value);
+	}
+
+	public void hopLengthSlider_changed(GSlider source, GEvent event) {
 		if (!isEditable()) return;
 		if (guiSyncing) return;
 		if (drawingMode != DrawingMode.DRAW_EDIT_GRANULAR) return;
-		int raw = source.getValueI();
-		int quant = quantizeToStep(raw, 16);
-		source.setValue(quant);
-		gConfig.hopLengthSamples = quant;
-		hopLengthField.setText(""+ gConfig.hopLengthSamples);
+		int quant = TimingScale.HOP_LENGTH.readQuantized(source);
+		setHopLengthSamples(quant);
 		if (event == GEvent.RELEASED) {
-			recomputeUIBaselinesFromActiveBrush();
-			syncGuiFromConfig();
+			refreshHopTiming();
 			if (isVerbose) println("gConfig.hopLengthSamples = "+ gConfig.hopLengthSamples);
 		}
-	} 
+	}
 
 	// this method was not linked to grainLengthField and will not be called
 	public void grainLengthField_changed(GTextField source, GEvent event) {
@@ -6790,17 +6997,29 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		// println("envelopeMenu - GDropList >> GEvent." + event + " @ " + millis());
 	} 
 	
+	private void setEnvelopeDurationMs(int value) {
+		gConfig.envDurationMs = value;
+		envDurationMs = value;
+		envDurationField.setText("" + value);
+	}
+
+	private void setGranPointDurationMs(int value) {
+		granPointDurationMs = value;
+		granDurationField.setText("" + value);
+	}
+
 	public void envDuration_changed(GSlider source, GEvent event) {
 		if (!isEditable()) return;
 		if (guiSyncing) return;
-		int raw = source.getValueI();
-		int quant = quantizeToStep(raw, 5);
-		if (quant != raw) source.setValue(quant);
-		gConfig.envDurationMs = quant;
-		this.envDurationMs = gConfig.envDurationMs;
-		this.envDurationField.setText(""+ gConfig.envDurationMs);
+		int raw = TimingScale.ENV_DURATION.read(source);
+		// Ignore G4P's delayed echo of a precise field edit before rounding slider input.
+		if (raw == envDurationMs) return;
+		int quant = TimingScale.ENV_DURATION.quantize(raw);
+		if (quant != raw) TimingScale.ENV_DURATION.write(source, quant);
+		setEnvelopeDurationMs(quant);
 		if (event == GEvent.RELEASED) if (isVerbose) println("gConfig.envDurationMs = "+ gConfig.envDurationMs);
 	}
+
 	
 	public void fitToBrush_clicked(GCheckbox source, GEvent event) {
 		if (!isEditable()) return;
@@ -6815,11 +7034,12 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		if (!isEditable()) return;
 		if (guiSyncing) return;
 		if (drawingMode != DrawingMode.DRAW_EDIT_GRANULAR) return;
-		int raw = source.getValueI();
-		int quant = quantizeToStep(raw, 5);
-		if (quant != raw) source.setValue(quant);
-		granPointDurationMs = quant;
-		granDurationField.setText("" + granPointDurationMs);
+		int raw = TimingScale.GRAN_DURATION.read(source);
+		// Ignore G4P's delayed echo of a precise field edit before rounding slider input.
+		if (raw == granPointDurationMs) return;
+		int quant = TimingScale.GRAN_DURATION.quantize(raw);
+		if (quant != raw) TimingScale.GRAN_DURATION.write(source, quant);
+		setGranPointDurationMs(quant);
 		if (event == GEvent.RELEASED) if (isVerbose) println("granPointDurationMs = " + granPointDurationMs);
 	}
 	
@@ -6905,6 +7125,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	 * because a brush was selected and made active.
 	 */
 	void syncGuiFromConfig() {
+		timingDragScale = null;
 		guiSyncing = true;
 		try {
 			boolean hasStroke = (activeBrush != null);
@@ -6923,34 +7144,32 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 			// hop mode radio
 			gestureOption.setSelected(gConfig.hopMode == GestureGranularConfig.HopMode.GESTURE);
 			fixedOption.setSelected(gConfig.hopMode == GestureGranularConfig.HopMode.FIXED);
-			
+
 			// burst count slider
 			burstSlider.setValue(gConfig.burstGrains);
 
 			// grain/hop length sliders + fields
-			grainLengthSlider.setValue(gConfig.grainLengthSamples);
-			grainLengthField.setText("" + gConfig.grainLengthSamples);
+			int grainShown = TimingScale.GRAIN_LENGTH.clamp(gConfig.grainLengthSamples);
+			TimingScale.GRAIN_LENGTH.write(grainLengthSlider, grainShown);
+			grainLengthField.setText("" + grainShown);
 
-			hopLengthSlider.setValue(gConfig.hopLengthSamples);
-			hopLengthField.setText("" + gConfig.hopLengthSamples);
+			int hopShown = TimingScale.HOP_LENGTH.clamp(gConfig.hopLengthSamples);
+			TimingScale.HOP_LENGTH.write(hopLengthSlider, hopShown);
+			hopLengthField.setText("" + hopShown);
 
 			// gain/pitch
 			gainSlider.setValue(gConfig.gainDb);
 			pitchShiftText.setText(String.format("%.2f", gConfig.pitchSemitones));
 
 			// ---- Resample & Duration: show baseline unless overridden ----
-			int baseCountSafe = Math.max(2, baselineCount);         // slider min is 2
-			int shownCount = (gConfig.resampleCount == 0) ? baseCountSafe : gConfig.resampleCount;
-			shownCount = clampInt(shownCount, 2, 2048);
-			resampleSlider.setLimits(shownCount, 2, 2048);
+			int shownCount = shownResampleCount();
+			TimingScale.RESAMPLE.write(resampleSlider, shownCount);
 			resampleField.setText("" + shownCount);
 
-			int baseDurSafe = Math.max(50, baselineDurationMs);     // slider min is 50
-			int shownDur = (gConfig.targetDurationMs == 0) ? baseDurSafe : gConfig.targetDurationMs;
-			shownDur = clampInt(shownDur, 50, 16000);
-			durationSlider.setLimits(shownDur, 50, 16000);
+			int shownDur = shownDurationMs();
+			TimingScale.DURATION.write(durationSlider, shownDur);
 			durationField.setText("" + shownDur);
-			
+
 			// envelope settings
 			ADSRParams envToShow = gConfig.env;
 			String envName = envNameFor(envToShow);
@@ -6958,31 +7177,31 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 			if (envelopeValuesLabel != null) {
 				envelopeValuesLabel.setText(formatEnv(envToShow));
 			}
-			
+
 			// envelope durations (sampler)
-			int envDurSafe = Math.max(125, envDurationMs);
+			int envDurSafe = TimingScale.ENV_DURATION.clamp(envDurationMs);
 			boolean isSamplerDefaultContext = activeBrush == null
 					&& drawingMode == DrawingMode.DRAW_EDIT_SAMPLER;
 			int envDurShown = isSamplerDefaultContext
 					? envDurSafe
 					: ((gConfig.envDurationMs == 0) ? envDurSafe : gConfig.envDurationMs);
-			envDurShown = clampInt(envDurShown, 125, 5000);
+			envDurShown = TimingScale.ENV_DURATION.clamp(envDurShown);
 			boolean isSamplerContext = activeBrush instanceof SamplerBrush
 					|| isSamplerDefaultContext;
 			if (isSamplerContext) {
 				envDurationMs = envDurShown;
 				gConfig.envDurationMs = envDurShown;
 			}
-			envDurationSlider.setLimits(envDurShown, 125, 5000);
+			TimingScale.ENV_DURATION.write(envDurationSlider, envDurShown);
 			envDurationField.setText(""+ envDurShown);
 			envFitToBrushCheck.setSelected(isAdjustEnvelope);
 
 			// granular point event duration
-			int granDurShown = clampInt(granPointDurationMs, 125, 5000);
+			int granDurShown = TimingScale.GRAN_DURATION.clamp(granPointDurationMs);
 			granPointDurationMs = granDurShown;
-			granDurationSlider.setLimits(granDurShown, 125, 5000);
+			TimingScale.GRAN_DURATION.write(granDurationSlider, granDurShown);
 			granDurationField.setText("" + granDurShown);
-			
+
 
 			// warp radio + exponent
 			linearWarpOption.setSelected(gConfig.warpShape == GestureGranularConfig.WarpShape.LINEAR);

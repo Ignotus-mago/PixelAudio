@@ -71,10 +71,12 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Bagatelle: composition-specific presets and cues have been removed, while {@link OK_PerformancePreset} 
  * remains as an example and extension point.
  * <p>
- * See {@link Bagatelle} for a detailed description of how PerformanceModel works. Otherwise, 
- * aside from documenting a few new features (window buffer traversal, brush dragging and reordering), 
- * I'm leaving this space open for your own performance notes. 
- * </p><p>
+ * {@link Bagatelle}, {@link TutorialOne_05_GesturePlayground}, and {@link PerformanceModel} all use the same GUI.
+ * GesturePlayground is a tutorial presenting the two audio synthesis engines available in PixelAudio: 
+ * the Sampler synth and the Granular synth. Bagatelle provides documentation of the GUI and the ways the
+ * performance presets can be used. PerformanceModel is intended as a starting point for you own code 
+ * and only documents new features.</p>
+ * <p>
  * Number keys 1-4 toggle example presets, and 0 clears the preset stack. The '4' key plays
  * current brush strokes in time stamp order. Use the o key to load audio, 
  * image, brush, or session data. The remaining commands are printed by {@link #showHelp()}.
@@ -1878,7 +1880,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 				println("-- please choose a Granular Brush to adjust resampling and duration values.");
 				return;
 			}
-			optimizeActiveBrush();
+			optimizeActiveGranularBrush();
 			println("-- optimized grain count is "+ this.optGrainCount);
 			break;
 		case 'u': // toggle granular sample optimization: same as the 'q' command, applied on brushstroke creation
@@ -2462,7 +2464,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	/**
 	 * optimize grainCount for the activeBrush, most useful for granular brushes
 	 */
-	public void optimizeActiveBrush() {
+	public void optimizeActiveGranularBrush() {
 		printGOptHints(hopScale);
 		if (activeBrush != null) {
 			activeBrush.cfg().resampleCount = optGrainCount;
@@ -4598,7 +4600,8 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	        SamplerBrush sb = new SamplerBrush(useCurve, cfg);
 	        samplerBrushes.add(sb);
 	        setActiveBrush(sb, samplerBrushes.size() - 1);
-	        if (this.isAutoOptimize) optimizeActiveBrush();
+	        // we may in the future implement some optimization here
+	        // if (this.isAutoOptimize) optimizeActiveSamplerBrush();
 	        syncEnvelopeMenu(cfg.env);
 	        if (isVerbose) println("----- new sampler brush created");
 	        return sb;
@@ -4610,7 +4613,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	        GranularBrush gb = new GranularBrush(useCurve, cfg);
 	        granularBrushes.add(gb);
 	        setActiveBrush(gb, granularBrushes.size() - 1);
-	        if (this.isAutoOptimize) optimizeActiveBrush();
+	        if (this.isAutoOptimize) optimizeActiveGranularBrush();
 	        if (isVerbose) println("----- new granular brush created, framerate = "+ frameRate);
 	        return gb;
 	    }
