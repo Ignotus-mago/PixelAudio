@@ -137,7 +137,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * points in it with the Resample and Duration sliders. Resampled points are not drawn on-screen; 
  * they appear when the brush is activated. Finally, there's a Sampler Envelope menu that will change 
  * the ADSR envelope of each sampler event point. The Duration (ms) field below it sets the duration 
- * of a single click event. When {@code isAdjustEnvelope} is true (the default, set with the 
+ * of a single click event. When {@code gConfig.fitEnvelopeToBrush} is true (the default, set with the
  * 'E' key command), brush event durations are calculated to fit the curve duration. When it is 
  * false, the Duration (ms) field controls both brush and click event durations. <br><br></li> 
  * 
@@ -285,7 +285,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).
  * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.
  * Press '*' to turn automatic audio path coloring on file load on and off.
- * Press 'r' to reset instrument configuration to defaults in GUI.
+ * Press 'r' to reset path and timing on the hovered brush, or the active brush if none is hovered.
  * Press 'c' or 'C' to print the current configuration status to the console.
  * ----- File IO and Mapping -----
  * Press 'f' or 'F' to open a folder with JSON brush data and load all files.
@@ -306,7 +306,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press ':' to stop all loops.
  * Press 'y' to toggle transform animation test.
  * Press 'Y' to freeze / unfreeze brush geometric transform animation.
- * Press 'R' to reset transform of active brush if it has a transform.
+ * Press 'R' to restore current edit panel defaults (edit modes only).
  * Press 'G' to create a beatBrush.
  * Press '.' to turn random raindrops audio events on or off.
  * Press '`' to fade out all instruments.
@@ -415,7 +415,6 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	ADSRParams granularEnv;           // envelope for a sequence of Granular events
 	final int noteDuration = 1000;    // average sample synth note duration, milliseconds, for reference
 	int envDurationMs = noteDuration;   // current envelope duration
-	boolean isAdjustEnvelope = true;  // if true, adjust envelope duration based on gesture duration, otherwise, use envDuration
     float overlapFactor = 3.0f;       // envelope overlap
     int envMinDurationMs = 40;        // min envelope duration, milliseconds
     int envMaxDurationMs = 1280;      // max envelope duration, milliseconds
@@ -1138,6 +1137,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
  
     boolean isBrushTransformTest = false;      // testing animation feature (key 'y')
 	boolean isBrushTransformFrozen = false;    // freeze animation (key 'Y')
+	private AudioBrush animatedBrush;
 	
 	boolean isBrushSelectionModal = false;     // if false, select all brushes, otherwise, select by active mode
 	
@@ -1907,18 +1907,11 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 			pool.cycleMixProfile();
 			println("-- mix profile is "+ pool.getMixProfile().name());
 			break;
-		case 'R': // reset active AudioBrush's transformState to unity, or fall through to reset instrument config
-		    if (activeBrush != null && activeBrush.hasTransform()) {
-		        activeBrush.restoreTransform();
-		        activeBrush.transform().resetTransform();
-		        println("-- restored hover brush transform");
-		    }
-		    else {
-		    	resetConfigToDefaults(); 
-		    }
+		case 'R': // restore current edit panel defaults
+			resetEditPanelDefaults();
 			break;
-		case 'r': // reset instrument configuration to defaults in GUI
-			resetConfigToDefaults(); 
+		case 'r': // reset path and timing on the hovered or active brush
+			resetBrushPathAndTiming(hoverBrush != null ? hoverBrush : activeBrush);
 			break;
 		case 'q': // automatically set an active GRANULAR brush to have an optimized number of samples
 			if (activeBrush instanceof SamplerBrush) {
@@ -1933,9 +1926,10 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 			println("-- isAutoOptimize is "+ isAutoOptimize);
 			break;
 		case 'E': // toggle calculating envelope duration from brush points or setting it to envDurationMs
-			isAdjustEnvelope = !isAdjustEnvelope;
-			if (drawingMode == DrawingMode.DRAW_EDIT_SAMPLER) envFitToBrushCheck.setSelected(isAdjustEnvelope);
-			println("-- isAdjustEnvelope is "+ isAdjustEnvelope);
+			if (drawingMode != DrawingMode.DRAW_EDIT_SAMPLER) break;
+			gConfig.fitEnvelopeToBrush = !gConfig.fitEnvelopeToBrush;
+			envFitToBrushCheck.setSelected(gConfig.fitEnvelopeToBrush);
+			println("-- Fit to brush is " + gConfig.fitEnvelopeToBrush);
 			break;
 		case 'g': // toggle use of dynamics in gainCurve with gesture 
 			isAddDynamics = !isAddDynamics;
@@ -2006,17 +2000,8 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 			break;		
 		case 'y': // toggle transform animation test
 		    isBrushTransformTest = !isBrushTransformTest;
-		    if (isBrushTransformTest) {
-		        if (activeBrush != null) {
-		            initBrushTransform(activeBrush);
-		        }
-		        println("-- brush transform test ON");
-		    } else {
-		        if (activeBrush != null && activeBrush.hasTransform()) {
-		            activeBrush.restoreTransform();
-		        }
-		        println("-- brush transform test OFF");
-		    }
+		    if (!isBrushTransformTest) restoreAnimatedBrush();
+		    println(isBrushTransformTest ? "-- brush transform test ON" : "-- brush transform test OFF");
 		    break;
 		// BRUSH ANIMATON
 		case 'Y': // freeze / unfreeze brush geometric transform animation
@@ -2135,7 +2120,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		println(" * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).");
 		println(" * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.");
 		println(" * Press '*' to turn automatic audio path coloring on file load on and off.");
-		println(" * Press 'r' to reset instrument configuration to defaults in GUI.");
+		println(" * Press 'r' to reset path and timing on the hovered brush, or the active brush if none is hovered.");
 		println(" * Press 'c' or 'C' to print the current configuration status to the console.");
 		
 		println(" * ----- File IO and Mapping -----");
@@ -2159,7 +2144,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		println(" * Press ':' to stop all loops.");
 		println(" * Press 'y' to toggle transform animation test.");
 		println(" * Press 'Y' to freeze / unfreeze brush geometric transform animation.");
-		println(" * Press 'R' to reset geometric transform of active brush, if it has a transform.");    
+		println(" * Press 'R' to restore current edit panel defaults (edit modes only).");
 		println(" * Press 'G' to create a beatBrush.");
 		println(" * Press '.' to turn random raindrops audio events on or off.");
 		println(" * Press '`' to fade out all instruments.");
@@ -2453,6 +2438,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 				new float[] {0.1f, 1.0f, 0.1f} );    // values
 
 		isBrushTransformTest = false;      // testing animation feature (key 'y')
+		restoreAnimatedBrush();
 		isBrushTransformFrozen = false;    // freeze animation (key 'Y')
 
 		isBrushSelectionModal = false;     // if false, select all brushes, otherwise, select by active mode		
@@ -4797,6 +4783,13 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	    st.captureRestPoints(b.curve().copyAllPoints());
 	    st.resetTransform();
 	}
+
+	private void restoreAnimatedBrush() {
+	    if (animatedBrush == null) return;
+	    animatedBrush.restoreTransform();
+	    animatedBrush.transform().resetTransform();
+	    animatedBrush = null;
+	}
 	
 	/**
 	 * Test code to apply a geometric transform to the active brush, a form of animation
@@ -4805,13 +4798,14 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	void updateAnimatedBrushes() {
 	    if (!isBrushTransformTest) return;
 	    if (isBrushTransformFrozen) return;
-	    if (activeBrush == null) return;
-
-	    GestureTransformState st = activeBrush.ensureTransform();
-	    if (!st.hasRestPoints()) {
-	        st.captureRestPoints(activeBrush.curve().copyAllPoints());
+	    if (animatedBrush != activeBrush) {
+	        restoreAnimatedBrush();
+	        animatedBrush = activeBrush;
+	        initBrushTransform(animatedBrush);
 	    }
-	    st.enabled = true;
+	    if (animatedBrush == null) return;
+
+	    GestureTransformState st = animatedBrush.transform();
 
 	    float t = millis() * 0.001f;
 
@@ -4829,7 +4823,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	    //st.flipHorizontal = ((int)(t * 0.25f) % 2) == 1;
 	    //st.flipVertical = false;
 
-	    activeBrush.applyTransform();
+	    animatedBrush.applyTransform();
 	}
 
 	/*             END DRAWING METHODS              */
@@ -5295,7 +5289,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	            int x = Math.round(loc.x);
 	            int y = Math.round(loc.y);
 	            int pos = mapper.lookupSignalPosShifted(x, y, totalShift); // mapper.lookupSignalPos(x, y);
-	            int eventDuration = isAdjustEnvelope
+	            int eventDuration = snap.fitEnvelopeToBrush
 	                    ? computeEnvDurationMs(sched, envNameFor(baseEnv), noteDuration)
 	                    : snap.envDurationMs;
 	            int len = calcSampleLen(eventDuration, 1.0f, 0.0625f);
@@ -7027,7 +7021,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		if (drawingMode == DrawingMode.DRAW_EDIT_GRANULAR) {
 			return;
 		}
-		isAdjustEnvelope = (source.isSelected());
+		gConfig.fitEnvelopeToBrush = source.isSelected();
 	}
 
 	public void granDuration_changed(GSlider source, GEvent event) {
@@ -7194,7 +7188,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 			}
 			TimingScale.ENV_DURATION.write(envDurationSlider, envDurShown);
 			envDurationField.setText(""+ envDurShown);
-			envFitToBrushCheck.setSelected(isAdjustEnvelope);
+			envFitToBrushCheck.setSelected(gConfig.fitEnvelopeToBrush);
 
 			// granular point event duration
 			int granDurShown = TimingScale.GRAN_DURATION.clamp(granPointDurationMs);
@@ -7371,6 +7365,46 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 			baselineDurationMs = 0;
 		}
 		syncGuiFromConfig();
+	}
+
+	void resetEditPanelDefaults() {
+		if (!isEditable()) return;
+		activeBrush = null;
+		activeGranularBrush = null;
+		activeGranularIndex = -1;
+		activeSamplerBrush = null;
+		activeSamplerIndex = -1;
+		baselineCount = 0;
+		baselineDurationMs = 0;
+		if (drawingMode == DrawingMode.DRAW_EDIT_SAMPLER) {
+			samplerEnv = defaultSampConfig.env.copy();
+		}
+		resetConfigForMode();
+	}
+
+	void resetBrushPathAndTiming(AudioBrush brush) {
+		if (brush == null) return;
+		boolean isSampler = brush instanceof SamplerBrush;
+		GestureGranularConfig.Builder defaults = isSampler ? defaultSampConfig : defaultGranConfig;
+		GestureGranularConfig.Builder cfg = brush.cfg();
+		cfg.resampleCount = 0;
+		cfg.targetDurationMs = 0;
+		cfg.pathMode = defaults.pathMode;
+		cfg.rdpEpsilon = defaults.rdpEpsilon;
+		brush.curve().setEpsilon(cfg.rdpEpsilon);
+		if (isSampler) {
+			cfg.fitEnvelopeToBrush = defaults.fitEnvelopeToBrush;
+			cfg.samplerEnvelope(defaults.env.copy());
+		} else {
+			cfg.warpShape = GestureGranularConfig.WarpShape.LINEAR;
+		}
+		if (brush == hoverBrush && isEditable()) {
+			openBrushEditor(brush);
+		} else if (brush == activeBrush) {
+			if (isSampler) samplerEnv = cfg.env;
+			recomputeUIBaselinesFromActiveBrush();
+			syncGuiFromConfig();
+		}
 	}
 	
 	

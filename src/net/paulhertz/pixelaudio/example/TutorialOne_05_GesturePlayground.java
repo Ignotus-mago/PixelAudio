@@ -94,7 +94,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * with the geometry controls. You can also change the duration of the gesture and the number of 
  * points in it with the Resample and Duration sliders. Finally, there's a Sampler Envelope menu
  * that will change the ADSR envelope of each sampler event point. The Duration (ms) control below
- * it sets the duration of a single click event. When {@code isAdjustEnvelope} is true (the default,
+ * it sets the duration of a single click event. When {@code gConfig.fitEnvelopeToBrush} is true (the default,
  * toggled with the 'E' key), brush event durations are calculated from the gesture timing. When it
  * is false, the Duration (ms) control sets both click and brush event durations.</li>
  * 
@@ -248,7 +248,8 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press 'l' or 'L' to toggle loading data to both image and audio buffers when you open either an image or an audio file.
  * Press 'f' or 'F' to toggle verbose output to the console.
  * Press 'o' to open an audio file.
- * Press 'r' or 'R' to reset synths to defaults
+ * Press 'r' to reset path and timing on the hovered brush, or the active brush if none is hovered.
+ * Press 'R' to restore current edit panel defaults (edit modes only).
  * Press 'q' to automatically set an active GRANULAR brush to have an optimized number of samples.
  * Press 's' to save display image to a PNG file.
  * Press 'S' to save audio buffer to a .wav file.
@@ -346,7 +347,6 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 	// SampleInstrument setup
 	int noteDuration = 1000;        // average sample synth note duration, milliseconds
 	int envDuration = noteDuration; // current Sampler envelope duration
-	boolean isAdjustEnvelope = true;
 	int envMinDurationMs = 40;
 	int envMaxDurationMs = 1280;
 	int samplelen;                  // calculated sample synth note length, samples
@@ -1004,9 +1004,10 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 			println("-- play on draw is "+ doPlayOnDraw);
 			break;
 		case 'E': // toggle calculating envelope duration from brush points or setting it to envDurationMs
-			isAdjustEnvelope = !isAdjustEnvelope;
-			if (drawingMode == DrawingMode.DRAW_EDIT_SAMPLER) envFitToBrushCheck.setSelected(isAdjustEnvelope);
-			println("-- isAdjustEnvelope is "+ isAdjustEnvelope);
+			if (drawingMode != DrawingMode.DRAW_EDIT_SAMPLER) break;
+			gConfig.fitEnvelopeToBrush = !gConfig.fitEnvelopeToBrush;
+			envFitToBrushCheck.setSelected(gConfig.fitEnvelopeToBrush);
+			println("-- Fit to brush is " + gConfig.fitEnvelopeToBrush);
 			break;
 		case 'p': // jitter the pitch of granular gestures
 			usePitchedGrains = !usePitchedGrains;
@@ -1040,8 +1041,11 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 		case 'o': // open an audio file
 			chooseFile();
 			break;
-		case 'r': case 'R': // reset synths to defaults
-			resetToDefaults(); 
+		case 'R': // restore current edit panel defaults
+			resetEditPanelDefaults();
+			break;
+		case 'r': // reset path and timing on the hovered or active brush
+			resetBrushPathAndTiming(hoverBrush != null ? hoverBrush : activeBrush);
 			break;
 		case 'q': // automatically set an active GRANULAR brush to have an optimized number of samples
 			if (activeBrush instanceof SamplerBrush) {
@@ -1101,7 +1105,8 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 		println(" * Press 'l' or'L' to toggle loading data to both image and audio buffers when you open either an image or an audio file.");
 		println(" * Press 'f' or 'F' to toggle verbose output to the console.");
 		println(" * Press 'o' to open an audio file.");
-		println(" * Press 'r' or 'R' to reset synths to defaults.");
+		println(" * Press 'r' to reset path and timing on the hovered brush, or the active brush if none is hovered.");
+		println(" * Press 'R' to restore current edit panel defaults (edit modes only).");
 		println(" * Press 'q' to automatically set an active GRANULAR brush to have an optimized number of samples.");
 		println(" * Press 's' to save display image to a PNG file.");
 		println(" * Press 'S' to save audio buffer to a .wav file.");
@@ -2923,7 +2928,7 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 	public synchronized void storeSamplerCurveTL(
 			GestureSchedule sched, GestureGranularConfig snap, int startTime) {
 		int i = 0;
-		int eventDuration = isAdjustEnvelope
+		int eventDuration = snap.fitEnvelopeToBrush
 				? computeEnvDurationMs(sched, envNameFor(snap.env), noteDuration)
 				: snap.envDurationMs;
 		// we store the point and the current time + time offset, where timesMs[0] == 0
@@ -4184,7 +4189,7 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 		if (!isEditable()) return;
 		if (guiSyncing) return;
 		if (drawingMode == DrawingMode.DRAW_EDIT_GRANULAR) return;
-		isAdjustEnvelope = source.isSelected();
+		gConfig.fitEnvelopeToBrush = source.isSelected();
 	}
 
 	public void granDuration_changed(GSlider source, GEvent event) {
@@ -4351,7 +4356,7 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 			}
 			TimingScale.ENV_DURATION.write(envDurationSlider, envDurShown);
 			envDurationField.setText(""+ envDurShown);
-			envFitToBrushCheck.setSelected(isAdjustEnvelope);
+			envFitToBrushCheck.setSelected(gConfig.fitEnvelopeToBrush);
 
 			// granular point event duration
 			int granDurShown = TimingScale.GRAN_DURATION.clamp(granPointDurationMs);
@@ -4485,22 +4490,41 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 	    return (drawingMode == DrawingMode.DRAW_EDIT_GRANULAR) || (drawingMode == DrawingMode.DRAW_EDIT_SAMPLER);
 	}
 	
-	void resetToDefaults() {
+	void resetEditPanelDefaults() {
 		if (!isEditable()) return;
-		// Reset global
-		gConfig.copyFrom(defaultGranConfig);
-		// If a stroke is active, reset its per-stroke cfg too
-		if (activeBrush != null) {
-			activeBrush.cfg().copyFrom(defaultGranConfig);
-			gConfig = activeBrush.cfg();
-			recomputeUIBaselinesFromActiveBrush();
-		} 
-		else {
-			// no stroke: baselines don't apply
-			baselineCount = 0;
-			baselineDurationMs = 0;
+		activeBrush = null;
+		activeGranularBrush = null;
+		activeGranularIndex = -1;
+		activeSamplerBrush = null;
+		activeSamplerIndex = -1;
+		baselineCount = 0;
+		baselineDurationMs = 0;
+		resetConfigForMode();
+	}
+
+	void resetBrushPathAndTiming(AudioBrush brush) {
+		if (brush == null) return;
+		boolean isSampler = brush instanceof SamplerBrush;
+		GestureGranularConfig.Builder defaults = isSampler ? defaultSampConfig : defaultGranConfig;
+		GestureGranularConfig.Builder cfg = brush.cfg();
+		cfg.resampleCount = 0;
+		cfg.targetDurationMs = 0;
+		cfg.pathMode = defaults.pathMode;
+		cfg.rdpEpsilon = defaults.rdpEpsilon;
+		brush.curve().setEpsilon(cfg.rdpEpsilon);
+		if (isSampler) {
+			cfg.fitEnvelopeToBrush = defaults.fitEnvelopeToBrush;
+			cfg.samplerEnvelope(defaults.env.copy());
+		} else {
+			cfg.warpShape = GestureGranularConfig.WarpShape.LINEAR;
 		}
-		syncGuiFromConfig();
+		if (brush == hoverBrush && isEditable()) {
+			setActiveBrush(brush);
+			syncDrawingModeToBrush(brush);
+		} else if (brush == activeBrush) {
+			recomputeUIBaselinesFromActiveBrush();
+			syncGuiFromConfig();
+		}
 	}
 	
 	
