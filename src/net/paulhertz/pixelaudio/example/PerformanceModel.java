@@ -832,6 +832,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			new float[] {0.1f, 1.0f, 0.1f} );  // values
  
     boolean isBrushTransformTest = false;      // testing animation feature (key 'Y')
+	private AudioBrush animatedBrush;
 	
 	boolean isBrushSelectionModal = false;     // if false, select all brushes, otherwise, select by active mode
 	
@@ -1963,17 +1964,8 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			break;		
 		case 'Y': // toggle transform animation test
 		    isBrushTransformTest = !isBrushTransformTest;
-		    if (isBrushTransformTest) {
-		        if (activeBrush != null) {
-		            initBrushTransform(activeBrush);
-		        }
-		        println("-- brush transform test ON");
-		    } else {
-		        if (activeBrush != null && activeBrush.hasTransform()) {
-		            activeBrush.restoreTransform();
-		        }
-		        println("-- brush transform test OFF");
-		    }
+		    if (!isBrushTransformTest) restoreAnimatedBrush();
+		    println(isBrushTransformTest ? "-- brush transform test ON" : "-- brush transform test OFF");
 		    break;
 		case 'y': // toggle brush drag mode. Press and drag a brush to move it. Option-press and drag to duplicate.
 		    if (brushReorderMode) {
@@ -2288,6 +2280,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 				new float[] {0.1f, 1.0f, 0.1f} );    // values
 
 		isBrushTransformTest = false;      // testing animation feature (key 'Y')
+		restoreAnimatedBrush();
 		dragBrushMode = false;
 		draggedBrush = null;
 		brushRotationCenter = null;
@@ -4867,6 +4860,13 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	    st.captureRestPoints(b.curve().copyAllPoints());
 	    st.resetTransform();
 	}
+
+	private void restoreAnimatedBrush() {
+	    if (animatedBrush == null) return;
+	    animatedBrush.restoreTransform();
+	    animatedBrush.transform().resetTransform();
+	    animatedBrush = null;
+	}
 	
 	/**
 	 * Test code to apply a geometric transform to the active brush, a form of animation
@@ -4874,14 +4874,15 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 */
 	void updateAnimatedBrushes() {
 	    if (!isBrushTransformTest) return;
+	    if (animatedBrush != activeBrush) restoreAnimatedBrush();
 	    if (dragBrushMode || brushReorderMode) return;
 	    if (activeBrush == null) return;
 
-	    GestureTransformState st = activeBrush.ensureTransform();
-	    if (!st.hasRestPoints()) {
-	        st.captureRestPoints(activeBrush.curve().copyAllPoints());
+	    if (animatedBrush == null) {
+	        animatedBrush = activeBrush;
+	        initBrushTransform(animatedBrush);
 	    }
-	    st.enabled = true;
+	    GestureTransformState st = animatedBrush.transform();
 
 	    float t = millis() * 0.001f;
 
@@ -4899,7 +4900,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	    //st.flipHorizontal = ((int)(t * 0.25f) % 2) == 1;
 	    //st.flipVertical = false;
 
-	    activeBrush.applyTransform();
+	    animatedBrush.applyTransform();
 	}
 
 	/*             END DRAWING METHODS              */
@@ -6323,9 +6324,11 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	private int timingDragStartY, timingDragStartValue;
 	
 
-	// GUI Variable declarations 
+	// -------- GUI variable declarations, Brush Settings -------- //
+	
 	GWindow controlWindow;
-	GPanel controlPanel; 
+	GPanel brushPanel; 
+	GPanel performancePanel;
 	GLabel pathSourceLabel; 
 	GToggleGroup pathSourceGroup; 
 	GOption allOption; 
@@ -6334,8 +6337,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	GSlider rdpEpsilonSlider; 
 	GSlider curvePointsSlider; 
 	GLabel pitchLabel; 
-	GTextField pitchShiftText; 
-	
+	GTextField pitchShiftText; 	
 	// GLabel timingLabel; 
 	GLabel resampleLabel;
 	GSlider resampleSlider; 
@@ -6376,7 +6378,6 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	GSlider granDurationSlider;
 	GTextField granDurationField;
 	GCheckbox envFitToBrushCheck;
-	
 
 	static final String ENV_CUSTOM = "Custom";
 	String[] envPresetItems = {"Pluck", "Soft", "Percussion", "Fade", "Swell", "Pad", ENV_CUSTOM};
@@ -6385,15 +6386,44 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	
 	GTextArea commentsField;    // testing
 
+	// -------- GUI variable declarations, Performance Settings -------- //
+	
+	GLabel drawingLabel;
+	GCheckbox playNewBrushCheck;
+	GCheckbox playWhileDrawingCheck;
+	GCheckbox autoOptimizeCheck;
+	GLabel playbackLabel;
+	GCheckbox applyDynamicsCheck;
+	GCheckbox jitterPitchCheck;
+	GCheckbox magicClickCheck;
+	GCheckbox rainCheck;
+	GLabel interactionLabel;
+	GCheckbox brushSelectionCheck;
+	GCheckbox dragBrushesCheck;
+	GCheckbox reorderBrushesCheck;
+	GCheckbox animateBrushCheck;
+	GLabel fileHandlingLabel;
+	GCheckbox replaceBrushesOnLoadCheck;
+	GCheckbox applyColorMapOnLoadCheck;
+	GCheckbox saveSessionCheck;
+	GLabel displayLabel;
+	GCheckbox showStatusCheck;
+	GButton stopAutomationButton;
+	GButton restoreDefaultsButton;
+
+
 	
 	/**
 	 * Create all the GUI controls. 
 	 */
 	public void createGUI(){
 	  createControlWindow();
-	  createControlPanel();
-	  createControls();
-	  addControlsToPanel();
+	  createPerformancePanel();
+	  createBrushPanel();
+	  createBrushControls();
+	  createPerformanceControls();
+	  addControlsToBrushPanel();
+	  addControlsToPerformancePanel();
 	}
 
 	/**
@@ -6403,7 +6433,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		G4P.messagesEnabled(false);
 		G4P.setGlobalColorScheme(GCScheme.BLUE_SCHEME);
 		G4P.setMouseOverEnabled(false);
-		controlWindow = GWindow.getWindow(this, "Granular Synth", 960, 420, 460, 620, JAVA2D);
+		controlWindow = GWindow.getWindow(this, "Granular Synth", 960, 420, 720, 620, JAVA2D);
 		controlWindow.noLoop();
 		controlWindow.setActionOnClose(G4P.EXIT_APP);
 		controlWindow.addDrawHandler(this, "winDraw");
@@ -6415,17 +6445,35 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	/**
 	 * Create the GUI control palette.
 	 */
-	public void createControlPanel() {
-		controlPanel = new GPanel(controlWindow, 5, 5, 470, 620, "Settings");
-		controlPanel.setCollapsible(false);
-		controlPanel.setCollapsed(false);
-		controlPanel.setDraggable(false);
-		controlPanel.setText("Settings");
-		controlPanel.setTextBold();
+	public void createBrushPanel() {
+		brushPanel = new GPanel(controlWindow, 5, 5, 470, 620, "Settings");
+		brushPanel.setCollapsible(false);
+		brushPanel.setCollapsed(false);
+		brushPanel.setDraggable(false);
+		brushPanel.setText("Brush Settings");
+		brushPanel.setTextBold();
 		// http://lagers.org.uk/g4p/guides/g04-colorschemes.html
-		controlPanel.setLocalColor(2, color(254, 246, 233));
-		controlPanel.setOpaque(true);
-		controlPanel.addEventHandler(this, "controlPanel_hit");
+		brushPanel.setLocalColor(2, color(254, 246, 233));
+		brushPanel.setOpaque(true);
+		brushPanel.addEventHandler(this, "controlPanel_hit");
+	}
+
+	int perfPalLeft = 470;
+	/**
+	 * Create the GUI control palette.
+	 */
+	public void createPerformancePanel() {
+		performancePanel = new GPanel(controlWindow, perfPalLeft, 5, 250, 620, "Performance");
+		performancePanel.setCollapsible(false);
+		performancePanel.setCollapsed(false);
+		performancePanel.setDraggable(false);
+		performancePanel.setText("Performance Settings");
+		performancePanel.setTextBold();
+		// http://lagers.org.uk/g4p/guides/g04-colorschemes.html
+		performancePanel.setLocalColor(2, color(254, 246, 233));
+		performancePanel.setLocalColor(5, color(220, 212, 199));
+		performancePanel.setOpaque(true);
+		performancePanel.addEventHandler(this, "performancePanel_hit");
 	}
 
 	// a test
@@ -6440,7 +6488,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	/**
 	 * Create all the controls in the control palette.
 	 */
-	public void createControls() {
+	public void createBrushControls() {
 		int yPos = 30;
 		int yInc = 30;
 		pathSourceLabel = new GLabel(controlWindow, 10, yPos, 80, 20);
@@ -6690,8 +6738,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		granDurationField = new GTextField(controlWindow, 366, yPos + 10, 70, 24, G4P.SCROLLBARS_NONE);
 		granDurationField.setText("" + TimingScale.GRAN_DURATION.clamp(granPointDurationMs));
 		granDurationField.setTextEditEnabled(false);
-		// sampler envelope fit duration to gesture
-		
+		// sampler envelope fit duration to gesture	
 		
 		// arc length time option3		
 		arcLengthTimeOption = new GOption(controlWindow, 280, yPos, 120, 20);
@@ -6707,86 +6754,127 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	/**
 	 * Add the controls to the control palette.
 	 */
-	public void addControlsToPanel() {
-		controlPanel.setVisible(true);
-		controlPanel.addControl(pathSourceLabel);
+	public void addControlsToBrushPanel() {
+		brushPanel.setVisible(true);
+		brushPanel.addControl(pathSourceLabel);
 		// add path source controls
 		pathSourceGroup.addControl(allOption);
 		allOption.setSelected(true);
-		controlPanel.addControl(allOption);
+		brushPanel.addControl(allOption);
 		pathSourceGroup.addControl(rdpOption);
-		controlPanel.addControl(rdpOption);
+		brushPanel.addControl(rdpOption);
 		pathSourceGroup.addControl(curveOption);
-		controlPanel.addControl(curveOption);	
+		brushPanel.addControl(curveOption);	
 		// epsilon
-		controlPanel.addControl(epsilonSliderLabel);
-		controlPanel.addControl(rdpEpsilonSlider);
-		controlPanel.addControl(curvePointsLabel);
-		controlPanel.addControl(curvePointsSlider);
+		brushPanel.addControl(epsilonSliderLabel);
+		brushPanel.addControl(rdpEpsilonSlider);
+		brushPanel.addControl(curvePointsLabel);
+		brushPanel.addControl(curvePointsSlider);
 		// hpp mode
-		controlPanel.addControl(hopModeLabel);
+		brushPanel.addControl(hopModeLabel);
 		hopModeGroup.addControl(gestureOption);
 		gestureOption.setSelected(true);
-		controlPanel.addControl(gestureOption);
+		brushPanel.addControl(gestureOption);
 		hopModeGroup.addControl(fixedOption);
-		controlPanel.addControl(fixedOption);
+		brushPanel.addControl(fixedOption);
 		// burst count
-		controlPanel.addControl(burstLabel);
-		controlPanel.addControl(burstSlider);
+		brushPanel.addControl(burstLabel);
+		brushPanel.addControl(burstSlider);
 		// grain length
-		controlPanel.addControl(grainLengthLabel);
-		controlPanel.addControl(grainLengthSlider);
-		controlPanel.addControl(grainLengthField);
+		brushPanel.addControl(grainLengthLabel);
+		brushPanel.addControl(grainLengthSlider);
+		brushPanel.addControl(grainLengthField);
 		// hop length
-		controlPanel.addControl(hopLengthLabel);
-		controlPanel.addControl(hopLengthSlider);
-		controlPanel.addControl(hopLengthField);
+		brushPanel.addControl(hopLengthLabel);
+		brushPanel.addControl(hopLengthSlider);
+		brushPanel.addControl(hopLengthField);
 		// pitch shift
-		controlPanel.addControl(pitchLabel);
-		controlPanel.addControl(pitchShiftText);
+		brushPanel.addControl(pitchLabel);
+		brushPanel.addControl(pitchShiftText);
 		// gain
-		controlPanel.addControl(gainLabel);
-		controlPanel.addControl(gainSlider);
+		brushPanel.addControl(gainLabel);
+		brushPanel.addControl(gainSlider);
 		// resample
-		controlPanel.addControl(resampleLabel);
-		controlPanel.addControl(resampleSlider);
-		controlPanel.addControl(resampleField);
+		brushPanel.addControl(resampleLabel);
+		brushPanel.addControl(resampleSlider);
+		brushPanel.addControl(resampleField);
 		// change duration
-		controlPanel.addControl(durationLabel);
-		controlPanel.addControl(durationSlider);
-		controlPanel.addControl(durationField);
+		brushPanel.addControl(durationLabel);
+		brushPanel.addControl(durationSlider);
+		brushPanel.addControl(durationField);
 		// warp
-		controlPanel.addControl(warpLabel);
+		brushPanel.addControl(warpLabel);
 		warpGroup.addControl(linearWarpOption);
 		warpGroup.addControl(expWarpOption);
 		warpGroup.addControl(squareRootOption);
 		warpGroup.addControl(customWarpOption);
 		linearWarpOption.setSelected(true);
-		controlPanel.addControl(linearWarpOption);
-		controlPanel.addControl(expWarpOption);
-		controlPanel.addControl(squareRootOption);
-		controlPanel.addControl(customWarpOption);
-		controlPanel.addControl(warpSlider);
+		brushPanel.addControl(linearWarpOption);
+		brushPanel.addControl(expWarpOption);
+		brushPanel.addControl(squareRootOption);
+		brushPanel.addControl(customWarpOption);
+		brushPanel.addControl(warpSlider);
 		// envelope
-		controlPanel.addControl(envelopeLabel);
-		controlPanel.addControl(envelopeMenu);
-		controlPanel.addControl(envelopeValuesLabel);
-		controlPanel.setCollapsed(false);
+		brushPanel.addControl(envelopeLabel);
+		brushPanel.addControl(envelopeMenu);
+		brushPanel.addControl(envelopeValuesLabel);
+		brushPanel.setCollapsed(false);
 		// envelope duration
-		controlPanel.addControl(envDurationLabel);
-		controlPanel.addControl(envDurationSlider);
-		controlPanel.addControl(envDurationField);
-		controlPanel.addControl(envFitToBrushCheck);
+		brushPanel.addControl(envDurationLabel);
+		brushPanel.addControl(envDurationSlider);
+		brushPanel.addControl(envDurationField);
+		brushPanel.addControl(envFitToBrushCheck);
 		// granular point event duration
-		controlPanel.addControl(granDurationLabel);
-		controlPanel.addControl(granDurationSlider);
-		controlPanel.addControl(granDurationField);
+		brushPanel.addControl(granDurationLabel);
+		brushPanel.addControl(granDurationSlider);
+		brushPanel.addControl(granDurationField);
 		// arcLengthTime
-		controlPanel.addControl(arcLengthTimeOption);
+		brushPanel.addControl(arcLengthTimeOption);
+	}
+	
+	public void createPerformanceControls() {
+		// ---- PERFORMANCE PANEL ---- //
+		int yPos = 30;
+		int yInc = 24;
+		int labelLeft = 16;
+		int checkLeft = 24;
+		drawingLabel = new GLabel(controlWindow, labelLeft, yPos, 80, 20);
+		drawingLabel.setTextAlign(GAlign.LEFT, GAlign.MIDDLE);
+		drawingLabel.setText("DRAWING");
+		drawingLabel.setOpaque(true);
+		// Performance panel checkboxes
+		yPos += yInc;
+ 		playNewBrushCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Play new brush (d)");
+		playNewBrushCheck.setVisible(true);   // visible
+		playNewBrushCheck.addEventHandler(this, "playNewBrush_clicked");
+		yPos += yInc;
+		playWhileDrawingCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Play while drawing (D)");
+		playWhileDrawingCheck.setVisible(true);   // visible
+		playWhileDrawingCheck.addEventHandler(this, "playWhileDrawing_clicked");
+		yPos += yInc;
+		autoOptimizeCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Optimize granular brush (u)");
+		autoOptimizeCheck.setVisible(true);   // visible
+		autoOptimizeCheck.addEventHandler(this, "autoOptimize_clicked");
+		yPos += yInc + yInc;
+		playbackLabel = new GLabel(controlWindow, labelLeft, yPos, 80, 20);
+		playbackLabel.setTextAlign(GAlign.LEFT, GAlign.MIDDLE);
+		playbackLabel.setText("PLAYBACK");
+		playbackLabel.setOpaque(true);
+		
+	}
+	
+	public void addControlsToPerformancePanel() {
+		// ---- PERFORMANCE PANEL ---- //
+		performancePanel.addControl(drawingLabel);
+		performancePanel.addControl(playNewBrushCheck);
+		performancePanel.addControl(playWhileDrawingCheck);
+		performancePanel.addControl(autoOptimizeCheck);
+		performancePanel.addControl(playbackLabel);
 	}
 
 
-	// GUI Handlers
+	// -------- GUI HANDLERS -------- //
+	
 	/*
 	 * Conditional enabling of handlers
 	 * 
@@ -6808,7 +6896,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 *   Timing overrides: resampleSlider_changed, durationSlider_changed
 	 *  
 	 */
-	
+		
 	/**
 	 * Control palette draw method, call each time through the event loop
 	 * @param appc   
@@ -6840,6 +6928,8 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		// println("controlPanel - GPanel >> GEvent." + event + " @ " + millis());
 	} 
 
+	// -------- BRUSH SETTINGS HANDLERS -------- //
+	
 	/** ALL_POINTS option clicked */
 	public void allOption_clicked(GOption source, GEvent event) { 
 		if (!isEditable()) return;
@@ -6930,132 +7020,6 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			if (isVerbose) println("gConfig.burstGrains = " + gConfig.burstGrains + " (slider=" + v + ")");
 		}
 		
-	}
-
-	/** Returns true when mouse is over selected field, 
-	 * as G4P determines child positions relative to the control panel. */
-	private boolean overTimingField(GTextField field, int x, int y) {
-		float left = controlPanel.getX() + field.getX();
-		float top = controlPanel.getY() + field.getY();
-		return x >= left && x < left + field.getWidth()
-				&& y >= top && y < top + field.getHeight();
-	}
-
-	/** 
-	 * Track mouse position up and down relative to slider-linked fields.
-	 * Drag upward to increase a timing value, downward to decrease it.
-	 */
-	public void winMouse(PApplet appc, GWinData data, MouseEvent evt) {
-		if (guiSyncing || !isEditable()) {
-			timingDragScale = null;
-			return;
-		}
-		
-		// handle mouse events in sequence
-		switch (evt.getAction()) {
-		case MouseEvent.PRESS:
-			timingDragScale = null;
-			if (evt.getButton() != LEFT || controlPanel == null) return;
-			int x = evt.getX(), y = evt.getY();
-			if (activeBrush != null && resampleSlider.isEnabled() && overTimingField(resampleField, x, y)) {
-				timingDragScale = TimingScale.RESAMPLE;
-				timingDragStartValue = shownResampleCount();
-			} else if (activeBrush != null && durationSlider.isEnabled() && overTimingField(durationField, x, y)) {
-				timingDragScale = TimingScale.DURATION;
-				timingDragStartValue = shownDurationMs();
-			} else if (envDurationField.isVisible() && envDurationSlider.isEnabled()
-					&& overTimingField(envDurationField, x, y)) {
-				timingDragScale = TimingScale.ENV_DURATION;
-				timingDragStartValue = envDurationMs;
-			} else if (granDurationField.isVisible() && granDurationSlider.isEnabled()
-					&& overTimingField(granDurationField, x, y)) {
-				timingDragScale = TimingScale.GRAN_DURATION;
-				timingDragStartValue = granPointDurationMs;
-			} else if (grainLengthField.isVisible() && grainLengthSlider.isEnabled()
-					&& overTimingField(grainLengthField, x, y)) {
-				timingDragScale = TimingScale.GRAIN_LENGTH;
-				timingDragStartValue = gConfig.grainLengthSamples;
-			} else if (hopLengthField.isVisible() && hopLengthSlider.isEnabled()
-					&& overTimingField(hopLengthField, x, y)) {
-				timingDragScale = TimingScale.HOP_LENGTH;
-				timingDragStartValue = gConfig.hopLengthSamples;
-			}
-			timingDragStartY = y;
-			break;
-
-		case MouseEvent.DRAG:
-			if (timingDragScale == null) return;
-			int steps = (timingDragStartY - evt.getY()) / TIMING_DRAG_PIXELS;
-			int value = timingDragScale.dragValue(timingDragStartValue, steps);
-			applyTimingDrag(timingDragScale, value);
-			break;
-
-		case MouseEvent.RELEASE:
-			// Changing hop length can change the baseline duration in HopMode.FIXED.
-			// In HopMode.GESTURE, the recorded gesture supplies the baseline duration.
-			// applyTimingDrag() updates the value immediately. Defer the GUI refresh
-			// until release because syncGuiFromConfig() clears the drag state.
-			if (timingDragScale == TimingScale.HOP_LENGTH
-					&& gConfig.hopLengthSamples != timingDragStartValue) {
-				refreshHopTiming();
-			}
-			timingDragScale = null;
-			break;
-		}
-	}
-
-	// Apply directly because a single step can be smaller than G4P's slider update threshold.
-	private void applyTimingDrag(TimingScale scale, int value) {
-		switch (scale) {
-		case RESAMPLE:
-			if (activeBrush == null || value == shownResampleCount()) return;
-			setResampleCount(value);
-			scale.write(resampleSlider, value);
-			break;
-		case DURATION:
-			if (activeBrush == null || value == shownDurationMs()) return;
-			setDurationMs(value);
-			scale.write(durationSlider, value);
-			break;
-		case ENV_DURATION:
-			if (value == envDurationMs) return;
-			setEnvelopeDurationMs(value);
-			scale.write(envDurationSlider, value);
-			break;
-		case GRAN_DURATION:
-			if (value == granPointDurationMs) return;
-			setGranPointDurationMs(value);
-			scale.write(granDurationSlider, value);
-			break;
-		case GRAIN_LENGTH:
-			if (value == gConfig.grainLengthSamples) return;
-			setGrainLengthSamples(value);
-			scale.write(grainLengthSlider, value);
-			break;
-		case HOP_LENGTH:
-			if (value == gConfig.hopLengthSamples) return;
-			setHopLengthSamples(value);
-			scale.write(hopLengthSlider, value);
-			break;
-		}
-	}
-
-	private int shownResampleCount() {
-		return TimingScale.RESAMPLE.clamp(gConfig.resampleCount == 0 ? baselineCount : gConfig.resampleCount);
-	}
-
-	private int shownDurationMs() {
-		return TimingScale.DURATION.clamp(gConfig.targetDurationMs == 0 ? baselineDurationMs : gConfig.targetDurationMs);
-	}
-
-	private void setResampleCount(int v) {
-		gConfig.resampleCount = (v == baselineCount) ? 0 : v;
-		resampleField.setText("" + v);
-	}
-
-	private void setDurationMs(int v) {
-		gConfig.targetDurationMs = (v == baselineDurationMs) ? 0 : v;
-		durationField.setText("" + v);
 	}
 
 	public void resampleSlider_changed(GSlider source, GEvent event) {
@@ -7273,8 +7237,151 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(status);
 	}
 
+	// -------- TIMING SCALE SLIDERS & TEXT FIELDS HELPERS -------- //
 	
-	// GUI Helpers
+
+	/** Returns true when mouse is over selected field, 
+	 * as G4P determines child positions relative to the control panel. */
+	private boolean overTimingField(GTextField field, int x, int y) {
+		float left = brushPanel.getX() + field.getX();
+		float top = brushPanel.getY() + field.getY();
+		return x >= left && x < left + field.getWidth()
+				&& y >= top && y < top + field.getHeight();
+	}
+
+	/** 
+	 * Track mouse position up and down relative to slider-linked fields.
+	 * Drag upward to increase a timing value, downward to decrease it.
+	 */
+	public void winMouse(PApplet appc, GWinData data, MouseEvent evt) {
+		if (guiSyncing || !isEditable()) {
+			timingDragScale = null;
+			return;
+		}
+		
+		// handle mouse events in sequence
+		switch (evt.getAction()) {
+		case MouseEvent.PRESS:
+			timingDragScale = null;
+			if (evt.getButton() != LEFT || brushPanel == null) return;
+			int x = evt.getX(), y = evt.getY();
+			if (activeBrush != null && resampleSlider.isEnabled() && overTimingField(resampleField, x, y)) {
+				timingDragScale = TimingScale.RESAMPLE;
+				timingDragStartValue = shownResampleCount();
+			} else if (activeBrush != null && durationSlider.isEnabled() && overTimingField(durationField, x, y)) {
+				timingDragScale = TimingScale.DURATION;
+				timingDragStartValue = shownDurationMs();
+			} else if (envDurationField.isVisible() && envDurationSlider.isEnabled()
+					&& overTimingField(envDurationField, x, y)) {
+				timingDragScale = TimingScale.ENV_DURATION;
+				timingDragStartValue = envDurationMs;
+			} else if (granDurationField.isVisible() && granDurationSlider.isEnabled()
+					&& overTimingField(granDurationField, x, y)) {
+				timingDragScale = TimingScale.GRAN_DURATION;
+				timingDragStartValue = granPointDurationMs;
+			} else if (grainLengthField.isVisible() && grainLengthSlider.isEnabled()
+					&& overTimingField(grainLengthField, x, y)) {
+				timingDragScale = TimingScale.GRAIN_LENGTH;
+				timingDragStartValue = gConfig.grainLengthSamples;
+			} else if (hopLengthField.isVisible() && hopLengthSlider.isEnabled()
+					&& overTimingField(hopLengthField, x, y)) {
+				timingDragScale = TimingScale.HOP_LENGTH;
+				timingDragStartValue = gConfig.hopLengthSamples;
+			}
+			timingDragStartY = y;
+			break;
+
+		case MouseEvent.DRAG:
+			if (timingDragScale == null) return;
+			int steps = (timingDragStartY - evt.getY()) / TIMING_DRAG_PIXELS;
+			int value = timingDragScale.dragValue(timingDragStartValue, steps);
+			applyTimingDrag(timingDragScale, value);
+			break;
+
+		case MouseEvent.RELEASE:
+			// Changing hop length can change the baseline duration in HopMode.FIXED.
+			// In HopMode.GESTURE, the recorded gesture supplies the baseline duration.
+			// applyTimingDrag() updates the value immediately. Defer the GUI refresh
+			// until release because syncGuiFromConfig() clears the drag state.
+			if (timingDragScale == TimingScale.HOP_LENGTH
+					&& gConfig.hopLengthSamples != timingDragStartValue) {
+				refreshHopTiming();
+			}
+			timingDragScale = null;
+			break;
+		}
+	}
+
+	// Apply directly because a single step can be smaller than G4P's slider update threshold.
+	private void applyTimingDrag(TimingScale scale, int value) {
+		switch (scale) {
+		case RESAMPLE:
+			if (activeBrush == null || value == shownResampleCount()) return;
+			setResampleCount(value);
+			scale.write(resampleSlider, value);
+			break;
+		case DURATION:
+			if (activeBrush == null || value == shownDurationMs()) return;
+			setDurationMs(value);
+			scale.write(durationSlider, value);
+			break;
+		case ENV_DURATION:
+			if (value == envDurationMs) return;
+			setEnvelopeDurationMs(value);
+			scale.write(envDurationSlider, value);
+			break;
+		case GRAN_DURATION:
+			if (value == granPointDurationMs) return;
+			setGranPointDurationMs(value);
+			scale.write(granDurationSlider, value);
+			break;
+		case GRAIN_LENGTH:
+			if (value == gConfig.grainLengthSamples) return;
+			setGrainLengthSamples(value);
+			scale.write(grainLengthSlider, value);
+			break;
+		case HOP_LENGTH:
+			if (value == gConfig.hopLengthSamples) return;
+			setHopLengthSamples(value);
+			scale.write(hopLengthSlider, value);
+			break;
+		}
+	}
+
+	private int shownResampleCount() {
+		return TimingScale.RESAMPLE.clamp(gConfig.resampleCount == 0 ? baselineCount : gConfig.resampleCount);
+	}
+
+	private int shownDurationMs() {
+		return TimingScale.DURATION.clamp(gConfig.targetDurationMs == 0 ? baselineDurationMs : gConfig.targetDurationMs);
+	}
+
+	private void setResampleCount(int v) {
+		gConfig.resampleCount = (v == baselineCount) ? 0 : v;
+		resampleField.setText("" + v);
+	}
+
+	private void setDurationMs(int v) {
+		gConfig.targetDurationMs = (v == baselineDurationMs) ? 0 : v;
+		durationField.setText("" + v);
+	}
+
+	
+	// -------- PERFORMANCE HANDLERS -------- //
+	
+	public void playNewBrush_clicked(GCheckbox source, GEvent event) {
+		
+	}
+	
+	public void playWhileDrawing_clicked(GCheckbox source, GEvent event) {
+		
+	}
+
+	public void autoOptimize_clicked(GCheckbox source, GEvent event) {
+		
+	}
+
+	// -------- GUI HELPERS -------- //
 	
 	/**
 	 * @param name   the name of the ADSRParams envelope to return
