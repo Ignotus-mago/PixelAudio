@@ -8,9 +8,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
-import java.util.ListIterator;
 
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicLong;
 
 import javax.sound.sampled.AudioFileFormat;
@@ -41,7 +39,6 @@ import g4p_controls.*;
 import net.paulhertz.pixelaudio.*;
 import net.paulhertz.pixelaudio.PixelAudioMapper.ChannelNames;
 import net.paulhertz.pixelaudio.curves.*;
-import net.paulhertz.pixelaudio.example.Bagatelle.DrawingMode;
 import net.paulhertz.pixelaudio.schedule.*;
 import net.paulhertz.pixelaudio.granular.*;
 import net.paulhertz.pixelaudio.granular.GestureGranularConfig.HopMode;
@@ -57,11 +54,12 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Uses a GUI to provide a tour of curve drawing with an interface to the two audio synthesis
  * engines available in PixelAudio: the Sampler synth and the Granular synth.
  * <p>
- * {@link Bagatelle}, {@link TutorialOne_05_GesturePlayground}, and {@link PerformanceModel} all use the same GUI.
+ * {@link Bagatelle} and {@link TutorialOne_05_GesturePlayground} both use the same GUI.
+ * {@link PerformanceModel} expands the GUI to provide a full set of features for live performance.
  * GesturePlayground is a tutorial presenting the two audio synthesis engines available in PixelAudio: 
  * the Sampler synth and the Granular synth. Bagatelle provides documentation of the GUI and the ways the
- * performance presets can be used. PerformanceModel is intended as a starting point for you own code 
- * and only documents new features.</p>
+ * performance presets can be used. PerformanceModel is intended as a starting point for you own code. 
+ * It only documents new features, to leave room for your own notes.</p>
  * <h2>QUICK START</h2>
  * <figure>
  * <img src="doc-files/tutorialone_05_gestureplayground.jpg" alt="TutorialOne_05_GesturePlayground Screen" width="768" height="512"/>
@@ -71,7 +69,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * <li>Launch the sketch. A display window and a palette of Graphical User Interface (GUI) controls appears.
  * The display window has an audio file preloaded. The grayscale values in the image are transcoded audio
  * samples. An overlaid rainbow spectrum traces the "signal path", which maps an audio signal to the image
- * pixels. The signal path is created by the PixelMapGen {@code multigen} and managed by the 
+ * pixels. The signal path is created by the PixelMapGen {@code pixmapgen} and managed by the
  * PixelAudioMapper {@code mapper}. </li> 
  * 
  * <li>Drawing is already turned on, so go ahead and drag the mouse to draw a line. As in {@link TutorialOne_03_Drawing}, 
@@ -274,7 +272,7 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 	/* ------------------------------------------------------------------ */
 	
 	PixelAudio pixelaudio;     // our shiny new library
-	MultiGen multigen;         // a PixelMapGen that links together multiple PixelMapGens
+	PixelMapGen pixmapgen;     // generator for the mapper, including composite MultiGens
 	int genWidth = 512;        // width of multigen PixelMapGens
 	int genHeight = 512;       // height of  multigen PixelMapGens
 	PixelAudioMapper mapper;   // object for reading, writing, and transcoding audio and image data
@@ -591,18 +589,14 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 		surface.setLocation(60, 20);
 		// 1) Initialize our library
 		pixelaudio = new PixelAudio(this);
-		// 2) Create a PixelMapGen instance with dimensions equal to the display window.
-		//    We supply two different gens which can be selected by setting isRunWordGame
 		if (isRunWordGame) {
 			sampleRate = 48000;
-			multigen = loadWordGen(genWidth/4, genHeight/4);
 			daFile = "workflow_48Khz.wav";
 		}
-		else {
-			multigen = HilbertGen.hilbertRowOrtho(6, 4, width/6, height/4);
-		}
+		// 2) Create a PixelMapGen instance with dimensions equal to the display window.
+		pixmapgen = loadPerformanceGen();
 		// 3) Create a PixelAudioMapper to handle the mapping of pixel colors to audio samples.
-		mapper = new PixelAudioMapper(multigen);
+		mapper = new PixelAudioMapper(pixmapgen);
 		mapSize = mapper.getSize();
 		scheduleBuilder = new GestureScheduleBuilder();
 		// initialize the boundary policy for keeping points and indices in bounds
@@ -617,6 +611,14 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 		preloadFiles(daPath, daFile);    // load files - BEWARE system dependent file references!
 		applyColorMap();                // apply spectrum to mapImage and baseImage
 		showHelp();                     // print key commands to console
+	}
+
+	/** Creates the generator for the current sketch mode. */
+	PixelMapGen loadPerformanceGen() {
+		if (isRunWordGame) {
+			return loadWordGen(genWidth / 4, genHeight / 4);
+		}
+		return HilbertGen.hilbertRowOrtho(6, 4, width / 6, height / 4);
 	}
 	
 	/**

@@ -71,20 +71,43 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Bagatelle: composition-specific presets and cues have been removed, while {@link OK_PerformancePreset} 
  * remains as an example and extension point.
  * <p>
- * {@link Bagatelle}, {@link TutorialOne_05_GesturePlayground}, and {@link PerformanceModel} all use the same GUI.
- * GesturePlayground is a tutorial presenting the two audio synthesis engines available in PixelAudio: 
- * the Sampler synth and the Granular synth. Bagatelle provides documentation of the GUI and the ways the
- * performance presets can be used. {@code PerformanceModel} is a starting point for standalone
- * sketches. Custom controls and performance cues can call the shared action methods directly,
- * for example {@link #toggleAnimation()} or {@link #stopAllAudio()}.</p>
+ * {@link Bagatelle}, {@link TutorialOne_05_GesturePlayground}, and {@code PerformanceModel} share 
+ * the control palette for the brush settings. GesturePlayground is a tutorial presenting the 
+ * two audio synthesis engines available in PixelAudio: the Sampler synth and the Granular synth. 
+ * Bagatelle provides documentation of the GUI and the ways the performance presets can be used. 
+ * {@code PerformanceModel} is a starting point for standalone sketches and adds a Performance 
+ * panel for application-wide settings and actions. Custom controls and performance cues can 
+ * call the shared action methods directly, for example {@link #toggleAnimation()} or {@link #stopAllAudio()}.</p>
  * <p>
- * Number keys 1-4 toggle example presets, and 0 clears the preset stack. The '4' key plays
- * current brush strokes in time stamp order. Use the o key to load audio, 
- * image, brush, or session data. The remaining commands are printed by {@link #showHelp()}.
+ * Number keys 1–4 toggle example presets, and 0 clears the preset stack. Enabling preset 4
+ * also plays both brush types in timestamp order using the current playback gap. Use {@code o}
+ * to load audio, image, brush, or session data. See {@link #showHelp()} for console help.
  * Customize {@link OK_PerformancePreset}, {@link #runPerformanceCue(char)},
  * {@link #loadPerformanceGen()}, and {@link #initCustomSettings()} for a particular performance.
  * </p>
  * 
+ * <h2>Performance Panel</h2>
+ * <p>The right-hand panel shows application-wide state, including changes made by shortcuts
+ * and cues. Its controls are grouped by what they affect.</p>
+ * <ul>
+ * <li><b>Drawing.</b> Play newly created brushes, play while drawing, and auto-optimize new Granular brushes.</li>
+ * <li><b>Playback.</b> Apply dynamics, jitter grain pitch, enable Magic click, and start or stop raindrops.
+ * Magic click uses the cursor's rectangle to select a brush when you press Space.</li>
+ * <li><b>Interaction.</b> Enter brush drag or reorder mode, and toggle pixel animation.
+ * Turning on pixel animation stops automatic window traversal.</li>
+ * <li><b>File handling.</b> Link audio and image updates, enable blending for eligible loads,
+ * apply path coloring, and replace existing brushes when loading a session or brush library.</li>
+ * </ul>
+ * <p><b>Brush Defaults</b> restores the current edit panel's defaults and deselects its active
+ * brush. It has no effect in Play Only. <b>Play Brushes</b> schedules both brush types in timestamp
+ * order, rewrites their timestamps, and uses the adjacent playback gap in milliseconds.
+ * Drag the gap value up or down in 1 ms steps, or hold Shift when starting the drag for 10 ms steps.
+ * Positive values leave a gap, zero plays brushes back-to-back, and negative values allow overlap
+ * without reversing start order. <b>Stop Audio</b> stops rain and loops, clears pending playback,
+ * and releases active voices.</p>
+ * <p>The mapper menu in the left-hand Brush Settings panel switches among the available
+ * PixelMapGens at runtime. Uppercase {@code H} cycles through the same list.</p>
+ *
  * <h2>WindowBuffer</h2>
  * <p>
  * {@link WindowedBuffer} buffer traversal code is marked with {@code // *** WindowedBuffer support *** //}.
@@ -126,26 +149,22 @@ import net.paulhertz.pixelaudio.sampler.*;
  * brushReorderMode}, the brushes are all highlighted with a bright outline. Click on
  * each brush to set a new order. Use the 'O' key to exit brush reorder mode. Brushes
  * that you do not click will be appended to the end of the reordered brush playback
- * list, which is generated from the brush time stamps. Reordering the brushes leaves a
- * 10 ms gap between brush events. You can trigger brush playback with the {@code
- * playBrushstrokes()} method. When the {@code OK_PerformancePreset} is loaded, you can
- * use the '4' key to trigger brush playback. 
+ * list, which is generated from the brush timestamps. Committing the order uses the configured
+ * playback gap by default and keeps successive start times at least 1 ms apart. Use
+ * Play Brushes or enable preset 4 to play the resulting order.
  * </p>
  * 
  * <h2>File Loading</h2>
  * <p>
- * With the {@code fileActions} queue, PerformanceModel enables thread-safe 
- * File chooser and file loading callbacks during the draw() loop. 
- * This results in animation continuing while file dialogs are running. 
- * Large files may cause a slowdown. This is not included in other examples,
- * but it's particularly useful in performance situations when you aren't 
- * loading files with application code. When you can anticipate the files 
+ * File chooser callbacks queue loads with {@code fileActions}, which runs them at the beginning
+ * of {@link #draw()}. Drawing continues while a chooser is open, though loading a large file
+ * can delay a frame. When you can anticipate the files
  * you'll want to load, you can use a preset action, as in this line from
  * {@link Bagatelle}: "loadAudioFile(new File(daPath + "bag_1_gest_1_tail.wav"))".
  * </p>
  * 
  * 
- * KEY COMMANDS 
+ * <h2>Key Commands</h2>
  * 
  * <pre>{@code 
  * ----- Audio Gain -----
@@ -165,7 +184,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press 'a' to toggle animation, turning off window traversal when enabled.
  * Press 'A' to change the animation shift and window hop size.
  * Press 't' to switch between Granular, Sampler, and Play Only modes.
- * Press 'z' to change the drawing mode of the hover brush.
+ * Press 'z' to switch the hovered brush between Granular and Sampler, or use the active brush if none is hovered.
  * Press 'q' to automatically set an active GRANULAR brush to have an optimized number of samples.
  * Press 'u' to toggle granular sample optimization: same as the 'q' command, applied on brushstroke creation.
  * Press 'd' to toggle doPlayOnNewBrush: if true, audio plays when a new brush is created.
@@ -176,6 +195,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.
  * Press '*' to toggle automatic coloring when an audio load or window refresh updates the display.
  * Press 'r' to reset path and timing on the hovered brush, or the active brush if none is hovered.
+ *   In edit mode a hovered brush becomes active. Sampler resets restore the default envelope and Fit to Brush.
  * Press 'c' or 'C' to print the current configuration status to the console.
  *
  * ----- File IO and Mapping -----
@@ -185,8 +205,11 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press 'o' to open an audio file, image file, or JSON file.
  * Press 'b' to toggle linked audio and image updates on file load and window movement.
  * Press 'B' to toggle blending for mapper-sized audio loads and all-channel image loads.
+ * Press 'H' to cycle to the next PixelMapGen.
  * Press 'w' to write the display image to the audio buffer.
  * Press 'W' to write the audio buffer to the display image.
+ * Press 's' to save the image buffer as PNG.
+ * Press 'S' to save the audio buffer as WAV.
  *
  * ----- Audio Mix Dynamics -----
  * Press 'n' to set noise reduction policy for Sampler instrument audio mix.
@@ -198,16 +221,16 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press 'L' to run an infinite loop on the hovered brush, or active brush if there's no hovered brush.
  * Press ';' to stop loop for the hovered brush, or active brush if there's no hovered brush.
  * Press ':' to stop all loops.
- * Press 'Y' to toggle transform animation test.
+ * Press 'Y' to toggle the brush transform demo. Stopping it or switching brushes restores the previous brush's resting geometry.
  * Press 'y' to toggle brush drag mode. Press and drag a brush to move it. Option-press and drag to duplicate.
  *   In brush drag mode, hold Option/Alt when pressing a brush to drag a copy.
  *   While holding a brush, press 'r' to switch between moving and rotating with
  *   the mouse, 'v' to flip left/right, 'h' to flip top/bottom, or 'b' to reverse playback direction.
  * Press 'O' to pick brushes in playback order. Press 'O' again to commit.
- * Press 'R' to restore defaults in the current edit panel (edit modes only).
+ * Press 'R' to deselect the active brush and restore defaults for new brushes of the current edit type.
+ *   This command has no effect in Play Only.
  * Press 'G' to create a beatBrush.
  * Press '.' to turn random raindrops audio events on or off.
- * Press '`' to fade out all instruments and cancel all loops.
  * Press '&' to clear synth events, release voices, and cancel all loops.
  *
  * ----- Windowed Buffer -----
@@ -250,9 +273,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  *   from an adc~, route the adc~ to some sort of effects and out to a dac~.<br>
  * 
  * <h2>Video Capture with OBS in MacOS</h2>
- * <p>
- * YMMV, here's how I set things up:
- * <p>
+ * <p>Here's one way to set it up.</p>
  * <ol>
  * <li>
  * Launch OBS and set up OBS Sources to macOS Screen Capture
@@ -276,7 +297,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * In the Remux dialog, click on the '...' pop-up menu and navigate to your .mkv file. 
  * </li>
  * <li>
- * 
+ * Select one or more .mkv files and remux them, typically as .mp4 files. 
  * </li>
  * </ol>
  *
@@ -2040,15 +2061,29 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 * // println(" * Press $1 to $2.");
 	 */
 	public void showHelp() {
+		println(" * ----- Performance Panel -----");
+		println(" * Drawing: Play new brush (d), Play while drawing (D), Optimize granular brush (u).");
+		println(" * Playback: Apply dynamics (g), Jitter grain pitch (p), Click in rectangle (m), Play raindrops (.).");
+		println(" * Interaction: Drag brushes (y), Reorder brushes (O), Animate pixels (a).");
+		println(" * File handling: Load to audio and image (b), Blend new files (B),");
+		println(" *   Color path on load (*), Replace brushes on load when opening a session or brush library.");
+		println(" * Brush Defaults (R) deselects the active brush and restores the current edit panel's defaults.");
+		println(" *   It has no effect in Play Only.");
+		println(" * Play Brushes plays both brush types in timestamp order and rewrites their timestamps using the playback gap.");
+		println(" *   Drag the gap value up or down in 1 ms steps. Hold Shift when starting the drag for 10 ms steps.");
+		println(" *   Positive values leave a gap, zero plays back-to-back, and negative values overlap without reversing start order.");
+		println(" * Stop Audio (`) stops rain and loops, clears pending playback, and releases active voices.");
+		println(" * The mapper menu in Brush Settings switches PixelMapGens. Press 'H' to cycle through the same list.");
+
 		println(" * ----- Audio Gain -----");
 		println(" * Press UP ARROW to increase audio output volume by 1.0 or 3.0 dB (+shift).");
 		println(" * Press DOWN ARROW to decrease audio output volume by 1.0 or 3.0 dB (+shift).");
 		println(" * Press RIGHT ARROW to increase current instrument gain by 3.0 dB.");
 		println(" * Press LEFT ARROW to decrease current instrument gain by 3.0 dB.");
-		println(" * Press '`' to fade out all instruments and cancel all loops.");
 
 		println(" * ----- Presets and Cues -----");
 		println(" * Press 1 through 4 to toggle the example presets, or 0 to clear them. Keys 5 through 9 are reserved.");
+		println(" * Enabling preset 4 plays both brush types using the current playback gap.");
 
 		println(" * ----- Drawing, Audio Settings, Playback -----");
 		println(" * Press TAB to deselect the hovered active brush, or select a hovered brush in an editable mode.");
@@ -2057,7 +2092,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(" * Press 'a' to toggle animation, turns off window traversal when true.");
 		println(" * Press 'A' to change animation shift and automatic window traversal hop size.");
 		println(" * Press 't' to switch between Granular, Sampler, and Play Only modes.");
-		println(" * Press 'z' to change the drawing mode of the hover brush.");
+		println(" * Press 'z' to switch the hovered brush between Granular and Sampler, or use the active brush if none is hovered.");
 		println(" * Press 'q' to automatically set an active GRANULAR brush to have an optimized number of samples.");
 		println(" * Press 'u' to toggle granular sample optimization: same as the 'q' command, applied on brushstroke creation.");
 		println(" * Press 'd' to toggle doPlayOnNewBrush: if true, audio plays when a new brush is created.");
@@ -2069,6 +2104,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(" * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.");
 		println(" * Press '*' to toggle automatic coloring when loaded audio or a window refresh updates the display.");
 		println(" * Press 'r' to reset path and timing on the hovered brush, or the active brush if none is hovered.");
+		println(" *   In edit mode a hovered brush becomes active. Sampler resets restore the default envelope and Fit to Brush.");
 		println(" * Press 'c' or 'C' to print the current configuration status to the console.");
 		
 		println(" * ----- File IO and Mapping -----");
@@ -2094,20 +2130,20 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(" * Press 'L' to run an infinite loop on the hovered brush, or active brush if there's no hovered brush.");
 		println(" * Press ';' to stop loop for the hovered brush, or active brush if there's no hovered brush.");
 		println(" * Press ':' to stop all loops.");
-		println(" * Press 'Y' to toggle transform animation test.");
+		println(" * Press 'Y' to toggle the brush transform demo. Stopping it or switching brushes restores the previous brush's resting geometry.");
 		println(" * Press 'y' to toggle brush drag mode. Press and drag a brush to move it. Option-press and drag to duplicate.");
 		println(" *   In brush drag mode, hold Option/Alt when pressing a brush to drag a copy.");
 		println(" *   While holding a brush, press 'r' to switch between moving and rotating with the mouse.");
 		println(" *   Press 'v' to flip left/right, 'h' to flip top/bottom, or 'b' to reverse the held brush.");
 		println(" * Press 'O' to pick brushes in playback order. Press 'O' again to commit.");
-		println(" * Press 'R' to restore defaults in the current edit panel (edit modes only).");
+		println(" *   Committing uses the configured playback gap by default and keeps starts at least 1 ms apart.");
 		println(" * Press 'G' to create a beatBrush.");
 		println(" * Press '.' to turn random raindrops audio events on or off.");
-		println(" * Press '`' to fade out all instruments and cancel all loops.");
 		println(" * Press '&' to clear synth events, release voices, and cancel all loops.");
 
 		if (useWindowedBuffer) {
 			println(" * ----- Windowed Buffer -----");
+			println(" * These commands require an installed audio window.");
 			println(" * Press '[' or ']' to move backward or forward one half window.");
 			println(" * Press '{' or '}' to move backward or forward one full window.");
 			println(" * Press '\\' to rewind the WindowedBuffer.");

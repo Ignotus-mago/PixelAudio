@@ -67,11 +67,12 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Experimental real time performance application, with an editing GUI, presets, and JSON-format
  * files for persistent brushstroke and audio configuration data. 
  * <p>
- * {@link Bagatelle}, {@link TutorialOne_05_GesturePlayground}, and {@link PerformanceModel} all use the same GUI.
+ * {@link Bagatelle} and {@link TutorialOne_05_GesturePlayground} both use the same GUI.
+ * {@link PerformanceModel} expands the GUI to provide a full set of features for live performance.
  * GesturePlayground is a tutorial presenting the two audio synthesis engines available in PixelAudio: 
  * the Sampler synth and the Granular synth. Bagatelle provides documentation of the GUI and the ways the
- * performance presets can be used. PerformanceModel is intended as a starting point for you own code 
- * and only documents new features.</p>
+ * performance presets can be used. PerformanceModel is intended as a starting point for you own code. 
+ * It only documents new features, to leave room for your own notes.</p>
  * <p>
  * The presets and performance cues in this version of the Bagatelle sketch are set up for
  * "Abstract Jailbreak". If you change {@code pMode} to {@code PerformanceMode.DEADBODYWORKFLOW}, 
@@ -93,7 +94,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * <li>Launch the sketch. A display window and a palette of Graphical User Interface (GUI) controls appears.
  * The display window has an audio file preloaded. The grayscale values in the image are transcoded audio
  * samples. An overlaid rainbow spectrum traces the Signal Path, the mapping of the audio signal to the image
- * pixels created by the PixelMapGen {@code multigen} and managed by the PixelAudioMapper {@code mapper}.
+ * pixels created by the PixelMapGen {@code pixmapgen} and managed by the PixelAudioMapper {@code mapper}.
  * The Signal Path starts in the upper left corner and ends in the lower right corner. 
  * <br><br>
  * Bagatelle is set up for a performance of "Abstract Jailbreak," a musical work by Christopher Walczak. 
@@ -358,7 +359,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	/* ------------------------------------------------------------------ */
 	
 	PixelAudio pixelaudio;     // our shiny new library
-	MultiGen multigen;         // a PixelMapGen that links together multiple PixelMapGens
+	PixelMapGen pixmapgen;     // generator for the mapper, including composite MultiGens
 	int genWidth = 512;        // width of multigen PixelMapGens
 	int genHeight = 512;       // height of  multigen PixelMapGens
 	PixelAudioMapper mapper;   // object for reading, writing, and transcoding audio and image data
@@ -1187,9 +1188,9 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		// 1) initialize our library
 		pixelaudio = new PixelAudio(this);
 		// 2) create a PixelMapGen instance with dimensions equal to the display window.
-		multigen = loadPerformanceGen();
+		pixmapgen = loadPerformanceGen();
 		// 3) Create a PixelAudioMapper to handle the mapping of pixel colors to audio samples.
-		mapper = new PixelAudioMapper(multigen);
+		mapper = new PixelAudioMapper(pixmapgen);
 		mapSize = mapper.getSize();
 		scheduleBuilder = new GestureScheduleBuilder();
 		// initialize the boundary policy for keeping points and indices in bounds
@@ -1358,7 +1359,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	/**
 	 * @return a MultiGen appropriate to the current performance mode
 	 */
-	MultiGen loadPerformanceGen() {
+	PixelMapGen loadPerformanceGen() {
 		switch (pMode) {
 		case DEADBODYWORKFLOW:
 			return loadWordGen(genWidth/4, genHeight/4);
@@ -2465,8 +2466,8 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 
 	    surface.setTitle(performanceTitle());
 
-	    multigen = loadPerformanceGen();
-	    mapper = new PixelAudioMapper(multigen);
+	    pixmapgen = loadPerformanceGen();
+	    mapper = new PixelAudioMapper(pixmapgen);
 	    mapSize = mapper.getSize();
 	    boundsPolicy = PABoundsPolicy.fromWidthHeight(mapper.getWidth(), mapper.getHeight(), boundaryMode);
 	    colors = getColors(mapSize);
