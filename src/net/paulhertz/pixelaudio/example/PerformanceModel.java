@@ -272,7 +272,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * </li>
  * <li>
  * Click Stop Recording in OBS, then go to the File Menu and select "Remux Recordings'. 
- * In the Remux dialog, clikc on the '...' pop-up menu and navigate to your .mkv file. 
+ * In the Remux dialog, click on the '...' pop-up menu and navigate to your .mkv file. 
  * </li>
  * <li>
  * 
@@ -288,7 +288,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	/* ------------------------------------------------------------------ */
 	
 	PixelAudio pixelaudio;     // our shiny new library
-	PixelMapGen pixmapgen;     // a PixelMapGen that links together multiple PixelMapGens
+	PixelMapGen pixmapgen;     // a PixelMapGen or a MultiGen that links together multiple PixelMapGens
 	int genWidth = 512;        // width of multigen PixelMapGens
 	int genHeight = 512;       // height of  multigen PixelMapGens
 	PixelAudioMapper mapper;   // object for reading, writing, and transcoding audio and image data
@@ -6384,6 +6384,10 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
     int presetIndex = envPresetItems.length - 1;    // preset index
 	GLabel envelopeValuesLabel;
 	
+	GLabel mapperLabel; 
+	GDropList mapperMenu; 
+
+	
 	GTextArea commentsField;    // testing
 
 	// -------- GUI variable declarations, Performance Settings -------- //
@@ -6398,20 +6402,26 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	GCheckbox magicClickCheck;
 	GCheckbox rainCheck;
 	GLabel interactionLabel;
-	GCheckbox brushSelectionCheck;
 	GCheckbox dragBrushesCheck;
 	GCheckbox reorderBrushesCheck;
-	GCheckbox animateBrushCheck;
+	GCheckbox pixelShiftCheck;
 	GLabel fileHandlingLabel;
+    GCheckbox loadToBothCheck;
+    GCheckbox blendNewFilesCheck;
+	GCheckbox colorPathOnLoadCheck;
 	GCheckbox replaceBrushesOnLoadCheck;
-	GCheckbox applyColorMapOnLoadCheck;
 	GCheckbox saveSessionCheck;
 	GLabel displayLabel;
 	GCheckbox showStatusCheck;
-	GButton stopAutomationButton;
-	GButton restoreDefaultsButton;
+	GButton propagateBrushConfigButton;
+	GButton restoreDefaultsButton; 
+	GButton stopAudioButton;
+	GButton playBrushesButton;
 
-
+	int guiW = 720;
+	int guiH = 720;
+	int brushPalW = 470;
+	int perfPalW = 250;
 	
 	/**
 	 * Create all the GUI controls. 
@@ -6433,7 +6443,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		G4P.messagesEnabled(false);
 		G4P.setGlobalColorScheme(GCScheme.BLUE_SCHEME);
 		G4P.setMouseOverEnabled(false);
-		controlWindow = GWindow.getWindow(this, "Granular Synth", 960, 420, 720, 620, JAVA2D);
+		controlWindow = GWindow.getWindow(this, "Granular Synth", 960, 420, guiW, guiH, JAVA2D);
 		controlWindow.noLoop();
 		controlWindow.setActionOnClose(G4P.EXIT_APP);
 		controlWindow.addDrawHandler(this, "winDraw");
@@ -6446,7 +6456,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 * Create the GUI control palette.
 	 */
 	public void createBrushPanel() {
-		brushPanel = new GPanel(controlWindow, 5, 5, 470, 620, "Settings");
+		brushPanel = new GPanel(controlWindow, 5, 5, brushPalW, guiH, "Settings");
 		brushPanel.setCollapsible(false);
 		brushPanel.setCollapsed(false);
 		brushPanel.setDraggable(false);
@@ -6458,12 +6468,11 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		brushPanel.addEventHandler(this, "controlPanel_hit");
 	}
 
-	int perfPalLeft = 470;
 	/**
 	 * Create the GUI control palette.
 	 */
 	public void createPerformancePanel() {
-		performancePanel = new GPanel(controlWindow, perfPalLeft, 5, 250, 620, "Performance");
+		performancePanel = new GPanel(controlWindow, brushPalW, 5, perfPalW, guiH, "Performance");
 		performancePanel.setCollapsible(false);
 		performancePanel.setCollapsed(false);
 		performancePanel.setDraggable(false);
@@ -6700,14 +6709,15 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		envelopeLabel.setTextAlign(GAlign.RIGHT, GAlign.MIDDLE);
 		envelopeLabel.setText("Sampler\nEnvelope");
 		envelopeLabel.setOpaque(true);
-		envelopeMenu = new GDropList(controlWindow, 100, yPos, 120, 80, 4, 10);
+		envelopeMenu = new GDropList(controlWindow, 100, yPos, 120, 80, 4, 16);
 		envelopeMenu.setItems(envPresetItems, 0);
 		envelopeMenu.addEventHandler(this, "envelopeMenu_clicked");
-		// ADSR label
+		// ADSR label		
 		envelopeValuesLabel = new GLabel(controlWindow, 230, yPos, 210, 40);
 		envelopeValuesLabel.setTextAlign(GAlign.LEFT, GAlign.TOP);
 		envelopeValuesLabel.setOpaque(false);
 		envelopeValuesLabel.setText("");
+		// sampler envelope fit duration to gesture			
 		envFitToBrushCheck = new GCheckbox(controlWindow, 230, yPos + 16, 160, 40, "Fit to brush");
 		envFitToBrushCheck.setVisible(false);   // visible in Sampler editing
 		envFitToBrushCheck.addEventHandler(this, "fitToBrush_clicked");
@@ -6738,9 +6748,18 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		granDurationField = new GTextField(controlWindow, 366, yPos + 10, 70, 24, G4P.SCROLLBARS_NONE);
 		granDurationField.setText("" + TimingScale.GRAN_DURATION.clamp(granPointDurationMs));
 		granDurationField.setTextEditEnabled(false);
-		// sampler envelope fit duration to gesture	
+		// mapper menu
+		yPos += yInc + yInc;
+		mapperLabel = new GLabel(controlWindow, 10, yPos, 80, 20);
+		mapperLabel.setTextAlign(GAlign.RIGHT, GAlign.MIDDLE);
+		mapperLabel.setText("Mapping");
+		mapperLabel.setOpaque(true);
+		mapperMenu = new GDropList(controlWindow, 100, yPos, 240, 80, 4, 16);
+		mapperMenu.setItems(patternNames, 0);
+		mapperMenu.addEventHandler(this, "envelopeMenu_clicked");
+		mapperMenu.addEventHandler(this, "mapperMenu_clicked");
 		
-		// arc length time option3		
+		// arc length time option3, not used	 
 		arcLengthTimeOption = new GOption(controlWindow, 280, yPos, 120, 20);
 		arcLengthTimeOption.setIconAlign(GAlign.LEFT, GAlign.MIDDLE);
 		arcLengthTimeOption.setText("Arc Length Time");
@@ -6828,7 +6847,11 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		brushPanel.addControl(granDurationLabel);
 		brushPanel.addControl(granDurationSlider);
 		brushPanel.addControl(granDurationField);
-		// arcLengthTime
+		// mapper menu
+		brushPanel.addControl(mapperLabel);
+		brushPanel.addControl(mapperMenu);
+		
+		// arcLengthTime, not used
 		brushPanel.addControl(arcLengthTimeOption);
 	}
 	
@@ -6838,12 +6861,12 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		int yInc = 24;
 		int labelLeft = 16;
 		int checkLeft = 24;
-		drawingLabel = new GLabel(controlWindow, labelLeft, yPos, 80, 20);
+		drawingLabel = new GLabel(controlWindow, labelLeft, yPos, 120, 20);
 		drawingLabel.setTextAlign(GAlign.LEFT, GAlign.MIDDLE);
 		drawingLabel.setText("DRAWING");
 		drawingLabel.setOpaque(true);
 		// Performance panel checkboxes
-		yPos += yInc;
+		yPos += yInc/2;
  		playNewBrushCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Play new brush (d)");
 		playNewBrushCheck.setVisible(true);   // visible
 		playNewBrushCheck.addEventHandler(this, "playNewBrush_clicked");
@@ -6856,11 +6879,77 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		autoOptimizeCheck.setVisible(true);   // visible
 		autoOptimizeCheck.addEventHandler(this, "autoOptimize_clicked");
 		yPos += yInc + yInc;
-		playbackLabel = new GLabel(controlWindow, labelLeft, yPos, 80, 20);
+		playbackLabel = new GLabel(controlWindow, labelLeft, yPos, 120, 20);
 		playbackLabel.setTextAlign(GAlign.LEFT, GAlign.MIDDLE);
 		playbackLabel.setText("PLAYBACK");
 		playbackLabel.setOpaque(true);
-		
+		yPos += yInc/2;
+		applyDynamicsCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Apply dynamics (g)");
+		applyDynamicsCheck.setVisible(true);   // visible
+		applyDynamicsCheck.addEventHandler(this, "applyDynamics_clicked");
+		yPos += yInc;
+		jitterPitchCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Jitter grain pitch (p)");
+		jitterPitchCheck.setVisible(true);   // visible
+		jitterPitchCheck.addEventHandler(this, "jitterPitch_clicked");
+		yPos += yInc;
+		magicClickCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Click in rectangle (m)");
+		magicClickCheck.setVisible(true);   // visible
+		magicClickCheck.addEventHandler(this, "magicClick_clicked");
+		yPos += yInc;
+		rainCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Play raindrops (.)");
+		rainCheck.setVisible(true);   // visible
+		rainCheck.addEventHandler(this, "rain_clicked");
+		yPos += yInc + yInc;
+		interactionLabel = new GLabel(controlWindow, labelLeft, yPos, 120, 20);
+		interactionLabel.setTextAlign(GAlign.LEFT, GAlign.MIDDLE);
+		interactionLabel.setText("INTERACTION");
+		interactionLabel.setOpaque(true);
+		yPos += yInc/2;
+		dragBrushesCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Drag brushes (y)");
+		dragBrushesCheck.setVisible(true);   // visible
+		dragBrushesCheck.addEventHandler(this, "dragBrushes_clicked");
+		yPos += yInc;
+		reorderBrushesCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Reorder brushes (O)");
+		reorderBrushesCheck.setVisible(true);   // visible
+		reorderBrushesCheck.addEventHandler(this, "reorderBrushes_clicked");
+		yPos += yInc;
+		pixelShiftCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Animate pixels (a)");
+		pixelShiftCheck.setVisible(true);
+		pixelShiftCheck.addEventHandler(this, "pixelShift_clicked");
+		yPos += yInc + yInc;
+		fileHandlingLabel = new GLabel(controlWindow, labelLeft, yPos, 120, 20);
+		fileHandlingLabel.setTextAlign(GAlign.LEFT, GAlign.MIDDLE);
+		fileHandlingLabel.setText("FILE HANDLING");
+		fileHandlingLabel.setOpaque(true);
+		yPos += yInc/2;
+		loadToBothCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Load to audio and image (b)");
+		loadToBothCheck.setVisible(true);   // visible
+		loadToBothCheck.addEventHandler(this, "loadToBoth_clicked");
+		yPos += yInc;
+		blendNewFilesCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Blend new files (B)");
+		blendNewFilesCheck.setVisible(true);   // visible
+		blendNewFilesCheck.addEventHandler(this, "blendNewFiles_clicked");
+		yPos += yInc;
+		colorPathOnLoadCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Color path on load (*)");
+		colorPathOnLoadCheck.setVisible(true);   // visible
+		colorPathOnLoadCheck.addEventHandler(this, "colorOnLoad_clicked");
+		yPos += yInc;
+		replaceBrushesOnLoadCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Animate active brush (Y)");
+		replaceBrushesOnLoadCheck.setVisible(true);   // visible
+		replaceBrushesOnLoadCheck.addEventHandler(this, "replaceBrushes_clicked");
+		yPos += yInc + yInc;
+		int buttonColor = color(199, 199, 254);
+		restoreDefaultsButton = new GButton(controlWindow, checkLeft, yPos, 200, 28, "Restore Brush Defaults (R)");
+		restoreDefaultsButton.setVisible(true);
+		restoreDefaultsButton.setLocalColor(4, buttonColor);
+		yPos += yInc + yInc/2;
+		playBrushesButton = new GButton(controlWindow, checkLeft, yPos, 200, 28, "Play Brushes");
+		playBrushesButton.setVisible(true);
+		playBrushesButton.setLocalColor(4, buttonColor);
+		yPos += yInc + yInc/2;
+		stopAudioButton = new GButton(controlWindow, checkLeft, yPos, 200, 28, "Stop All Audio (`)");
+		stopAudioButton.setVisible(true);
+		stopAudioButton.setLocalColor(4, buttonColor);
 	}
 	
 	public void addControlsToPerformancePanel() {
@@ -6870,6 +6959,22 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		performancePanel.addControl(playWhileDrawingCheck);
 		performancePanel.addControl(autoOptimizeCheck);
 		performancePanel.addControl(playbackLabel);
+		performancePanel.addControl(applyDynamicsCheck);
+		performancePanel.addControl(jitterPitchCheck);
+		performancePanel.addControl(magicClickCheck);
+		performancePanel.addControl(rainCheck);
+		performancePanel.addControl(interactionLabel);
+		performancePanel.addControl(dragBrushesCheck);
+		performancePanel.addControl(reorderBrushesCheck);
+		performancePanel.addControl(pixelShiftCheck);
+		performancePanel.addControl(fileHandlingLabel);
+		performancePanel.addControl(loadToBothCheck);
+		performancePanel.addControl(blendNewFilesCheck);
+		performancePanel.addControl(colorPathOnLoadCheck);
+		performancePanel.addControl(replaceBrushesOnLoadCheck);
+		performancePanel.addControl(restoreDefaultsButton);
+		performancePanel.addControl(playBrushesButton);
+		performancePanel.addControl(stopAudioButton);
 	}
 
 
@@ -7231,6 +7336,10 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		if (event == GEvent.RELEASED) if (isVerbose) println("granPointDurationMs = " + granPointDurationMs);
 	}
 	
+	public void mappperMenu_clicked(GDropList source, GEvent event) {
+		
+	}
+	
 	public void printGConfigStatus() {
 		// GestureGranularConfig has a toString() method, so far GestureGranularConfig.Builder does not
 		String status = gConfig.build().toString();
@@ -7381,6 +7490,63 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		
 	}
 
+	public void applyDynamics_clicked(GCheckbox source, GEvent event) {
+		
+	}
+
+	public void jitterPitch_clicked(GCheckbox source, GEvent event) {
+		
+	}
+		
+	public void magicClick_clicked(GCheckbox source, GEvent event) {
+		
+	}
+	
+	public void rain_clicked(GCheckbox source, GEvent event) {
+		
+	}
+	
+	public void dragBrushes_clicked(GCheckbox source, GEvent event) {
+		
+	}
+	
+	public void reorderBrushes_clicked(GCheckbox source, GEvent event) {
+		
+	}
+	
+	public void pixelShift_clicked(GCheckbox source, GEvent event) {
+		
+	}
+
+	public void loadToBoth_clicked(GCheckbox source, GEvent event) {
+		
+	}
+	
+	public void blendNewFiles_clicked(GCheckbox source, GEvent event) {
+		
+	}
+	
+	public void colorOnLoad_clicked(GCheckbox source, GEvent event) {
+		
+	}
+	
+	public void replaceBrushes_clicked(GCheckbox source, GEvent event) {
+		
+	}
+	
+	public void handleButtonEvents(GButton button, GEvent event) {
+		if(button == stopAudioButton && event == GEvent.CLICKED){
+			// code for button click event
+		}
+		if(button == playBrushesButton && event == GEvent.CLICKED){
+			// code for button click event
+		}
+		if(button == restoreDefaultsButton && event == GEvent.CLICKED){
+			// code for button click event
+		}
+	}
+	
+	
 	// -------- GUI HELPERS -------- //
 	
 	/**
