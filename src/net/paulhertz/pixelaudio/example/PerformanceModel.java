@@ -74,8 +74,9 @@ import net.paulhertz.pixelaudio.sampler.*;
  * {@link Bagatelle}, {@link TutorialOne_05_GesturePlayground}, and {@link PerformanceModel} all use the same GUI.
  * GesturePlayground is a tutorial presenting the two audio synthesis engines available in PixelAudio: 
  * the Sampler synth and the Granular synth. Bagatelle provides documentation of the GUI and the ways the
- * performance presets can be used. PerformanceModel is intended as a starting point for you own code 
- * and only documents new features.</p>
+ * performance presets can be used. {@code PerformanceModel} is a starting point for standalone
+ * sketches. Custom controls and performance cues can call the shared action methods directly,
+ * for example {@link #toggleAnimation()} or {@link #stopAllAudio()}.</p>
  * <p>
  * Number keys 1-4 toggle example presets, and 0 clears the preset stack. The '4' key plays
  * current brush strokes in time stamp order. Use the o key to load audio, 
@@ -541,7 +542,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	final ArrayList<AudioBrush> brushOrderPicks = new ArrayList<>();
 	int brushDragX, brushDragY;       // dragged brush coordinates
 
-	int playbackGapTime = 10;         // milliseconds between brush play back events or reordered brushes
+	volatile int playbackGapTime = 10; // milliseconds between brush playback events or reordered brushes
 	
 	/** Selects which instruments are included when replaying the brush-creation timeline. */
 	public enum BrushPlaybackMode { GRANULAR, SAMPLER, BOTH }
@@ -1232,6 +1233,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		}
 		image(mapImage, 0, 0);
 		handleDrawing();          // handle interactive drawing and audio events created by drawing
+		syncPerformanceControls();
 	}
 	
 	// ANIMATION METHODS //
@@ -1704,7 +1706,6 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		if (handleHeldBrushEdit(key)) return;
 		// ignore certain key commands in drag brush or reorder mode
 		if ((dragBrushMode || brushReorderMode) && (key == 'x' || key == 'X' || key == '≈')) return;
-		String msg;
 		// handle keys reserved for preset triggering
 		if ("0123456789".contains("" + key)) {numericKey(key);}
 		switch(key) {
@@ -1743,27 +1744,12 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			}
 			break;
 		case 'a': // toggle animation, turns off window traversal when true
-			isAnimating = !isAnimating;
-		    if (isAnimating) {
-		        isWindowing = false;
-		    }
-		    println(isAnimating
-		        ? "-- animation is ON; window traversal is OFF"
-		        : "-- animation is OFF");
+			toggleAnimation();
 		    break;
 		case 'A': // change animation shift and automatic window traversal hop size
 			// animation is synchronized with the audio when we trigger an audio event once every frame
 			// we can calculate with the actual rate, frameRate, or our requested rate, videoFrameRate
-			float rate = this.frameRate;    
-			shift = (shift == defaultShift) 
-				? Math.round(audioOut.sampleRate() / rate)
-				: defaultShift;
-			windowHopSize = (int) shift;
-			println("-- shift = windowHopSize = "+ shift);
-			println("   windowing is "+ isWindowing +", animating is "+ isAnimating);
-			if (windowBuff != null) {
-				windowBuff.setHopSize(windowHopSize);
-			}
+			changeAnimationShift();
 			break;
 		case 'c': case 'C': // print the current configuration status to the console
 			printGConfigStatus();
@@ -1772,19 +1758,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			}
 			break;
 		case 't': // switch between Granular, Sampler, and Play Only modes
-			if (drawingMode == DrawingMode.DRAW_EDIT_GRANULAR) {
-				setMode(DrawingMode.DRAW_EDIT_SAMPLER);
-				controlWindow.setTitle("Sampler Synth");				
-			}
-			else if (drawingMode == DrawingMode.DRAW_EDIT_SAMPLER) {
-				setMode(DrawingMode.PLAY_ONLY);
-				controlWindow.setTitle("Play Only: Both Synths");
-			}
-			else if (drawingMode == DrawingMode.PLAY_ONLY) {
-				setMode(DrawingMode.DRAW_EDIT_GRANULAR);
-				controlWindow.setTitle("Granular Synth");
-			}
-			println("---> mode is "+ drawingMode.toString());			
+			switchDrawingMode();			
 			break;
 		case 'z': // change the drawing mode of the hover brush
 		    AudioBrush changed = null;
@@ -1801,18 +1775,13 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		    }
 		    break;
 		case 'd': // toggle doPlayOnNewBrush: if true, audio plays when a new brush is created
-			doPlayOnNewBrush = !doPlayOnNewBrush;
-			println("-- play on new brush is "+ doPlayOnNewBrush);
+			togglePlayOnNewBrush();
 			break;
 		case 'D': // toggle doPlayOnDraw: if true, drawing triggers audio while you drag the mouse
-			doPlayWhileDrawing = !doPlayWhileDrawing;
-			println("-- play while drawing is "+ doPlayWhileDrawing);
+			togglePlayWhileDrawing();
 			break;
 		case 'p': // jitter the pitch of granular gestures and point events
-			usePitchedGrains = !usePitchedGrains;
-			msg = (usePitchedGrains) ? " jitter granular pitch." : " steady granular pitch.";
-			println("-- Play granular synth with "+ msg);
-			println("-- usePitchedGrains = " + usePitchedGrains + ", pitchJitter = " + pitchJitter);
+			togglePitchedGrains();
 			break;
 		case 'P': // toggle useLinearPointTraversal (granular click event behavior)
 			useLinearPointTraversal = !useLinearPointTraversal;
@@ -1825,12 +1794,10 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			applyColorMapToDisplay(true);
 			break;
 		case 'b': // toggle isLoadToBoth, linking image or audio updates when true, separating them when false
-			isLoadToBoth = !isLoadToBoth;
-			println(isLoadToBoth ? "-- load to both image and audio" : "-- load only to image or audio");
+			toggleLoadToBoth();
 			break;
 		case 'B': // toggle blending for mapper-sized audio loads and all-channel image loads; audio blending is bypassed when useWindowedBuffer is true
-			isBlending = !isBlending;
-			println(isBlending ? "New files blend with the audio or image buffer." : "New files replace the audio or image the buffer.");
+			toggleBlending();
 			break;
 		case 'f': case 'F': // open a folder with JSON brush data and load all files
 			chooseGestureLibraryFolder();
@@ -1863,8 +1830,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			saveToAudio();
 			break;
 		case 'm': // toggle Magic click; customize getBrushInRect() to control which brush a region triggers
-			doMagicClick = !doMagicClick;
-			println(doMagicClick ? "-- doMagicClick is true" : "-- doMagicClick is false");
+			toggleMagicClick();
 			break;
 		case 'n': // set noise reduction policy for Sampler instrument audio mix
 			pool.cycleMixProfile();
@@ -1885,8 +1851,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			println("-- optimized grain count is "+ this.optGrainCount);
 			break;
 		case 'u': // toggle granular sample optimization: same as the 'q' command, applied on brushstroke creation
-			isAutoOptimize = !isAutoOptimize;
-			println("-- isAutoOptimize is "+ isAutoOptimize);
+			toggleAutoOptimize();
 			break;
 		case 'E': // toggle calculating envelope duration from brush points or setting it to envDurationMs
 			gConfig.fitEnvelopeToBrush = !gConfig.fitEnvelopeToBrush;
@@ -1896,8 +1861,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			println("-- Fit to brush is " + gConfig.fitEnvelopeToBrush);
 			break;
 		case 'g': // toggle use of dynamics in gainCurve with gesture 
-			isAddDynamics = !isAddDynamics;
-			println("-- isAddDynamics = "+ isAddDynamics);
+			toggleAddDynamics();
 			break;
 		// LOOPING
 		case 'G': // create a beatBrush
@@ -1968,16 +1932,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		    println(isBrushTransformTest ? "-- brush transform test ON" : "-- brush transform test OFF");
 		    break;
 		case 'y': // toggle brush drag mode. Press and drag a brush to move it. Option-press and drag to duplicate.
-		    if (brushReorderMode) {
-		        println("-- Press O to finish brush reordering before dragging.");
-		        break;
-		    }
-		    dragBrushMode = !dragBrushMode;
-		    if (mousePressed) brushDragGesture = true;
-		    draggedBrush = null;
-		    brushRotationCenter = null;
-		    if (allPoints != null) allPoints.clear();
-		    println("-- brush drag mode = " + dragBrushMode);
+		    toggleDragBrushMode();
 		    break;
 		case 'O': // pick brushes in playback order, press 'O' again to commit
 			toggleBrushReorderMode();
@@ -1994,23 +1949,14 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			removeNewestBrush();
 			break;
 		case '.': // turn random raindrops audio events on or off
-			isRaining = !isRaining;
-			println(isRaining ? "-- rain, rain" : "-- not a drop");
+			toggleRain();
 			break;
 		case '≈': // option-x on MacOS keyboard, clear all brushes
 			granularBrushes.clear();
 			samplerBrushes.clear();
 			break;
 		case '`': // fade out all instruments and cancel all loops
-			isRaining = false;
-			stopAllLoops();
-			suspendScheduledEvents();
-			synchronized (brushPlaybackEvents) {
-				brushPlaybackEvents.clear();
-			}
-			if (pool != null) pool.fadeOutAll();
-			if (gDir != null) gDir.cancelAndReleaseAll();
-			println("-- fade out all and cancel all loops");
+			stopAllAudio();
 			break;
 		case '&': // clear events in granular and sample synths
 			clearSynthEvents();
@@ -2073,8 +2019,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			}
 			break;
 		case '*': // toggle automatic coloring when loaded audio or a window refresh updates the display
-			applyColorMapOnLoad = !applyColorMapOnLoad;
-			println("-- applyColorMapOnLoad = "+ applyColorMapOnLoad);
+			toggleColorMapOnLoad();
 			break;
 		case 'h': // show help message
 			showHelp();
@@ -2086,6 +2031,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			break;
 		}
 	}
+
 
 
 	/**
@@ -2187,6 +2133,148 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	}
 
 	/**
+	 * 
+	 */
+	public void switchDrawingMode() {
+		if (drawingMode == DrawingMode.DRAW_EDIT_GRANULAR) {
+			setMode(DrawingMode.DRAW_EDIT_SAMPLER);
+			controlWindow.setTitle("Sampler Synth");				
+		}
+		else if (drawingMode == DrawingMode.DRAW_EDIT_SAMPLER) {
+			setMode(DrawingMode.PLAY_ONLY);
+			controlWindow.setTitle("Play Only: Both Synths");
+		}
+		else if (drawingMode == DrawingMode.PLAY_ONLY) {
+			setMode(DrawingMode.DRAW_EDIT_GRANULAR);
+			controlWindow.setTitle("Granular Synth");
+		}
+		println("---> mode is "+ drawingMode.toString());
+	}
+
+	/**
+	 * 
+	 */
+	public void toggleAnimation() {
+		isAnimating = !isAnimating;
+		if (isAnimating) {
+		    isWindowing = false;
+		}
+		println(isAnimating
+			    ? "-- animation is ON; window traversal is OFF"
+			    : "-- animation is OFF");
+	}
+
+	/**
+	 * 
+	 */
+	public void changeAnimationShift() {
+		float rate = this.frameRate;    
+		shift = (shift == defaultShift) 
+			? Math.round(audioOut.sampleRate() / rate)
+			: defaultShift;
+		windowHopSize = (int) shift;
+		if (windowBuff != null) {
+			windowBuff.setHopSize(windowHopSize);
+		}
+		println("-- shift = windowHopSize = "+ shift);
+		println("   windowing is "+ isWindowing +", animating is "+ isAnimating);
+	}
+
+	/**
+	 * 
+	 */
+	public void toggleBlending() {
+		isBlending = !isBlending;
+		println(isBlending ? "New files blend with the audio or image buffer." : "New files replace the audio or image the buffer.");
+	}
+
+	/**
+	 * 
+	 */
+	public void toggleLoadToBoth() {
+		isLoadToBoth = !isLoadToBoth;
+		println(isLoadToBoth ? "-- load to both image and audio" : "-- load only to image or audio");
+	}
+
+	/**
+	 * 
+	 */
+	public void togglePlayOnNewBrush() {
+		doPlayOnNewBrush = !doPlayOnNewBrush;
+		println("-- play on new brush is "+ doPlayOnNewBrush);
+	}
+
+	/**
+	 * 
+	 */
+	public void togglePlayWhileDrawing() {
+		doPlayWhileDrawing = !doPlayWhileDrawing;
+		println("-- play while drawing is "+ doPlayWhileDrawing);
+	}
+
+	/**
+	 * 
+	 */
+	public void togglePitchedGrains() {
+		String msg;
+		usePitchedGrains = !usePitchedGrains;
+		msg = (usePitchedGrains) ? " jitter granular pitch." : " steady granular pitch.";
+		println("-- Play granular synth with "+ msg);
+		println("-- usePitchedGrains = " + usePitchedGrains + ", pitchJitter = " + pitchJitter);
+	}
+
+	/**
+	 * 
+	 */
+	public void toggleMagicClick() {
+		doMagicClick = !doMagicClick;
+		println(doMagicClick ? "-- doMagicClick is true" : "-- doMagicClick is false");
+	}
+
+	/**
+	 * 
+	 */
+	public void toggleAutoOptimize() {
+		isAutoOptimize = !isAutoOptimize;
+		println("-- isAutoOptimize is "+ isAutoOptimize);
+	}
+
+	/**
+	 * 
+	 */
+	public void toggleAddDynamics() {
+		isAddDynamics = !isAddDynamics;
+		println("-- isAddDynamics = "+ isAddDynamics);
+	}
+
+	/**
+	 * 
+	 */
+	public void toggleDragBrushMode() {
+	    if (brushReorderMode) {
+	        println("-- Press O to finish brush reordering before dragging.");
+	        return;
+	    }
+		dragBrushMode = !dragBrushMode;
+		if (mousePressed) brushDragGesture = true;
+		draggedBrush = null;
+		brushRotationCenter = null;
+		if (allPoints != null) allPoints.clear();
+		println("-- brush drag mode = " + dragBrushMode);
+	}
+
+	
+	public void toggleRain() {
+		isRaining = !isRaining;
+		println(isRaining ? "-- rain, rain" : "-- not a drop");
+	}
+
+	public void toggleColorMapOnLoad() {
+		applyColorMapOnLoad = !applyColorMapOnLoad;
+		println("-- applyColorMapOnLoad = "+ applyColorMapOnLoad);
+	}
+
+	/**
 	 * Deselects activeBrush, resetting variables as necessary.
 	 */
 	public void deselectActiveBrush() {
@@ -2200,6 +2288,21 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		resetConfigForMode();
 	}
 	
+	/**
+	 * Halt all audio-generating processes
+	 */
+	public void stopAllAudio() {
+		isRaining = false;
+		stopAllLoops();
+		suspendScheduledEvents();
+		synchronized (brushPlaybackEvents) {
+			brushPlaybackEvents.clear();
+		}
+		if (pool != null) pool.fadeOutAll();
+		if (gDir != null) gDir.cancelAndReleaseAll();
+		println("-- fade out all and cancel all loops");
+	}
+
 	/*----------------------------------------------------------------*/
 	/*                  BEGIN PERFORMANCE METHODS                     */
 	/*----------------------------------------------------------------*/
@@ -5789,7 +5892,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 				long proposedStart = (long) eventStart + durationMs + offsetMs;
 				// Negative offsets may overlap events, but may not reverse their
 				// creation order by starting this event before the previous one.
-				eventStart = (int) Math.max(eventStart, proposedStart);
+				eventStart = (int) Math.min(Integer.MAX_VALUE, Math.max(eventStart, proposedStart));
 			}
 		}
 	}
@@ -6240,7 +6343,8 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		ENV_DURATION(   125,   5000,    1.0,     5),
 		GRAN_DURATION(  125,   5000,    1.0,     5),
 		GRAIN_LENGTH(    64,   4096,    1.0,    16),
-		HOP_LENGTH(      64,   4096,    1.0,    16);
+		HOP_LENGTH(      64,   4096,    1.0,    16),
+		PLAYBACK_GAP(Integer.MIN_VALUE, Integer.MAX_VALUE, 1.0, 1);
 
 		final int min, max, step;
 		final double exponent;
@@ -6263,7 +6367,8 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			int remainder = startValue % step;
 			int base = startValue - remainder;
 			if (steps < 0 && remainder != 0) base += step;
-			return clamp(base + steps * step);
+			long value = (long) base + (long) steps * step;
+			return (int) Math.max(min, Math.min(max, value));
 		}
 
 		int clamp(int value) {
@@ -6322,6 +6427,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	
 	private TimingScale timingDragScale;
 	private int timingDragStartY, timingDragStartValue;
+	private int playbackGapDragStep;
 	
 
 	// -------- GUI variable declarations, Brush Settings -------- //
@@ -6417,11 +6523,12 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	GButton restoreDefaultsButton; 
 	GButton stopAudioButton;
 	GButton playBrushesButton;
+	GLabel playbackGapField;
 
-	int guiW = 720;
+	int guiW = 750;
 	int guiH = 720;
 	int brushPalW = 470;
-	int perfPalW = 250;
+	int perfPalW = 280;
 	
 	/**
 	 * Create all the GUI controls. 
@@ -6434,6 +6541,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	  createPerformanceControls();
 	  addControlsToBrushPanel();
 	  addControlsToPerformancePanel();
+	  syncPerformanceControls();
 	}
 
 	/**
@@ -6482,7 +6590,6 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		performancePanel.setLocalColor(2, color(254, 246, 233));
 		performancePanel.setLocalColor(5, color(220, 212, 199));
 		performancePanel.setOpaque(true);
-		performancePanel.addEventHandler(this, "performancePanel_hit");
 	}
 
 	// a test
@@ -6755,8 +6862,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		mapperLabel.setText("Mapping");
 		mapperLabel.setOpaque(true);
 		mapperMenu = new GDropList(controlWindow, 100, yPos, 240, 80, 4, 16);
-		mapperMenu.setItems(patternNames, 0);
-		mapperMenu.addEventHandler(this, "envelopeMenu_clicked");
+		mapperMenu.setItems(patternNames, genSelector);
 		mapperMenu.addEventHandler(this, "mapperMenu_clicked");
 		
 		// arc length time option3, not used	 
@@ -6934,21 +7040,32 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		colorPathOnLoadCheck.setVisible(true);   // visible
 		colorPathOnLoadCheck.addEventHandler(this, "colorOnLoad_clicked");
 		yPos += yInc;
-		replaceBrushesOnLoadCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Animate active brush (Y)");
+		replaceBrushesOnLoadCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Replace brushes on load");
 		replaceBrushesOnLoadCheck.setVisible(true);   // visible
 		replaceBrushesOnLoadCheck.addEventHandler(this, "replaceBrushes_clicked");
 		yPos += yInc + yInc;
 		int buttonColor = color(199, 199, 254);
-		restoreDefaultsButton = new GButton(controlWindow, checkLeft, yPos, 200, 28, "Restore Brush Defaults (R)");
+		int buttonW = 144;
+		restoreDefaultsButton = new GButton(controlWindow, checkLeft, yPos, buttonW, 28, "Brush Defaults (R)");
 		restoreDefaultsButton.setVisible(true);
+		restoreDefaultsButton.addEventHandler(this, "handleButtonEvents");
 		restoreDefaultsButton.setLocalColor(4, buttonColor);
 		yPos += yInc + yInc/2;
-		playBrushesButton = new GButton(controlWindow, checkLeft, yPos, 200, 28, "Play Brushes");
+		playBrushesButton = new GButton(controlWindow, checkLeft, yPos, buttonW, 28, "Play Brushes");
 		playBrushesButton.setVisible(true);
+		playBrushesButton.addEventHandler(this, "handleButtonEvents");
 		playBrushesButton.setLocalColor(4, buttonColor);
+		int gapLeft = checkLeft + buttonW + 8;
+		playbackGapField = new GLabel(controlWindow, gapLeft, yPos + 2, 62, 24,
+				Integer.toString(playbackGapTime));
+		playbackGapField.setTextAlign(GAlign.CENTER, GAlign.MIDDLE);
+		playbackGapField.setOpaque(true);
+		GLabel gapUnits = new GLabel(controlWindow, gapLeft + 66, yPos, 36, 28, "ms ↕");
+		performancePanel.addControl(gapUnits);
 		yPos += yInc + yInc/2;
-		stopAudioButton = new GButton(controlWindow, checkLeft, yPos, 200, 28, "Stop All Audio (`)");
+		stopAudioButton = new GButton(controlWindow, checkLeft, yPos, buttonW, 28, "Stop Audio (`)");
 		stopAudioButton.setVisible(true);
+		stopAudioButton.addEventHandler(this, "handleButtonEvents");
 		stopAudioButton.setLocalColor(4, buttonColor);
 	}
 	
@@ -6974,6 +7091,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		performancePanel.addControl(replaceBrushesOnLoadCheck);
 		performancePanel.addControl(restoreDefaultsButton);
 		performancePanel.addControl(playBrushesButton);
+		performancePanel.addControl(playbackGapField);
 		performancePanel.addControl(stopAudioButton);
 	}
 
@@ -7012,13 +7130,10 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	}
 	
 	/**
-	 * @return true if a targeted field (pitchShiftText) has focus
+	 * @return true if an editable palette field has focus
 	 */
 	boolean isGuiTyping() {
-		if (pitchShiftText != null && pitchShiftText.hasFocus()) {
-			return true;
-		}
-	    return false;
+		return pitchShiftText != null && pitchShiftText.hasFocus();
 	}
 
 	/** respond to key in window */
@@ -7352,8 +7467,12 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	/** Returns true when mouse is over selected field, 
 	 * as G4P determines child positions relative to the control panel. */
 	private boolean overTimingField(GTextField field, int x, int y) {
-		float left = brushPanel.getX() + field.getX();
-		float top = brushPanel.getY() + field.getY();
+		return overTimingField(brushPanel, field, x, y);
+	}
+
+	private boolean overTimingField(GPanel panel, GAbstractControl field, int x, int y) {
+		float left = panel.getX() + field.getX();
+		float top = panel.getY() + field.getY();
 		return x >= left && x < left + field.getWidth()
 				&& y >= top && y < top + field.getHeight();
 	}
@@ -7363,7 +7482,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 * Drag upward to increase a timing value, downward to decrease it.
 	 */
 	public void winMouse(PApplet appc, GWinData data, MouseEvent evt) {
-		if (guiSyncing || !isEditable()) {
+		if (guiSyncing) {
 			timingDragScale = null;
 			return;
 		}
@@ -7374,7 +7493,13 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			timingDragScale = null;
 			if (evt.getButton() != LEFT || brushPanel == null) return;
 			int x = evt.getX(), y = evt.getY();
-			if (activeBrush != null && resampleSlider.isEnabled() && overTimingField(resampleField, x, y)) {
+			if (playbackGapField != null && overTimingField(performancePanel, playbackGapField, x, y)) {
+				timingDragScale = TimingScale.PLAYBACK_GAP;
+				timingDragStartValue = playbackGapTime;
+				playbackGapDragStep = evt.isShiftDown() ? 10 : 1;
+			} else if (!isEditable()) {
+				return;
+			} else if (activeBrush != null && resampleSlider.isEnabled() && overTimingField(resampleField, x, y)) {
 				timingDragScale = TimingScale.RESAMPLE;
 				timingDragStartValue = shownResampleCount();
 			} else if (activeBrush != null && durationSlider.isEnabled() && overTimingField(durationField, x, y)) {
@@ -7402,7 +7527,9 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 
 		case MouseEvent.DRAG:
 			if (timingDragScale == null) return;
+			if (timingDragScale != TimingScale.PLAYBACK_GAP && !isEditable()) return;
 			int steps = (timingDragStartY - evt.getY()) / TIMING_DRAG_PIXELS;
+			if (timingDragScale == TimingScale.PLAYBACK_GAP) steps *= playbackGapDragStep;
 			int value = timingDragScale.dragValue(timingDragStartValue, steps);
 			applyTimingDrag(timingDragScale, value);
 			break;
@@ -7424,6 +7551,11 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	// Apply directly because a single step can be smaller than G4P's slider update threshold.
 	private void applyTimingDrag(TimingScale scale, int value) {
 		switch (scale) {
+		case PLAYBACK_GAP:
+			if (value == playbackGapTime) return;
+			playbackGapTime = value;
+			playbackGapField.setText(Integer.toString(value));
+			break;
 		case RESAMPLE:
 			if (activeBrush == null || value == shownResampleCount()) return;
 			setResampleCount(value);
@@ -7478,72 +7610,107 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	
 	// -------- PERFORMANCE HANDLERS -------- //
 	
-	public void playNewBrush_clicked(GCheckbox source, GEvent event) {
-		
+	private void queuePerformanceToggle(GCheckbox source, GEvent event,
+			java.util.function.BooleanSupplier currentValue, Runnable toggle) {
+		if (event != GEvent.SELECTED && event != GEvent.DESELECTED) return;
+		boolean selected = source.isSelected();
+		fileActions.add(() -> {
+			if (selected != currentValue.getAsBoolean()) toggle.run();
+		});
 	}
-	
+
+	public void playNewBrush_clicked(GCheckbox source, GEvent event) {
+		queuePerformanceToggle(source, event, () -> doPlayOnNewBrush, this::togglePlayOnNewBrush);
+	}
+
 	public void playWhileDrawing_clicked(GCheckbox source, GEvent event) {
-		
+		queuePerformanceToggle(source, event, () -> doPlayWhileDrawing, this::togglePlayWhileDrawing);
 	}
 
 	public void autoOptimize_clicked(GCheckbox source, GEvent event) {
-		
+		queuePerformanceToggle(source, event, () -> isAutoOptimize, this::toggleAutoOptimize);
 	}
 
 	public void applyDynamics_clicked(GCheckbox source, GEvent event) {
-		
+		queuePerformanceToggle(source, event, () -> isAddDynamics, this::toggleAddDynamics);
 	}
 
 	public void jitterPitch_clicked(GCheckbox source, GEvent event) {
-		
+		queuePerformanceToggle(source, event, () -> usePitchedGrains, this::togglePitchedGrains);
 	}
-		
+
 	public void magicClick_clicked(GCheckbox source, GEvent event) {
-		
+		queuePerformanceToggle(source, event, () -> doMagicClick, this::toggleMagicClick);
 	}
-	
+
 	public void rain_clicked(GCheckbox source, GEvent event) {
-		
+		queuePerformanceToggle(source, event, () -> isRaining, this::toggleRain);
 	}
-	
+
 	public void dragBrushes_clicked(GCheckbox source, GEvent event) {
-		
+		queuePerformanceToggle(source, event, () -> dragBrushMode, this::toggleDragBrushMode);
 	}
-	
+
 	public void reorderBrushes_clicked(GCheckbox source, GEvent event) {
-		
+		queuePerformanceToggle(source, event, () -> brushReorderMode, this::toggleBrushReorderMode);
 	}
-	
+
 	public void pixelShift_clicked(GCheckbox source, GEvent event) {
-		
+		queuePerformanceToggle(source, event, () -> isAnimating, this::toggleAnimation);
 	}
 
 	public void loadToBoth_clicked(GCheckbox source, GEvent event) {
-		
+		queuePerformanceToggle(source, event, () -> isLoadToBoth, this::toggleLoadToBoth);
 	}
-	
+
 	public void blendNewFiles_clicked(GCheckbox source, GEvent event) {
-		
+		queuePerformanceToggle(source, event, () -> isBlending, this::toggleBlending);
 	}
-	
+
 	public void colorOnLoad_clicked(GCheckbox source, GEvent event) {
-		
+		queuePerformanceToggle(source, event, () -> applyColorMapOnLoad, this::toggleColorMapOnLoad);
 	}
-	
+
 	public void replaceBrushes_clicked(GCheckbox source, GEvent event) {
-		
+		if (event != GEvent.SELECTED && event != GEvent.DESELECTED) return;
+		boolean selected = source.isSelected();
+		fileActions.add(() -> isReplaceBrushes = selected);
 	}
-	
+
+	public void mapperMenu_clicked(GDropList source, GEvent event) {
+		if (event != GEvent.SELECTED) return;
+		int selector = source.getSelectedIndex();
+		if (selector >= 0 && selector < patternNames.length) selectGenerator(selector);
+	}
+
 	public void handleButtonEvents(GButton button, GEvent event) {
-		if(button == stopAudioButton && event == GEvent.CLICKED){
-			// code for button click event
+		if (event != GEvent.CLICKED) return;
+		if (button == stopAudioButton) {
+			fileActions.add(this::stopAllAudio);
+		} else if (button == playBrushesButton) {
+			fileActions.add(() -> playBrushstrokes(BrushPlaybackMode.BOTH, playbackGapTime, true));
+		} else if (button == restoreDefaultsButton) {
+			fileActions.add(this::resetConfigToDefaults);
 		}
-		if(button == playBrushesButton && event == GEvent.CLICKED){
-			// code for button click event
-		}
-		if(button == restoreDefaultsButton && event == GEvent.CLICKED){
-			// code for button click event
-		}
+	}
+
+	private void syncPerformanceControls() {
+		if (stopAudioButton == null) return;
+		playNewBrushCheck.setSelected(doPlayOnNewBrush);
+		playWhileDrawingCheck.setSelected(doPlayWhileDrawing);
+		autoOptimizeCheck.setSelected(isAutoOptimize);
+		applyDynamicsCheck.setSelected(isAddDynamics);
+		jitterPitchCheck.setSelected(usePitchedGrains);
+		magicClickCheck.setSelected(doMagicClick);
+		rainCheck.setSelected(isRaining);
+		dragBrushesCheck.setSelected(dragBrushMode);
+		reorderBrushesCheck.setSelected(brushReorderMode);
+		pixelShiftCheck.setSelected(isAnimating);
+		loadToBothCheck.setSelected(isLoadToBoth);
+		blendNewFilesCheck.setSelected(isBlending);
+		colorPathOnLoadCheck.setSelected(applyColorMapOnLoad);
+		replaceBrushesOnLoadCheck.setSelected(isReplaceBrushes);
+		if (mapperMenu.getSelectedIndex() != genSelector) mapperMenu.setSelected(genSelector);
 	}
 	
 	
