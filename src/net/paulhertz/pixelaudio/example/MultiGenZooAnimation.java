@@ -10,6 +10,7 @@ import java.util.Random;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import javax.sound.sampled.*;
 
+import com.hamoid.VideoExport;
 import ddf.minim.Minim;
 import ddf.minim.MultiChannelBuffer;
 import net.paulhertz.pixelaudio.*;
@@ -39,6 +40,8 @@ import processing.event.KeyEvent;
  * 'o' opens an image or audio file.
  * 's' saves a PNG. 
  * 'w' saves a mono WAV.
+ * Click Video in the menu bar to set the duration (60 seconds by default).
+ * 'v' saves MP4 video at 24 fps.
  * }</pre>
  * 
  */
@@ -67,11 +70,20 @@ public class MultiGenZooAnimation extends PApplet {
     int shift = 256;
     int direction = 1;
     boolean isAnimating;
+    static final int VIDEO_FRAME_RATE = 24;
+    final String[] videoDurationNames = {" 15 seconds", " 30 seconds", " 60 seconds", "120 seconds", "240 seconds", "360 seconds"};
+    final int[] videoDurations = {15, 30, 60, 120, 240, 360};
+    int videoDurationIndex = 2;
+    int videoFrameCount;
+    VideoExport videoExport;
+    PImage videoImage;
+    int videoFrame;
     boolean keepFrame;
     boolean showBoundaries;
     boolean showColors;
     boolean showMenu;
     boolean showTransformMenu;
+    boolean showVideoMenu;
     final String[] transformNames = {"r270", "r90", "r180", "flipx", "fx270", "fx90", "flipy", "nada"};
     int transformIndex = transformNames.length - 1;
     int patternWidth;
@@ -186,6 +198,19 @@ public class MultiGenZooAnimation extends PApplet {
         stepAnimation(direction * shift);
     }
 
+    /**
+     * Returns the unsigned path shift to use for a frame of video. Override this
+     * method to vary the speed over the course of an export. The default keeps
+     * the currently selected live-animation shift.
+     *
+     * @param frame zero-based frame currently being rendered
+     * @param duration total number of frames in the video
+     * @return path positions to advance for this frame
+     */
+    public int shiftForVideoFrame(int frame, int duration) {
+        return shift;
+    }
+
     void stepAnimation(int signedShift) {
         totalShift = PixelAudioMapper.wrap(totalShift + signedShift, mapper.getSize());
         renderFrame();
@@ -204,7 +229,11 @@ public class MultiGenZooAnimation extends PApplet {
         // so the sketch handles it before updating or displaying the next frame.
         Runnable action;
         while ((action = fileActions.poll()) != null) action.run();
-        if (isAnimating && !showMenu && !showTransformMenu) stepAnimation();
+        if (videoExport != null) {
+            stepAnimation(direction * shiftForVideoFrame(videoFrame, videoFrameCount));
+        } else if (isAnimating && !showMenu && !showTransformMenu && !showVideoMenu) {
+            stepAnimation();
+        }
         background(24);
         // A quarter turn can make the raster taller than the display.
         float scale = min(1, min(width / (float) mapImage.width, imageHeight / (float) mapImage.height));
@@ -222,15 +251,23 @@ public class MultiGenZooAnimation extends PApplet {
         }
         if (showBoundaries) drawBoundaries();
         popMatrix();
+        if (videoExport != null) {
+            videoImage.copy(g, 0, headerHeight, width, imageHeight, 0, 0, width, imageHeight);
+            videoExport.saveFrame();
+            videoFrame++;
+            if (videoFrame >= videoFrameCount) finishVideoOutput();
+        }
         fill(255);
         textAlign(LEFT, CENTER);
         text("[G] Generators  " + patternNames[patternIndex], 12, headerHeight / 2);
         text("[T] Transform  " + transformNames[transformIndex], menuWidth + 12, headerHeight / 2);
+        text("Video  " + videoDurations[videoDurationIndex] + " s", videoMenuX + 12, headerHeight / 2);
         text(mapImage.width + " x " + mapImage.height + "    Shift " + direction * shift
             + "    Phase " + totalShift + "    P: " + (keepFrame ? "Keep current frame" : "Reset to source"),
-            menuWidth + transformMenuWidth + 12, headerHeight / 2);
+            videoMenuX + videoMenuWidth + 12, headerHeight / 2);
         if (showMenu) drawMenu(patternNames, patternIndex, 0, menuWidth);
         if (showTransformMenu) drawMenu(transformNames, transformIndex, menuWidth, transformMenuWidth);
+        if (showVideoMenu) drawMenu(videoDurationNames, videoDurationIndex, videoMenuX, videoMenuWidth);
     }
 
     void buildPathColors() {
@@ -269,6 +306,8 @@ public class MultiGenZooAnimation extends PApplet {
 
     final int menuWidth = 290;
     final int transformMenuWidth = 165;
+    final int videoMenuX = menuWidth + transformMenuWidth;
+    final int videoMenuWidth = 145;
     final int rowHeight = 27;
 
     void drawMenu(String[] names, int selected, int x, int w) {
@@ -286,17 +325,26 @@ public class MultiGenZooAnimation extends PApplet {
         if (mouseY < headerHeight && mouseX < menuWidth) {
             showMenu = !showMenu;
             showTransformMenu = false;
-        } else if (mouseY < headerHeight && mouseX < menuWidth + transformMenuWidth) {
+            showVideoMenu = false;
+        } else if (mouseY < headerHeight && mouseX < videoMenuX) {
             showTransformMenu = !showTransformMenu;
             showMenu = false;
+            showVideoMenu = false;
+        } else if (mouseY < headerHeight && mouseX < videoMenuX + videoMenuWidth) {
+            showVideoMenu = !showVideoMenu;
+            showMenu = false;
+            showTransformMenu = false;
         } else if (mouseY >= headerHeight) {
             int row = (mouseY - headerHeight) / rowHeight;
             if (showMenu && mouseX < menuWidth && row < patternNames.length
                 && row != patternIndex) loadPattern(row);
             if (showTransformMenu && mouseX >= menuWidth && mouseX < menuWidth + transformMenuWidth
                 && row < transformNames.length) selectTransform(row);
+            if (showVideoMenu && mouseX >= videoMenuX && mouseX < videoMenuX + videoMenuWidth
+                && row < videoDurations.length) videoDurationIndex = row;
             showMenu = false;
             showTransformMenu = false;
+            showVideoMenu = false;
         }
     }
 
@@ -315,10 +363,12 @@ public class MultiGenZooAnimation extends PApplet {
     	}
     	switch (Character.toLowerCase(key)) {
     	case 'g': 
+            showVideoMenu = false;
     		showMenu = !showMenu; 
     		showTransformMenu = false;
     		break;
     	case 't': 
+            showVideoMenu = false;
     		showTransformMenu = !showTransformMenu; 
     		showMenu = false;
     		break;
@@ -361,6 +411,10 @@ public class MultiGenZooAnimation extends PApplet {
     	case 'w':
     		saveToAudio();
     		break;
+    case 'v':
+        if (videoExport == null) startVideoOutput();
+        else finishVideoOutput();
+        break;
     	case 'h':
     		showHelp();
     		break;
@@ -387,10 +441,37 @@ public class MultiGenZooAnimation extends PApplet {
 		println(" * 'o' opens an image or audio file.");
 		println(" * 's' saves a PNG. ");
 		println(" * 'w' saves a mono WAV.");
+		println(" * Click Video in the menu bar to set the duration (60 seconds by default).");
+		println(" * 'v' saves MP4 video at 24 fps (press again to stop early).");
 	}
 
     
     /* -------------------------------- FILE I/O -------------------------------- */
+
+    /** Starts a fixed-duration video export using the current image and shift settings. */
+    public void startVideoOutput() {
+        showMenu = false;
+        showTransformMenu = false;
+        showVideoMenu = false;
+        int durationSeconds = videoDurations[videoDurationIndex];
+        videoFrameCount = durationSeconds * VIDEO_FRAME_RATE;
+        videoFrame = 0;
+        String fileName = sketchPath("MultiGenZooAnimation.mp4");
+        videoImage = createImage(width, imageHeight, RGB);
+        videoExport = new VideoExport(this, fileName, videoImage);
+        videoExport.setFrameRate(VIDEO_FRAME_RATE);
+        videoExport.startMovie();
+        println("-- Recording " + durationSeconds + " seconds of video to " + fileName);
+    }
+
+    /** Finishes the current video cleanly; also permits an early stop with 'v'. */
+    public void finishVideoOutput() {
+        if (videoExport == null) return;
+        videoExport.endMovie();
+        videoExport = null;
+        videoImage = null;
+        println("-- Video complete after " + videoFrame + " frames.");
+    }
 
     /** Calls Processing's selectInput method to choose an audio or image file. */
     public void chooseFile() {
@@ -525,6 +606,7 @@ public class MultiGenZooAnimation extends PApplet {
     }
 
     public void stop() {
+        finishVideoOutput();
         if (minim != null) minim.stop();
         super.stop();
     }

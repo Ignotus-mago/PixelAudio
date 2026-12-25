@@ -161,6 +161,8 @@ import net.paulhertz.pixelaudio.sampler.*;
  * can delay a frame. When you can anticipate the files
  * you'll want to load, you can use a preset action, as in this line from
  * {@link Bagatelle}: "loadAudioFile(new File(daPath + "bag_1_gest_1_tail.wav"))".
+ * Unlike in Bagatelle, loops in PerformanceModel continue when you load a new file,
+ * changing to the new audio source when an iteration is complete.
  * </p>
  * 
  * 
@@ -3540,11 +3542,10 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	}
 
 	// *** WindowedBuffer support *** //
-	/** Stops events and releases instrument bindings before replacing the audio source. */
+	/** Clears events for the old source and releases instrument bindings, preserving loop schedules. */
 	void suspendWindowAudio() {
 		windowAudioReady = false;
 		suspendScheduledEvents();
-		stopAllLoops();
 		if (pool != null && !pool.isClosed()) {
 			pool.stopAll();
 			pool.close();
@@ -4198,10 +4199,22 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			int gapMs,
 			boolean animate) {
 		if (gb == null || buf == null || sched == null || params == null) return null;
+		return startGranularLoop(gb, () -> buf, sched, params, repeats, gapMs, animate);
+	}
+
+	private synchronized InstrumentLoop startGranularLoop(
+			GranularBrush gb,
+			java.util.function.Supplier<float[]> source,
+			GestureSchedule sched,
+			GestureGranularParams params,
+			int repeats,
+			int gapMs,
+			boolean animate) {
 		int durationMs = estimateLoopDurationMs(sched, params);
 		long startMs = millis();
 
 	    Runnable playAction = () -> {
+	        float[] buf = source.get();
 	        // Capture the current totalShift and, in PerformanceModel,
 	        // the current WindowedBuffer position for this iteration.
 	        GestureEventParams eventParams = prepareGranularGesture(buf, sched, params);
@@ -4246,8 +4259,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	    GestureSchedule sched = scheduleBuilder.build(curve, snap, audioOut.sampleRate());
 	    if (sched == null || sched.size() == 0) return null;
 	    GestureGranularParams params = snap.toParams();
-	    float[] buf = (granSignal != null) ? granSignal : audioSignal;
-	    return startGranularLoop(gb, buf, sched, params, repeats, gapMs, true);
+	    return startGranularLoop(gb, this::backingGranularSignal, sched, params, repeats, gapMs, true);
 	}
 	
 	/**
