@@ -941,7 +941,7 @@ public class PixelAudioMapper {
 	 * 
 	 * Pluck and Plant methods follow the signal path.
 	 * Pluck methods read data from int[] or float[] arrays and return transcoded data.
-	 * Plant methods write transcoded data from int[] or float[] arrays to int[] or float arrays[].
+	 * Plant methods write transcoded data from int[] or float[] arrays to int[] or float[] arrays.
 	 * Peel and Stamp methods operate on rectangular areas following the image path. 
 	 * TODO more better explanations.
 	 * 

@@ -3729,7 +3729,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 * @param sched     GestureSchedule (points + times) for grains
 	 * @param params    core parameters for granular synthesis
 	 */
-	public void playGranularGesture(float buf[], GestureSchedule sched, GestureGranularParams params) {
+	public void playGranularGesture(float[] buf, GestureSchedule sched, GestureGranularParams params) {
 		GestureEventParams eventParams = prepareGranularGesture(buf, sched, params);
 		playGranularGesture(buf, sched, params, eventParams);
 	}
@@ -3742,15 +3742,15 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 * @param params         core parameters for granular synthesis
 	 * @param eventParams    event parameters for granular synthesis
 	 */
-	public void playGranularGesture(float buf[], GestureSchedule sched, GestureGranularParams params, GestureEventParams eventParams) {       
+	public void playGranularGesture(float[] buf, GestureSchedule sched, GestureGranularParams params, GestureEventParams eventParams) {
 		gDir.playGestureNow(buf, sched, params, eventParams);
 	}
 
-	public GestureEventParams prepareGranularGesture(float buf[], GestureSchedule sched, GestureGranularParams params) {
+	public GestureEventParams prepareGranularGesture(float[] buf, GestureSchedule sched, GestureGranularParams params) {
 		return prepareGranularGesture(buf, sched, params, null);
 	}
 	
-	public GestureEventParams prepareGranularGesture(float buf[], GestureSchedule sched, 
+	public GestureEventParams prepareGranularGesture(float[] buf, GestureSchedule sched,
 			GestureGranularParams params, PAControlCurve gainCurve) {
 		GestureEventParams eventParams;
 		// map gesture points to array of indices into the audio buffer

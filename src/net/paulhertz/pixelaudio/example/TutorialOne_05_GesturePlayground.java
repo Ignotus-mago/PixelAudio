@@ -1268,7 +1268,7 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 			println("-- Unable to load file. File may be empty, wrong format, or damaged.");
 			return;
 		}
-		float sig[];
+		float[] sig;
 		// load the audio file and resample it if necessary
 		if (fileSampleRate != audioOut.sampleRate() && doResample) {
 			sig = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
@@ -1854,7 +1854,7 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 	 * @param sched     GestureSchedule (points + times) for grains
 	 * @param params    core parameters for granular synthesis
 	 */
-	public void playGranularGesture(float buf[], GestureSchedule sched, GestureGranularParams params) {
+	public void playGranularGesture(float[] buf, GestureSchedule sched, GestureGranularParams params) {
 		// get the position of each grain we're going to play as an array of indices into the audio buffer
 		int[] startIndices = mapper.lookupSignalPosArray(sched.points, totalShift, mapper.getSize());
 		//println("---> startIndices[0] = "+ startIndices[0] +" for "+ sched.points.get(0).x, sched.points.get(0).y, totalShift, mapper.getSize());

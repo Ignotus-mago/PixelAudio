@@ -2863,7 +2863,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 			println("-- Unable to load file. File may be empty, wrong format, or damaged.");
 			return;
 		}
-		float sig[];
+		float[] sig;
 		if (fileSampleRate != audioOut.sampleRate() && doResample) {
 			sig = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
 			bufferSampleRate = audioOut.sampleRate();
@@ -3495,7 +3495,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	 * @param sched     GestureSchedule (points + times) for grains
 	 * @param params    core parameters for granular synthesis
 	 */
-	public void playGranularGesture(float buf[], GestureSchedule sched, GestureGranularParams params) {
+	public void playGranularGesture(float[] buf, GestureSchedule sched, GestureGranularParams params) {
 		GestureEventParams eventParams = prepareGranularGesture(buf, sched, params);
 		playGranularGesture(buf, sched, params, eventParams);
 	}
@@ -3508,15 +3508,15 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	 * @param params         core parameters for granular synthesis
 	 * @param eventParams    event parameters for granular synthesis
 	 */
-	public void playGranularGesture(float buf[], GestureSchedule sched, GestureGranularParams params, GestureEventParams eventParams) {       
+	public void playGranularGesture(float[] buf, GestureSchedule sched, GestureGranularParams params, GestureEventParams eventParams) {
 		gDir.playGestureNow(buf, sched, params, eventParams);
 	}
 
-	public GestureEventParams prepareGranularGesture(float buf[], GestureSchedule sched, GestureGranularParams params) {
+	public GestureEventParams prepareGranularGesture(float[] buf, GestureSchedule sched, GestureGranularParams params) {
 		return prepareGranularGesture(buf, sched, params, null);
 	}
 	
-	public GestureEventParams prepareGranularGesture(float buf[], GestureSchedule sched, 
+	public GestureEventParams prepareGranularGesture(float[] buf, GestureSchedule sched,
 			GestureGranularParams params, PAControlCurve gainCurve) {
 		GestureEventParams eventParams;
 		// map gesture points to array of indices into the audio buffer
