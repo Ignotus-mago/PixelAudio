@@ -830,7 +830,7 @@ public void mouseClicked() {
  * Built-in keyPressed handler, forwards events to parseKey.
  */
 @Override
-  public void keyPressed() {
+public void keyPressed() {
   if (key == CODED && keyCode == SHIFT) {
     shiftIsDown = true;
     // if (isDebugging) println("-->> shiftIsDown " + shiftIsDown);
@@ -872,7 +872,7 @@ public void mouseClicked() {
 }
 
 @Override
-  public void keyReleased() {
+public void keyReleased() {
   if (key == CODED && keyCode == SHIFT) {
     shiftIsDown = false;
     // if (isDebugging) println("-->> shiftIsDown " + shiftIsDown);
@@ -1216,13 +1216,13 @@ public void showHelp() {
   println(" * Press 'X' to delete the most recent brush shape.");
   println(" * Press 'u' to mute audio.");
   println(" * Press 'V' to record a video.");
-  println("\nWindowBuffer additions:");
-  println("Press 'T' to toggle automatic WindowBuffer traversal.");
-  println("Press '{' or '}' to jump back/forward one full window.");
-  println("Press '(' or ')' to jump back/forward one half window.");
-  println("Press 'R' to rewind the WindowBuffer.");
-  println("Press 'Y' to toggle raindrop point events while windowing.\n");
   println(" * Press 'h' or 'H' to show help message in the console.");
+  println("\n * WindowBuffer additions:");
+  println(" * Press 'T' to toggle automatic WindowBuffer traversal.");
+  println(" * Press '{' or '}' to jump back/forward one full window.");
+  println(" * Press '(' or ')' to jump back/forward one half window.");
+  println(" * Press 'R' to rewind the WindowBuffer.");
+  println(" * Press 'Y' to toggle raindrop point events while windowing.\n");
 }
 
 /**

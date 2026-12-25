@@ -140,6 +140,7 @@ public void setup() {
   multigen = loadLoopGen(genWidth, genHeight);      // See the MultiGenDemo example for details on how MultiGen works
   mapper = new PixelAudioMapper(multigen);          // initialize a PixelAudioMapper
   float drone = sampleRate/1024.0f;                 // a frequency that generates visual symmetries
+  println("-- drone frequency is " + drone + " Hz");
   wdList = buildWaveDataList(drone, 8, 10);         // generate a WaveData list for the WaveSynth
   wavesynth = new WaveSynth(mapper, wdList);        // initialize a WaveSynth object
   initWaveSynth(wavesynth);                         // fill in some parameters of the WaveSynth

@@ -142,7 +142,7 @@ public void loadAudioFile(File audFile) {
     println("-- Unable to load file. File may be empty, wrong format, or damaged.");
     return;
   }
-  float sig[];
+  float[] sig;
   // load the audio file and resample it if necessary
   if (fileSampleRate != audioOut.sampleRate() && doResample) {
     sig = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
@@ -193,6 +193,10 @@ public void writeAudioToImage(float[] sig, PixelAudioMapper mapper, PImage img, 
  */
 public void loadImageFile(File imgFile) {
   PImage img = loadImage(imgFile.getAbsolutePath());
+  if (img == null || img.width <= 0 || img.height <= 0) {
+    println("-- Unable to load image: " + imgFile.getName());
+    return;
+  }
   // stash information about the image in imgFileWidth, imageFileHeight for future use
   imageFileWidth = img.width;
   imageFileHeight = img.height;
@@ -206,9 +210,10 @@ public void loadImageFile(File imgFile) {
     // copy only specified channels of the new image
     PImage mixImage = createImage(w, h, RGB);
     mixImage.copy(mapImage, 0, 0, w, h, 0, 0, w, h);
-    img.loadPixels();
+    PImage sourceRegion = img.get(0, 0, w, h);
+    sourceRegion.loadPixels();
     mixImage.loadPixels();
-    mixImage.pixels = PixelAudioMapper.pushChannelToPixel(img.pixels, mixImage.pixels, chan);
+    mixImage.pixels = PixelAudioMapper.pushChannelToPixel(sourceRegion.pixels, mixImage.pixels, chan);
     mixImage.updatePixels();
     mapImage.copy(mixImage, 0, 0, w, h, 0, 0, w, h);
   }

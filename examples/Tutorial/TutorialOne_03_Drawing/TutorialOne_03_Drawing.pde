@@ -356,6 +356,7 @@ int envMaxDurationMs = 1280;    // max envelope duration, milliseconds
 // Sampler Instrument setup
 int samplelen;                  // calculated sample synth note length, samples
 float samplerGain = AudioUtility.dbToLinear(-6.0f);    // linear gain for Sampler gesture event
+boolean isWrapAround = true;    // allow playback to wrap around the audio buffer
 float samplerPointGain = 0.75f; // linear gain for point events with the Sampler instrument
 boolean isMuted = false;
 PASamplerInstrumentPool pool;   // an allocation pool of PASamplerInstruments
@@ -589,7 +590,7 @@ boolean shiftIsDown = false;        // shift key state
 // in Processing, for PixelAudio Tutorial examples, use this in setup():
 // daPath = sketchPath("") + "../../examples_data/";
 String daPath;
-String daFile = "Saucer_mixdown.wav";    // _sonic/FullMoonTonight_22050Hz.mp3
+String daFile = "Saucer/Saucer_mixdown.wav";
 
 boolean isVerbose = true;       // set to true to get application feedback in console
 boolean isDebugging = false;    // set to true to get debugging output to console
@@ -634,7 +635,6 @@ public void setup() {
 	// preload files, parameters will vary with the system where we're running
   // we need to set daPath in setup()
   daPath = sketchPath("") + "../../examples_data/";
-  daFile = "Saucer_mixdown.wav";
 	preloadFiles(daPath, daFile);    // handy when debugging, too
 }
 
@@ -883,7 +883,7 @@ public void mouseClicked() {
  * Built-in keyPressed handler, forwards events to parseKey.
  */
 @Override
-  public void keyPressed() {
+public void keyPressed() {
   if (key == CODED && keyCode == SHIFT) {
     shiftIsDown = true;
     // if (isDebugging) println("-->> shiftIsDown " + shiftIsDown);
@@ -919,7 +919,7 @@ public void mouseClicked() {
 }
 
 @Override
-  public void keyReleased() {
+public void keyReleased() {
   if (key == CODED && keyCode == SHIFT) {
     shiftIsDown = false;
     // if (isDebugging) println("-->> shiftIsDown " + shiftIsDown);

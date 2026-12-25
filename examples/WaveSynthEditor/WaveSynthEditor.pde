@@ -299,7 +299,7 @@ float outputGain = -6.0f;          // audio output gain
 int noteDuration = 1000;        // average sample synth note duration, milliseconds
 int samplelen;                  // calculated sample synth note length, samples
 PASamplerInstrumentPool pool;   // pool of instruments
-int poolSize = 4;               // number of instruments
+int poolSize = 8;               // number of instruments
 int samplerMaxVoices = 8;       // number of voices per instrument
 boolean isWrapAround = true;    // buffer wraps end around to beginning
 float samplerGain = 0.875f;     // instrument gain
@@ -650,7 +650,7 @@ void audioMouseClick(int mx, int my) {
  * built-in keyPressed handler, forwards events to parseKey.
  */
 @Override
-  public void keyPressed() {
+public void keyPressed() {
   if (key != CODED) {
     parseKey(key, keyCode);
   } else {

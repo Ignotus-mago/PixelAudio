@@ -257,17 +257,15 @@ public void setBrushCurveSteps(AudioBrushLite b, int cs) {
  * @return     an all points, reduced, or curve representation of the path points of an AudioBrushLite instance
  */
 ArrayList<PVector> getPathPoints(AudioBrushLite b) {
-  PACurveMaker cm = b.curve();
-  switch (b.cfg().pathMode) {
-  case ALL_POINTS:
-    return cm.getAllPoints();
-  case REDUCED_POINTS:
-    return cm.getReducedPoints();
-  case CURVE_POINTS:
-    return cm.getCurvePoints();
-  default:
-    return cm.getAllPoints();
-  }
+    PACurveMaker cm = b.curve();
+    switch (b.cfg().pathMode) {
+    case REDUCED_POINTS:
+      return cm.getReducedPoints();
+    case CURVE_POINTS:
+      return cm.getCurvePoints();
+    case ALL_POINTS: default:
+      return cm.getAllPoints();
+    }
 }
 
 /**

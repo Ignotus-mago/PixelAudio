@@ -557,7 +557,7 @@ public void setup() {
 	// 8. output a help message to the console
 	showHelp();
 	// preload files, parameters will vary with the system where we're running
-	preloadFiles(daPath, "Saucer_mixdown.wav");    // handy when debugging, too
+	preloadFiles(daPath, "Saucer/Saucer_mixdown.wav");    // handy when debugging, too
 }
 
 /**
@@ -831,7 +831,7 @@ public void sendCoordsUDP(int x, int y) {
  * Built-in keyPressed handler, forwards events to parseKey.
  */
 @Override
-  public void keyPressed() {
+public void keyPressed() {
   if (key == CODED && keyCode == SHIFT) {
     shiftIsDown = true;
     // if (isDebugging) println("-->> shiftIsDown " + shiftIsDown);
@@ -867,7 +867,7 @@ public void sendCoordsUDP(int x, int y) {
 }
 
 @Override
-  public void keyReleased() {
+public void keyReleased() {
   if (key == CODED && keyCode == SHIFT) {
     shiftIsDown = false;
     // if (isDebugging) println("-->> shiftIsDown " + shiftIsDown);

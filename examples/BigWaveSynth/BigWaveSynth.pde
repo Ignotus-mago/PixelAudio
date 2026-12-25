@@ -479,7 +479,6 @@ void audioMouseClick(int mx, int my) {
   sampleX = screenToSampleX(mx);
   sampleY = screenToSampleY(my);
   samplePos = mapper.lookupSignalPosShifted(sampleX, sampleY, 0);
-  renderSignal();
   float pan = map(sampleX, 0, width - 1, -1.0f, 1.0f);
   samplelen = playSample(samplePos, calcSampleLen(), 0.9f, samplerEnv, 1.0f, pan);
   int durationMS = (int)(samplelen/sampleRate * 1000);

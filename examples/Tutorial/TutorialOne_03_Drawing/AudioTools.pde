@@ -42,6 +42,7 @@ void ensureSamplerReady() {
   // updateAudioChain handles source changes. Reloading here would cut off release tails.
   if (pool == null) pool = new PASamplerInstrumentPool(playBuffer, sampleRate, poolSize, samplerMaxVoices, audioOut, defaultEnv);
   pool.setGain(samplerGain);
+  pool.setWrapAround(isWrapAround);
 }
 
 /**
@@ -337,7 +338,7 @@ void updateAudioChain(float[] sig) {
  * @param sched     an GestureSchedule with coordinate and timing information
  * @param params    a bundle of control parameters for granular synthesis
  */
-public void playGranularGesture(float buf[], GestureSchedule sched, GestureGranularParams params, float pitchRatio) {
+public void playGranularGesture(float[] buf, GestureSchedule sched, GestureGranularParams params, float pitchRatio) {
   // call mapper method lookupSignalPosArray to obtain an array of indices into buf, derived from points in sched
   int[] startIndices = mapper.lookupSignalPosArray(sched.points, totalShift, mapper.getSize());
   // calculate the pan for each grain, based on its x-coordinate

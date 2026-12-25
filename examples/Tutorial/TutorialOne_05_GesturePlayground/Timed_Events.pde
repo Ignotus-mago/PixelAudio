@@ -22,11 +22,11 @@ void scheduleSamplerBrushClick(SamplerBrush sb, int clickX, int clickY) {
 }
 
 public synchronized void storeSamplerCurveTL(
-  GestureSchedule sched, GestureGranularConfig snap, int startTime) {
+    GestureSchedule sched, GestureGranularConfig snap, int startTime) {
   int i = 0;
-  int eventDuration = isAdjustEnvelope
-    ? computeEnvDurationMs(sched, envNameFor(snap.env), noteDuration)
-    : snap.envDurationMs;
+  int eventDuration = snap.fitEnvelopeToBrush
+      ? computeEnvDurationMs(sched, envNameFor(snap.env), noteDuration)
+      : snap.envDurationMs;
   // we store the point and the current time + time offset, where timesMs[0] == 0
   for (PVector loc : sched.points) {
     int x = Math.round(loc.x);

@@ -216,6 +216,7 @@ float sustainLevel = 0.5f;      // 0..1
 float releaseTime = 0.1f;       // seconds
 ArrayList<ADSRParams> adsrList; // list of ADSR values
 boolean isRandomADSR = false;   // choose a random envelope from adsrList, or not
+boolean isWrapAround = true;    // allow playback to wrap around the audio buffer
 
 // interaction variables for audio
 ArrayList<TimedLocation> timeLocsArray;
@@ -254,7 +255,7 @@ public void setup() {
 
 // turn off audio processing when we exit
 @Override
-  public void stop() {
+public void stop() {
   if (synth != null) synth.close();
   if (minim != null) minim.stop();
   super.stop();
@@ -354,6 +355,12 @@ public void parseKey(char key, int keyCode) {
   case 'H': // show help and key commands in console
     showHelp();
     break;
+  case 'w':
+  case 'W': // toggle audio buffer wrap around
+    isWrapAround = !isWrapAround;
+    println("-- audio buffer wrap around is " + isWrapAround);
+    synth.setWrapAround(isWrapAround);
+    break;
   default:
     break;
   }
@@ -372,6 +379,7 @@ public void showHelp() {
   println(" * Press 'r' or 'R' to use the default envelope or a random envelope from a list.");
   println(" * Press 'd' to toggle doResample: if true, resample audio when fileSampleRate != audioOut.sampleRate()");
   println(" * Press 'h' or 'H' to show help and key commands in console.");
+  println(" * Press 'w' or 'W' to toggle audio buffer wrap around.");
 }
 
 	/**

@@ -263,6 +263,9 @@ public void parseKey(char key, int keyCode) {
     case 'b': case 'B':
         playBothBeatBrushes();
         break;
+    case 'd': case 'D':
+        playDoubleSamplerBeatBrush(64);
+        break;
     case 'w': case 'W':
         toggleWrapAround();
         break;
@@ -309,6 +312,7 @@ public void showHelp() {
     println(" * Press 's' or 'S' to play the Sampler beat brush.");
     println(" * Press 'g' or 'G' to play the Granular beat brush.");
     println(" * Press 'b' or 'B' to play both beat brushes together.");
+    println(" * Press 'd' or 'D' to play the Sampler beat brush twice, 64 samples apart.");
     println(" * Press 'w' or 'W' to toggle wrapAround for Sampler and Granular playback.");
     println(" * Press 'p' or 'P' to toggle point events between Sampler and Granular.");
     println(" * Press 'o' or 'O' to choose an audio file.");
@@ -490,6 +494,20 @@ void playSamplerBeatBrush() {
     storeTimedLocations(samplerTimeLocs, samplerBeatData.schedule, visualStartMillis(startSample,
             samplerPool.getCurrentSampleTime(), samplerPool.getSampleRate()));
     actionStatus = "Sampler brush: " + nf(samplerIntervalMs, 0, 3) + " ms";
+}
+
+void playDoubleSamplerBeatBrush(int offsetSamples) {
+    ensureReadyForPlayback();
+    activeBrushKind = BrushKind.SAMPLER;
+    long startSample = samplerPool.getCurrentSampleTime() + SCHEDULE_LEAD_SAMPLES;
+    scheduleSamplerBrush(samplerBeatBrush, samplerBeatData.schedule, startSample);
+    storeTimedLocations(samplerTimeLocs, samplerBeatData.schedule, visualStartMillis(startSample,
+            samplerPool.getCurrentSampleTime(), samplerPool.getSampleRate()));
+    startSample += offsetSamples;
+    scheduleSamplerBrush(samplerBeatBrush, samplerBeatData.schedule, startSample);
+    storeTimedLocations(samplerTimeLocs, samplerBeatData.schedule, visualStartMillis(startSample,
+            samplerPool.getCurrentSampleTime(), samplerPool.getSampleRate()));
+    actionStatus = "Sampler brush twice, " + offsetSamples + " samples apart";
 }
 
 void playGranularBeatBrush() {
@@ -788,7 +806,7 @@ void drawStatus() {
     textLeading(20);
     String status = audioStatus + "\n"
             + fileStatus + "\n"
-            + "Granular brush left, Sampler brush right\n"
+            + "Granular brush left (blue), Sampler brush right (yellow)\n"
             + "wrapAround: " + wrapAround
             + "    point synth: " + (pointUsesGranular ? "Granular" : "Sampler") + "\n"
             + "hover: " + hoverBrushKind.label
@@ -797,8 +815,8 @@ void drawStatus() {
             + "    gain target: " + instrumentGainTarget().label + "\n"
             + "Sampler gain: " + nf(samplerPool.getGainDb(), 0, 2) + " dB"
             + "    Granular gain: " + nf(granularSynth.getGlobalGainDb(), 0, 2) + " dB\n"
-            + "Sampler interval: " + nf(samplerIntervalMs, 0, 3) + " ms"
-            + "    Granular interval: " + nf(granularIntervalMs, 0, 3) + " ms\n"
+            + "Granular interval: " + nf(granularIntervalMs, 0, 3) + " ms"
+            + "    Sampler interval: " + nf(samplerIntervalMs, 0, 3) + " ms\n"
             + actionStatus;
     text(status, 28, 40, 532, 170);
     popStyle();

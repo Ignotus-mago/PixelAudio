@@ -409,8 +409,6 @@ public void draw() {
   if (isShowArgo2) image(argo2Image, 0, 0);
   if (isAnimating) {
     animate();
-    // TODO set isBufferStale when Argosy changes, not on every animation frame
-    // mostly done, but double check
     isBufferStale = true;
   }
   runTimeArray();    // animate audio event markers
@@ -845,6 +843,7 @@ public void runAnimationArray() {
       float panning = map(sampleX, 0, width, -0.8f, 0.8f);
       argo1SamplePos = getSamplePos(argo1, sampleX, sampleY, argo1Step);
       argo2SamplePos = getSamplePos(argo2, sampleX, sampleY, argo2Step);
+      // Refresh the signals before playing if the Argosies have changed.
       if (argo1Signal == null || argo2Signal == null || isBufferStale) {
         renderSignals();
         isBufferStale = false;

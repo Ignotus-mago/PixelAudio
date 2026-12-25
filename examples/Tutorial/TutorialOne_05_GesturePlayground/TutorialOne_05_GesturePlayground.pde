@@ -1,3 +1,5 @@
+import processing.event.MouseEvent;
+
 /**
  * GesturePlayground uses a GUI to provide a tour of curve drawing with an interface to the
  * two audio synthesis engines available in PixelAudio: the Sampler synth and the Granular synth.
@@ -31,7 +33,7 @@
  * with the geometry controls. You can also change the duration of the gesture and the number of
  * points in it with the Resample and Duration sliders. Finally, there's a Sampler Envelope menu
  * that will change the ADSR envelope of each sampler event point. The Duration (ms) control below
- * it sets the duration of a single click event. When isAdjustEnvelope is true (the default,
+ * it sets the duration of a single click event. When fitEnvelopeToBrush is true (the default,
  * toggled with the 'E' key), brush event durations are calculated from the gesture timing. When it
  * is false, the Duration (ms) control sets both click and brush event durations.
  *
@@ -167,7 +169,8 @@
  * Press 'l' or 'L' to toggle loading data to both image and audio buffers when you open either an image or an audio file.
  * Press 'f' or 'F' to toggle verbose output to the console.
  * Press 'o' to open an audio file.
- * Press 'r' or 'R' to reset synths to defaults
+ * Press 'r' to reset the hovered or active brush path and timing.
+ * Press 'R' to restore the current edit panel defaults.
  * Press 'q' to automatically set an active GRANULAR brush to have an optimized number of samples.
  * Press 's' to save display image to a PNG file.
  * Press 'S' to save audio buffer to a .wav file.
@@ -301,7 +304,6 @@ int grainDuration = 120;        // granular envelope duration in milliseconds
 // SampleInstrument setup
 int noteDuration = 1000;        // average sample synth note duration, milliseconds
 int envDuration = noteDuration; // current Sampler envelope duration
-boolean isAdjustEnvelope = true;
 int envMinDurationMs = 40;
 int envMaxDurationMs = 1280;
 int samplelen;                  // calculated sample synth note length, samples
@@ -532,7 +534,7 @@ public void setup() {
 	if (isRunWordGame) {
 		sampleRate = 48000;
 		multigen = loadWordGen(genWidth/4, genHeight/4);
-		daFile = "workflow_48Khz.wav";
+		daFile = "Body/workflow_48Khz.wav";
 	}
 	else {
 		multigen = HilbertGen.hilbertRowOrtho(6, 4, width/6, height/4);
@@ -840,7 +842,8 @@ public void mouseClicked() {
     if (hit.brush instanceof SamplerBrush) {
       SamplerBrush sb = (SamplerBrush) hit.brush;
       scheduleSamplerBrushClick(sb, x, y);
-    } else if (hit.brush instanceof GranularBrush) {
+    }
+    else if (hit.brush instanceof GranularBrush) {
       GranularBrush gb = (GranularBrush) hit.brush;
       scheduleGranularBrushClick(gb, x, y);
     }
@@ -854,7 +857,7 @@ public void mouseClicked() {
  * built-in keyPressed handler, forwards events to parseKey.
  */
 @Override
-  public void keyPressed() {
+public void keyPressed() {
   if (key != CODED) {
     parseKey(key, keyCode);
   } else {
@@ -881,134 +884,138 @@ public void mouseClicked() {
  * @param keyCode
  */
 public void parseKey(char key, int keyCode) {
-	String msg;
-	switch(key) {
-		case ' ': // spacebar triggers a brush if we're hovering over a brush, otherwise it triggers a point event
-			if (hoverBrush != null) {
-				if (hoverBrush instanceof SamplerBrush) {
-					SamplerBrush sb = (SamplerBrush) hoverBrush;
-					scheduleSamplerBrushClick(sb, clipToWidth(mouseX), clipToHeight(mouseY));
-				}
-				else if (hoverBrush instanceof GranularBrush) {
-					GranularBrush gb = (GranularBrush) hoverBrush;
-					scheduleGranularBrushClick(gb, clipToWidth(mouseX), clipToHeight(mouseY));
-				}
-			}
-		else {
-			handleClickOutsideBrush(clipToWidth(mouseX), clipToHeight(mouseY));
-		}
-		break;
-	case 'c': case 'C': // print the current configuration status to the console
-		printGConfigStatus();
-		break;
-	case 't': // switch between Granular and Sampler editing and playing
-		if (drawingMode == DrawingMode.DRAW_EDIT_GRANULAR) {
-			setMode(DrawingMode.DRAW_EDIT_SAMPLER);
-			controlWindow.setTitle("Sampler Synth");
-		}
-		else if (drawingMode == DrawingMode.DRAW_EDIT_SAMPLER) {
-			setMode(DrawingMode.PLAY_ONLY);
-			controlWindow.setTitle("Play Only: Both Synths");
-		}
-		else if (drawingMode == DrawingMode.PLAY_ONLY) {
-			setMode(DrawingMode.DRAW_EDIT_GRANULAR);
-			controlWindow.setTitle("Granular Synth");
-		}
-		println("---> mode is "+ drawingMode.toString());
-		break;
-	case 'z': // change the drawing mode of the hover brush
-	    AudioBrush changed = null;
-	    if (hoverBrush != null) {
-	        changed = toggleHoveredBrushType();
-		    syncDrawingModeToBrush(changed);
-	    }
-	    else if (activeBrush != null) {
-	        changed = toggleActiveBrushType();
-		    syncDrawingModeToBrush(changed);
-	    }
-	    else {
-	        handleClickOutsideBrush(clipToWidth(mouseX), clipToHeight(mouseY));
-	    }
-	    break;
-	case 'd': // toggle doPlayOnDraw to play when a drawing gesture ends or not
-		doPlayOnDraw = !doPlayOnDraw;
-		println("-- play on draw is "+ doPlayOnDraw);
-		break;
-	case 'E': // toggle calculating envelope duration from brush points or setting it to envDuration
-		isAdjustEnvelope = !isAdjustEnvelope;
-		if (drawingMode == DrawingMode.DRAW_EDIT_SAMPLER) envFitToBrushCheck.setSelected(isAdjustEnvelope);
-		println("-- isAdjustEnvelope is "+ isAdjustEnvelope);
-		break;
-	case 'p': // jitter the pitch of granular gestures
-		usePitchedGrains = !usePitchedGrains;
-		msg = (usePitchedGrains) ? " jitter granular pitch." : " steady granular pitch.";
-		println("-- Play granular synth with "+ msg);
-		break;
-	case 'j': // turn audio and image blending on or off
-		isBlending = !isBlending;
-		println("-- isBlending is "+ isBlending +" (images blend only if chan = ChannelNames.ALL)");
-		break;
-	case 'k': // apply the hue and saturation in the colors array to mapImage (not to baseImage)
-		refreshMapImageFromBase();
-		mapImage.loadPixels();
-		applyColorShifted(colors, mapImage.pixels, mapper.getImageToSignalLUT(), totalShift);
-		mapImage.updatePixels();
-		break;
-	case 'K': // apply hue and saturation in colors to baseImage and mapImage
-		baseImage.loadPixels();
-		applyColor(colors, baseImage.pixels, mapper.getImageToSignalLUT());
-		baseImage.updatePixels();
-		refreshMapImageFromBase();
-		break;
-	case 'l': case 'L': // toggle loading data to both image and audio buffers when you open either an image or an audio file
-		isLoadToBoth = !isLoadToBoth;
-		println(isLoadToBoth ? "-- load to both image and audio" : "-- load only to image or audio");
-		break;
-	case 'f': case 'F': // toggle verbose output to the console
-		isVerbose = !isVerbose;
-		println("-- isVerbose == "+ isVerbose);
-		break;
-	case 'o': // open an audio file
-		chooseFile();
-		break;
-	case 'r': case 'R': // reset synths to defaults
-		resetToDefaults();
-		break;
-	case 'q': // automatically set an active GRANULAR brush to have an optimized number of samples
-		if (activeBrush instanceof SamplerBrush) {
-			println("-- please choose a Granular Brush to adjust resampling and duration values.");
-			return;
-		}
-		printGOptHints(hopScale);
-		println("-- optimized grain count is "+ this.optGrainCount);
-		if (activeBrush != null) {
-			activeBrush.cfg().resampleCount = optGrainCount;
-			syncGuiFromConfig();
-		}
-		break;
-	case 's': // save display image to a PNG file
-		saveToImage();
-		break;
-	case 'S': // save audio buffer to a .wav file
-		saveToAudio();
-		break;
-	case 'x': // delete the current active brush shape or the oldest brush shape
-		if (hoverBrush != null) {
-			removeHoverBrush();
-		}
-		else {
-			removeOldestBrush();
-		}
-		break;
-	case 'X': // delete the most recent brush shape
-		removeNewestBrush();
-		break;
-	case 'h': case 'H': // show help message
-		showHelp();
-		break;
-	default:
-		break;
-	}
+  String msg;
+  switch(key) {
+  case ' ': // spacebar triggers a brush if we're hovering over a brush, otherwise it triggers a point event
+    if (hoverBrush != null) {
+      if (hoverBrush instanceof SamplerBrush) {
+        SamplerBrush sb = (SamplerBrush) hoverBrush;
+        scheduleSamplerBrushClick(sb, clipToWidth(mouseX), clipToHeight(mouseY));
+      }
+      else if (hoverBrush instanceof GranularBrush) {
+        GranularBrush gb = (GranularBrush) hoverBrush;
+        scheduleGranularBrushClick(gb, clipToWidth(mouseX), clipToHeight(mouseY));
+      }
+    }
+    else {
+      handleClickOutsideBrush(clipToWidth(mouseX), clipToHeight(mouseY));
+    }
+    break;
+  case 'c': case 'C': // print the current configuration status to the console
+    printGConfigStatus();
+    break;
+  case 't': // switch between Granular and Sampler editing and playing
+    if (drawingMode == DrawingMode.DRAW_EDIT_GRANULAR) {
+      setMode(DrawingMode.DRAW_EDIT_SAMPLER);
+      controlWindow.setTitle("Sampler Synth");
+    }
+    else if (drawingMode == DrawingMode.DRAW_EDIT_SAMPLER) {
+      setMode(DrawingMode.PLAY_ONLY);
+      controlWindow.setTitle("Play Only: Both Synths");
+    }
+    else if (drawingMode == DrawingMode.PLAY_ONLY) {
+      setMode(DrawingMode.DRAW_EDIT_GRANULAR);
+      controlWindow.setTitle("Granular Synth");
+    }
+    println("---> mode is "+ drawingMode.toString());
+    break;
+  case 'z': // change the drawing mode of the hover brush
+      AudioBrush changed = null;
+      if (hoverBrush != null) {
+          changed = toggleHoveredBrushType();
+        syncDrawingModeToBrush(changed);
+      }
+      else if (activeBrush != null) {
+          changed = toggleActiveBrushType();
+        syncDrawingModeToBrush(changed);
+      }
+      else {
+          handleClickOutsideBrush(clipToWidth(mouseX), clipToHeight(mouseY));
+      }
+      break;
+  case 'd': // toggle doPlayOnDraw to play when a drawing gesture ends or not
+    doPlayOnDraw = !doPlayOnDraw;
+    println("-- play on draw is "+ doPlayOnDraw);
+    break;
+  case 'E': // toggle calculating envelope duration from brush points or setting it to envDurationMs
+    if (drawingMode != DrawingMode.DRAW_EDIT_SAMPLER) break;
+    gConfig.fitEnvelopeToBrush = !gConfig.fitEnvelopeToBrush;
+    envFitToBrushCheck.setSelected(gConfig.fitEnvelopeToBrush);
+    println("-- Fit to brush is " + gConfig.fitEnvelopeToBrush);
+    break;
+  case 'p': // jitter the pitch of granular gestures
+    usePitchedGrains = !usePitchedGrains;
+    msg = (usePitchedGrains) ? " jitter granular pitch." : " steady granular pitch.";
+    println("-- Play granular synth with "+ msg);
+    break;
+  case 'j': // turn audio and image blending on or off
+    isBlending = !isBlending;
+    println("-- isBlending is "+ isBlending +" (images blend only if chan = ChannelNames.ALL)");
+    break;
+  case 'k': // apply the hue and saturation in the colors array to mapImage (not to baseImage)
+    refreshMapImageFromBase();
+    mapImage.loadPixels();
+    applyColorShifted(colors, mapImage.pixels, mapper.getImageToSignalLUT(), totalShift);
+    mapImage.updatePixels();
+    break;
+  case 'K': // apply hue and saturation in colors to baseImage and mapImage
+    baseImage.loadPixels();
+    applyColor(colors, baseImage.pixels, mapper.getImageToSignalLUT());
+    baseImage.updatePixels();
+    refreshMapImageFromBase();
+    break;
+  case 'l': case 'L': // toggle loading data to both image and audio buffers when you open either an image or an audio file
+    isLoadToBoth = !isLoadToBoth;
+    println(isLoadToBoth ? "-- load to both image and audio" : "-- load only to image or audio");
+    break;
+  case 'f': case 'F': // toggle verbose output to the console
+    isVerbose = !isVerbose;
+    println("-- isVerbose == "+ isVerbose);
+    break;
+  case 'o': // open an audio file
+    chooseFile();
+    break;
+  case 'R': // restore current edit panel defaults
+    resetEditPanelDefaults();
+    break;
+  case 'r': // reset path and timing on the hovered or active brush
+    resetBrushPathAndTiming(hoverBrush != null ? hoverBrush : activeBrush);
+    break;
+  case 'q': // automatically set an active GRANULAR brush to have an optimized number of samples
+    if (activeBrush instanceof SamplerBrush) {
+      println("-- please choose a Granular Brush to adjust resampling and duration values.");
+      return;
+    }
+    printGOptHints(hopScale);
+    println("-- optimized grain count is "+ this.optGrainCount);
+    if (activeBrush != null) {
+      activeBrush.cfg().resampleCount = optGrainCount;
+      syncGuiFromConfig();
+    }
+    break;
+  case 's': // save display image to a PNG file
+    saveToImage();
+    break;
+  case 'S': // save audio buffer to a .wav file
+    saveToAudio();
+    break;
+  case 'x': // delete the current active brush shape or the oldest brush shape
+    if (hoverBrush != null) {
+      removeHoverBrush();
+    }
+    else {
+      removeOldestBrush();
+    }
+    break;
+  case 'X': // delete the most recent brush shape
+    removeNewestBrush();
+    break;
+  case 'h': case 'H': // show help message
+    showHelp();
+    break;
+  default:
+    break;
+  }
 }
 
 /**
@@ -1024,7 +1031,7 @@ public void showHelp() {
   println(" * Press 't' to switch between Granular and Sampler editing and playing.");
   println(" * Press 'z' to change the drawing mode of the hover brush.");
   println(" * Press 'd' to toggle doPlayOnDraw to play when a drawing gesture ends or not.");
-  println(" * Press 'E' to toggle calculating envelope duration from brush points or setting it to envDuration.");
+  println(" * Press 'E' to toggle calculating envelope duration from brush points or setting it to envDurationMs.");
   println(" * Press 'p' to jitter the pitch of granular gestures.");
   println(" * Press 'j' to turn audio and image blending on or off.");
   println(" * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).");
@@ -1032,7 +1039,8 @@ public void showHelp() {
   println(" * Press 'l' or'L' to toggle loading data to both image and audio buffers when you open either an image or an audio file.");
   println(" * Press 'f' or 'F' to toggle verbose output to the console.");
   println(" * Press 'o' to open an audio file.");
-  println(" * Press 'r' or 'R' to reset synths to defaults.");
+  println(" * Press 'r' to reset path and timing on the hovered brush, or the active brush if none is hovered.");
+  println(" * Press 'R' to restore current edit panel defaults (edit modes only).");
   println(" * Press 'q' to automatically set an active GRANULAR brush to have an optimized number of samples.");
   println(" * Press 's' to save display image to a PNG file.");
   println(" * Press 'S' to save audio buffer to a .wav file.");

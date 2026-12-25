@@ -514,7 +514,7 @@ void updateAudioChain(float[] sig) {
  * @param sched     an GestureSchedule with coordinate and timing information
  * @param params    a bundle of control parameters for granular synthesis
  */
-public void playGranularGesture(float buf[], GestureSchedule sched, GestureGranularParams params, float pitchRatio) {
+public void playGranularGesture(float[] buf, GestureSchedule sched, GestureGranularParams params, float pitchRatio) {
   if (sched == null || sched.isEmpty()) return;
   float[] source = (buf != null) ? buf : backingGranularSignal();
   int sourceLen = (source != null && source.length > 0) ? source.length : mapper.getSize();

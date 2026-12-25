@@ -220,6 +220,7 @@ float sustainLevel = 0.25f;     // 0..1
 float releaseTime = 0.1f;       // seconds
 ArrayList<ADSRParams> adsrList; // list of ADSR values
 boolean isRandomADSR = false;   // choose a random envelope from adsrList, or not
+boolean isWrapAround = true;    // allow playback to wrap around the audio buffer
 float pitchScaling = 1.0f;      // factor for changing pitch
 float defaultPitchScaling = 1.0f;
 float lowPitchScaling = 0.5f;
@@ -453,7 +454,7 @@ public void mouseReleased() {
  * built-in keyPressed handler, forwards events to parseKey.
  */
 @Override
-  public void keyPressed() {
+public void keyPressed() {
   if (key != CODED) {
     parseKey(key, keyCode);
   } else {

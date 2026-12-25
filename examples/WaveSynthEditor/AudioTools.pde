@@ -72,7 +72,6 @@ void updateAudioChain(float[] sig, float bufferSampleRate) {
   // 5) Propagate into synths (adjust to your actual API)
   if (pool != null) {
     pool.setBuffer(audioBuffer, bufferSampleRate);
-    pool.setWrapAround(isWrapAround);
   }
 }
 

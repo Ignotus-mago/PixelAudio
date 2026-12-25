@@ -21,7 +21,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * {@link WindowedBuffer} buffer traversal code is marked with {@code // *** WindowedBuffer support *** //}.
  * </p>
  *
- * KEY COMMANDS 
+ * KEY COMMANDS
  *
  * ----- Audio Gain -----
  * Press UP ARROW to increase audio output volume by 1.0 or 3.0 dB (+shift).
@@ -110,12 +110,12 @@ import net.paulhertz.pixelaudio.sampler.*;
  *   Ignore Sound.inputDevice() and Sound.outputDevice(), use the System Settings instead.
  *   Set Output to BlackHole 16ch
  *   Set Input to your external audio hardware, for an external mic: mine is Volt2
- *   
+ *
  * Then in Max Audio Status control panel:
  *   Set Input Device to BlackHole 16ch
  *   Set Output Device to your external audio hardware, e.g. Volt2
  *   To receive audio from Processing, create a patcher that gets signals
  *   from an adc~, route the adc~ to some sort of effects and out to a dac~.
- * 
+ *
  * @see Bagatelle
  */

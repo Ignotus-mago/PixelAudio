@@ -225,6 +225,7 @@ public void keyPressed() {
       rate = wavesynth.getWidth() * wavesynth.getHeight();
     }
     wavesynth.setSampleRate(rate);
+    wavesynth.renderFrame(step);
     println("----- WaveSynth sample rate is set to "+ wavesynth.getSampleRate());
     break;
   case 'R': // set the internal sample rate of the WaveSynth to mapSize

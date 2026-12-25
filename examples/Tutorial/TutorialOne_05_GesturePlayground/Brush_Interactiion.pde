@@ -137,42 +137,44 @@ GranularBrush toGranularBrush(AudioBrush brush) {
  * oldIndex should be the index in the old brush's own list.
  */
 void replaceBrush(AudioBrush oldBrush, AudioBrush newBrush, int oldIndex) {
-  if (oldBrush == null || newBrush == null || oldBrush == newBrush) return;
-  boolean wasHover  = (hoverBrush == oldBrush);
-  boolean wasActive = (activeBrush == oldBrush);
-  // 1) Remove from old typed list
-  if (oldBrush instanceof GranularBrush) {
-    GranularBrush gbOld = (GranularBrush) oldBrush;
-    removeGranularBrush(gbOld, oldIndex);
-  } else if (oldBrush instanceof SamplerBrush) {
-    SamplerBrush sbOld = (SamplerBrush) oldBrush;
-    removeSamplerBrush(sbOld, oldIndex);
-  }
-  // 2) Add to new typed list
-  int newIndex = -1;
-  if (newBrush instanceof GranularBrush) {
-    GranularBrush gbNew = (GranularBrush) newBrush;
-    newIndex = appendGranularBrush(gbNew);
-  } else if (newBrush instanceof SamplerBrush) {
-    SamplerBrush sbNew = (SamplerBrush) newBrush;
-    newIndex = appendSamplerBrush(sbNew);
-  }
-  // 3) Restore hover state
-  if (wasHover) {
-    hoverBrush = newBrush;
-    hoverIndex = newIndex;
-  }
-  // 4) Restore active state
-  if (wasActive) {
-    setActiveBrush(newBrush, newIndex);
-  }
-  if (isVerbose) {
-    println("-- converted "
-      + oldBrush.getClass().getSimpleName()
-      + " -> "
-      + newBrush.getClass().getSimpleName()
-      + " at index " + newIndex);
-  }
+    if (oldBrush == null || newBrush == null || oldBrush == newBrush) return;
+    boolean wasHover  = (hoverBrush == oldBrush);
+    boolean wasActive = (activeBrush == oldBrush);
+    // 1) Remove from old typed list
+    if (oldBrush instanceof GranularBrush) {
+      GranularBrush gbOld = (GranularBrush) oldBrush;
+        removeGranularBrush(gbOld, oldIndex);
+    }
+    else if (oldBrush instanceof SamplerBrush) {
+      SamplerBrush sbOld = (SamplerBrush) oldBrush;
+        removeSamplerBrush(sbOld, oldIndex);
+    }
+    // 2) Add to new typed list
+    int newIndex = -1;
+    if (newBrush instanceof GranularBrush) {
+      GranularBrush gbNew = (GranularBrush) newBrush;
+        newIndex = appendGranularBrush(gbNew);
+    }
+    else if (newBrush instanceof SamplerBrush) {
+      SamplerBrush sbNew = (SamplerBrush) newBrush;
+        newIndex = appendSamplerBrush(sbNew);
+    }
+    // 3) Restore hover state
+    if (wasHover) {
+        hoverBrush = newBrush;
+        hoverIndex = newIndex;
+    }
+    // 4) Restore active state
+    if (wasActive) {
+        setActiveBrush(newBrush, newIndex);
+    }
+    if (isVerbose) {
+        println("-- converted "
+            + oldBrush.getClass().getSimpleName()
+            + " -> "
+            + newBrush.getClass().getSimpleName()
+            + " at index " + newIndex);
+    }
 }
 
 	/**

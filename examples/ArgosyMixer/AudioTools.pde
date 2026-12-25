@@ -47,6 +47,7 @@ public void audioMouseClick(int x, int y) {
   argo1SamplePos = getSamplePos(argo1, x, y, argo1Step);
   argo2SamplePos = getSamplePos(argo2, x, y, argo2Step);
   panning = map(sampleX, 0, width, -0.8f, 0.8f);
+  // Refresh the signals before playing if the Argosies have changed.
   if (argo1Signal == null || argo2Signal == null || isBufferStale) {
     renderSignals();
     isBufferStale = false;

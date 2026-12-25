@@ -39,18 +39,18 @@ public void fileSelected(File selectedFile) {
  * @param audioFile    an audio file
  */
 public void loadAudioFile(File audioFile) {
-  // read audio file into our MultiChannelBuffer
-  float fileSampleRate = minim.loadFileIntoBuffer(audioFile.getAbsolutePath(), playBuffer);
-  // sampleRate > 0 means we read audio from the file
-  if (fileSampleRate > 0) {
-    // resize the buffer to mapSize, if necessary -- signal will not be overwritten
-    if (playBuffer.getBufferSize() != mapper.getSize()) playBuffer.setBufferSize(mapper.getSize());
-    // read a copy of channel 0 of the buffer into audioSignal, truncated or padded to fit mapSize
-    audioSignal = Arrays.copyOf(playBuffer.getChannel(0), mapSize);
-    synth.setBuffer(audioSignal, fileSampleRate);
-    audioLength = audioSignal.length;
-    writeAudioToImage(audioSignal, mapper, mapImage, chan);
+  MultiChannelBuffer loaded = new MultiChannelBuffer(1024, 1);
+  float fileSampleRate = minim.loadFileIntoBuffer(audioFile.getAbsolutePath(), loaded);
+  if (fileSampleRate <= 0 || loaded.getBufferSize() == 0) {
+    println("-- Unable to load audio: " + audioFile.getName());
+    return;
   }
+  loaded.setBufferSize(mapper.getSize());
+  playBuffer = loaded;
+  audioSignal = Arrays.copyOf(playBuffer.getChannel(0), mapSize);
+  synth.setBuffer(audioSignal, fileSampleRate);
+  audioLength = audioSignal.length;
+  writeAudioToImage(audioSignal, mapper, mapImage, chan);
 }
 
 /**

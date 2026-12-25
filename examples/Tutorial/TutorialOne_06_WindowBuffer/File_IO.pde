@@ -141,51 +141,48 @@ public void fileSelected(File selectedFile) {
  * @param audFile    an audio file
  */
 public void loadAudioFile(File audFile) {
-    if (isDebugging) println("-- local loadAudioFile ");
-    boolean wasAnimating = isAnimating;
-    boolean wasWindowing = isWindowing;
-    boolean wasBlending = isBlending;
-    isAnimating = false;
-    isWindowing = false;
-    isBlending = false;
-    // hard stop old sampler/granular activity before replacing buffers
+        if (isDebugging) println("-- local loadAudioFile ");
+  MultiChannelBuffer buff = new MultiChannelBuffer(1024, 1);
+  float inputRate = minim.loadFileIntoBuffer(audFile.getAbsolutePath(), buff);
+  if (inputRate <= 0 || buff.getBufferSize() == 0) {
+    println("-- Unable to load file. File may be empty, wrong format, or damaged.");
+    return;
+  }
+  fileSampleRate = inputRate;
+  float[] sig;
+  // load the audio file and resample it if necessary
+  if (fileSampleRate != audioOut.sampleRate() && doResample) {
+    sig = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
+    bufferSampleRate = audioOut.sampleRate();
+  }
+  else {
+    sig = Arrays.copyOf(buff.getChannel(0), buff.getBufferSize());
+    bufferSampleRate = fileSampleRate;
+  }
+  this.audioFileLength = sig.length;
+  if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate
+      +", buffer sample rate = "+ bufferSampleRate
+      +", audio output sample rate = "+ audioOut.sampleRate());
+  boolean wasAnimating = isAnimating;
+  boolean wasWindowing = isWindowing;
+  boolean wasBlending = isBlending;
+  isAnimating = false;
+  isWindowing = false;
+  isBlending = false;
+  try {
     suspendWindowAudio();
-    // now the standard calls for loading audio from a file
-    MultiChannelBuffer buff = new MultiChannelBuffer(1024, 1);
-    fileSampleRate =  minim.loadFileIntoBuffer(audFile.getAbsolutePath(), buff);
-    if (fileSampleRate <= 0) {
-        println("-- Unable to load file. File may be empty, wrong format, or damaged.");
-        isBlending = wasBlending;
-        isAnimating = wasAnimating;
-        isWindowing = wasWindowing;
-        return;
-    }
-    float[] sig;
-    // load the audio file and resample it if necessary
-    if (fileSampleRate != audioOut.sampleRate() && doResample) {
-        sig = AudioUtility.resampleMonoToOutput(buff.getChannel(0), fileSampleRate, audioOut);
-        bufferSampleRate = audioOut.sampleRate();
-    }
-    else {
-        sig = Arrays.copyOf(buff.getChannel(0), buff.getBufferSize());
-        bufferSampleRate = fileSampleRate;
-    }
-    this.audioFileLength = sig.length;
-    if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate
-            +", buffer sample rate = "+ bufferSampleRate
-            +", audio output sample rate = "+ audioOut.sampleRate());
-    // WindowBuffer replaces the full backing source; blending is intentionally disabled.
+    // Replace the full backing source.
     updateAudioChain(sig, bufferSampleRate);
-    // update dependent audio sources
     if (isLoadToBoth) {
-        if (isVerbose) println("-- loading transcoded audio to display image\n");
-        renderAudioToMapImage(chan, 0);   // or writeAudioToImage(audioSignal, mapper, mapImage, chan)
-        commitMapImageToBaseImage();
+      if (isVerbose) println("-- loading transcoded audio to display image\n");
+      renderAudioToMapImage(chan, 0);
+      commitMapImageToBaseImage();
     }
-    // restore state
+  } finally {
     isBlending = wasBlending;
     isAnimating = wasAnimating;
     isWindowing = wasWindowing;
+  }
 }
 
 /**
@@ -195,45 +192,51 @@ public void loadAudioFile(File audFile) {
  * @param imgFile    an image file
  */
 public void loadImageFile(File imgFile) {
-    PImage img = loadImage(imgFile.getAbsolutePath());
-    // stash information about the image in imgFileWidth, imageFileHeight for future use
-    imageFileWidth = img.width;
-    imageFileHeight = img.height;
-    // calculate w and h for copying image to display (mapImage)
-    int w = img.width > mapImage.width ? mapImage.width : img.width;
-    int h = img.height > mapImage.height ? mapImage.height : img.height;
-    if (chan == PixelAudioMapper.ChannelNames.ALL) {
-        if (isBlending) {
-            PImage dest = mapImage;
-            PImage src = img;
-            src.loadPixels();
-            for (int i = 0; i < src.pixels.length; i++) {
-                int pixel = src.pixels[i];
-                src.pixels[i] = setAlphaWithBlack(pixel, 96);
-            }
-            src.updatePixels();
-            dest.blend(src, 0, 0, src.width, src.height, 0, 0, dest.width, dest.height, BLEND);
-        }
-        else {
-            // copy the image directly using Processing copy command
-            mapImage.copy(img, 0, 0, w, h, 0, 0, w, h);
-        }
+  PImage img = loadImage(imgFile.getAbsolutePath());
+  if (img == null || img.width <= 0 || img.height <= 0) {
+    println("-- Unable to load image: " + imgFile.getName());
+    return;
+  }
+  // stash information about the image in imgFileWidth, imageFileHeight for future use
+  imageFileWidth = img.width;
+  imageFileHeight = img.height;
+  // calculate w and h for copying image to display (mapImage)
+  int w = img.width > mapImage.width ? mapImage.width : img.width;
+  int h = img.height > mapImage.height ? mapImage.height : img.height;
+  if (chan == PixelAudioMapper.ChannelNames.ALL) {
+    if (isBlending) {
+      PImage dest = mapImage;
+      PImage src = img;
+      src.loadPixels();
+      for (int i = 0; i < src.pixels.length; i++) {
+        int pixel = src.pixels[i];
+        src.pixels[i] = setAlphaWithBlack(pixel, 96);
+      }
+      src.updatePixels();
+      dest.blend(src, 0, 0, src.width, src.height, 0, 0, dest.width, dest.height, BLEND);
     }
     else {
-        // copy only specified channels of the new image
-        PImage mixImage = createImage(w, h, RGB);
-        mixImage.copy(mapImage, 0, 0, w, h, 0, 0, w, h);
-        img.loadPixels();
-        mixImage.loadPixels();
-        mixImage.pixels = PixelAudioMapper.pushChannelToPixel(img.pixels, mixImage.pixels, chan);
-        mixImage.updatePixels();
-        mapImage.copy(mixImage, 0, 0, w, h, 0, 0, w, h);
+      // copy the image directly using Processing copy command
+      mapImage.copy(img, 0, 0, w, h, 0, 0, w, h);
     }
-    if (isLoadToBoth) {
-        commitMapImageToAudio();
-    } else {
-        commitMapImageToBaseImage();
-    }
+  }
+  else {
+    // copy only specified channels of the new image
+    PImage mixImage = createImage(w, h, RGB);
+    mixImage.copy(mapImage, 0, 0, w, h, 0, 0, w, h);
+    PImage sourceRegion = img.get(0, 0, w, h);
+    sourceRegion.loadPixels();
+    mixImage.loadPixels();
+    mixImage.pixels = PixelAudioMapper.pushChannelToPixel(sourceRegion.pixels, mixImage.pixels, chan);
+    mixImage.updatePixels();
+    mapImage.copy(mixImage, 0, 0, w, h, 0, 0, w, h);
+  }
+  if (isLoadToBoth) {
+    commitMapImageToAudio();
+  }
+  else {
+    commitMapImageToBaseImage();
+  }
 }
 
 /**

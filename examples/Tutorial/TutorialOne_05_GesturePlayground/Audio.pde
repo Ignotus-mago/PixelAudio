@@ -188,7 +188,7 @@ void runSamplerPointEvent(int x, int y) {
 void runGranularPointEvent(int x, int y) {
   ensureGranularReady();
   float hopMsF = Math.round(AudioUtility.samplesToMillis(hopSamples, sampleRate));
-  final int grainCount = Math.max(1, (int) Math.round(granPointDurationMs / hopMsF));
+  final int grainCount = useLinearPointTraversal ?  (int) Math.round(granPointDurationMs/hopMsF) : (int) Math.round(granPointDurationMs/hopMsF);
   if (isDebugging) println("-- granular point burst with grainCount = "+ grainCount);
   ArrayList<PVector> path = new ArrayList<>(grainCount);
   int[] timing = new int[grainCount];
@@ -196,7 +196,8 @@ void runGranularPointEvent(int x, int y) {
   for (int i = 0; i < grainCount; i++) {
     if (useLinearPointTraversal) {
       path.add(getCoordFromSignalPos(signalPos + hopSamples * i));
-    } else {
+    }
+    else {
       path.add(this.jitterCoord(x, y, 3));
     }
     timing[i] = Math.round(i * hopMsF);
@@ -207,8 +208,8 @@ void runGranularPointEvent(int x, int y) {
   curve.setTimeStamp(startTime);
   GestureSchedule sched = curve.getAllPointsSchedule();
   float[] buf = (granSignal != null) ? granSignal : audioSignal;
-  playGranularGesture(buf, sched, gParamsFixed);
-  storeGranularCurveTL(sched, startTime, false);
+    playGranularGesture(buf, sched, gParamsFixed);
+    storeGranularCurveTL(sched, startTime, false);
   if (isVerbose) println("----- granular point event, signalPos = " + signalPos);
   return;
 }
@@ -221,7 +222,7 @@ void runGranularPointEvent(int x, int y) {
  * @param sched     GestureSchedule (points + times) for grains
  * @param params    core parameters for granular synthesis
  */
-public void playGranularGesture(float buf[], GestureSchedule sched, GestureGranularParams params) {
+public void playGranularGesture(float[] buf, GestureSchedule sched, GestureGranularParams params) {
   // get the position of each grain we're going to play as an array of indices into the audio buffer
   int[] startIndices = mapper.lookupSignalPosArray(sched.points, totalShift, mapper.getSize());
   //println("---> startIndices[0] = "+ startIndices[0] +" for "+ sched.points.get(0).x, sched.points.get(0).y, totalShift, mapper.getSize());
@@ -440,7 +441,8 @@ int computeEnvDurationMs(GestureSchedule sched, String envName, int fallbackMs) 
   default:
     factor = 3.0f;
   }
-  return constrain(Math.round(avgStepMs * factor), envMinDurationMs, envMaxDurationMs);
+  return PApplet.constrain(
+      Math.round(avgStepMs * factor), envMinDurationMs, envMaxDurationMs);
 }
 
 /**

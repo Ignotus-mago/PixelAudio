@@ -249,26 +249,26 @@ void setActiveBrush(AudioBrush brush) {
 }
 
 void setActiveBrush(AudioBrush brush, int idx) {
-	if (brush == null) return;
-	if (brush instanceof GranularBrush) {
-		GranularBrush gb = (GranularBrush) brush;
-		activeBrush = gb;
-		activeGranularBrush = gb;
-		activeGranularIndex = idx;
-		activeSamplerBrush = null;
-		activeSamplerIndex = -1;
-	}
-	else if (brush instanceof SamplerBrush) {
-		SamplerBrush sb = (SamplerBrush) brush;
-		activeBrush = sb;
-		activeSamplerBrush = sb;
-		activeSamplerIndex = idx;
-		activeGranularBrush = null;
-		activeGranularIndex = -1;
-	}
-	gConfig = brush.cfg();
-	recomputeUIBaselinesFromActiveBrush();
-	syncGuiFromConfig();
+  if (brush == null) return;
+  if (brush instanceof GranularBrush) {
+    GranularBrush gb = (GranularBrush) brush;
+    activeBrush = gb;
+    activeGranularBrush = gb;
+    activeGranularIndex = idx;
+    activeSamplerBrush = null;
+    activeSamplerIndex = -1;
+  }
+  else if (brush instanceof SamplerBrush) {
+    SamplerBrush sb = (SamplerBrush) brush;
+    activeBrush = sb;
+    activeSamplerBrush = sb;
+    activeSamplerIndex = idx;
+    activeGranularBrush = null;
+    activeGranularIndex = -1;
+  }
+  gConfig = brush.cfg();
+  recomputeUIBaselinesFromActiveBrush();
+  syncGuiFromConfig();
 }
 
 	/**
@@ -345,7 +345,8 @@ public void drawBrushes(List<? extends AudioBrush> brushes, int readyColor, int 
       fill = selectedColor;
       brush.setEpsilon(b.cfg().rdpEpsilon);
       brush.setCurveSteps(b.cfg().curveSteps);
-    } else if (isHover) {
+    }
+    else if (isHover) {
       fill = hoverColor;
     }
     GestureGranularConfig.PathMode pm = b.cfg().pathMode;
@@ -353,23 +354,25 @@ public void drawBrushes(List<? extends AudioBrush> brushes, int readyColor, int 
     int w = 1, d = 5;
     int lc = isSelected ? lineColor : dimLineColor;
     int cc = isSelected ? circleColor : dimCircleColor;
-    switch (pm) {
+    // new feature, turn points off when not editable
+    if (isEditable()) {
+      switch (pm) {
       case REDUCED_POINTS:
         PACurveUtility.lineDraw(this, brush.getReducedPoints(), lc, w);
-      PACurveUtility.pointsDraw(this, brush.getReducedPoints(), cc, d);
-      break;
-    case CURVE_POINTS:
-      PACurveUtility.lineDraw(this, brush.getCurvePoints(), lc, w);
-      PACurveUtility.pointsDraw(this, brush.getCurvePoints(), cc, d);
-      break;
-    case ALL_POINTS:
-      PACurveUtility.lineDraw(this, brush.getAllPoints(), lc, w);
-      PACurveUtility.pointsDraw(this, brush.getAllPoints(), cc, d);
-      break;
-    default:
-      {
+        PACurveUtility.pointsDraw(this, brush.getReducedPoints(), cc, d);
+        break;
+      case CURVE_POINTS:
+        PACurveUtility.lineDraw(this, brush.getCurvePoints(), lc, w);
+        PACurveUtility.pointsDraw(this, brush.getCurvePoints(), cc, d);
+        break;
+      case ALL_POINTS:
         PACurveUtility.lineDraw(this, brush.getAllPoints(), lc, w);
         PACurveUtility.pointsDraw(this, brush.getAllPoints(), cc, d);
+        break;
+      default: {
+        PACurveUtility.lineDraw(this, brush.getAllPoints(), lc, w);
+        PACurveUtility.pointsDraw(this, brush.getAllPoints(), cc, d);
+      }
       }
     }
   }

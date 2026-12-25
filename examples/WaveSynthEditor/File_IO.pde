@@ -28,7 +28,7 @@ public void fileSelectedOpen(File selection) {
   isAnimating = oldIsAnimating;
 }
 
-void syncEditorAfterWaveSynthLoad() {
+private void syncEditorAfterWaveSynthLoad() {
   animSteps = wavesynth.getAnimSteps();
   animStop = wavesynth.getStop();
   comments = wavesynth.getComments();

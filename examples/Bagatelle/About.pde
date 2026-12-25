@@ -1,15 +1,15 @@
 /**
- * Bagatelle is an experimental real time performance application, with an editing GUI, presets, 
- * and JSON files for persistent brushstroke and audio configuration data. It was used in performance 
+ * Bagatelle is an experimental real time performance application, with an editing GUI, presets,
+ * and JSON files for persistent brushstroke and audio configuration data. It was used in performance
  * at the Outside the Box New Music Festival at Southern Illinois University, Carbondale, March 2026.
  * We played Christopher Walczak's composition "Abstract Jailbreak", one of a series of
  * "Bagatelles" we are collaborating on, and my composition "DEADBODYWORKFLOW".
- * 
+ *
  * The presets and performance cues in this version of the Bagatelle sketch are set up for
  * "Abstract Jailbreak". If you change {@code pMode} to {@code PerformanceMode.DEADBODYWORKFLOW},
  * this sketch will run the presets and cues for "DEADBODYWORKFLOW". You can toggle {@code pMode}
  * at runtime with the '%' key--this is new feature, YMMV.
- * 
+ *
  * I have tried to document Bagatelle reasonably well, but some features are bound to appear
  * opaque or mysterious. I think most of the features will reveal themselves with experimentation.
  * You may even find that you can write your own presets and use them for your performances. That
@@ -20,7 +20,7 @@
  *    samples. An overlaid rainbow spectrum traces the Signal Path, the mapping of the audio signal to the image
  *    pixels created by the PixelMapGen {@code multigen} and managed by the PixelAudioMapper {@code mapper}.
  *    The Signal Path starts in the upper left corner and ends in the lower right corner.
- * 
+ *
  * Bagatelle is set up for a performance of "Abstract Jailbreak," a musical work by Christopher Walczak.
  * Abstract Jailbreak makes use of the Performance Presets built in to the application. The presets
  * can be triggered with the number keys. At this point you could press '1' to load the first preset.
@@ -40,11 +40,11 @@
  *    PerformancePreset feature, I suggest you look closely at the existing presets (for Abstract Jailbreak)
  *    and at the {@code runPerformanceCue(...)} method in the Performance Methods section of this app.
  *    There are three things you need to modify to use your own performance presets:
- *   
+ *
  *      1. Create your own PerformancePreset list by editing the existing one.
  *      2. Set the variable {@code performanceBasePath} to point to the directory where you store your performance files.
  *      3. Edit the entries in {@code runPerformanceCue(...)} to access your own files
- *   
+ *
  * 4. At the top of the control palette, you'll find Path Source radio buttons and sliders for setting
  *    the geometry of the brush curve. When the curve is set to Reduced Points or Curve Points, the epsilon
  *    slider will allow you to visualize changes in the curve. For the curve points representation of the
@@ -63,11 +63,11 @@
  *    the ADSR envelope of each sampler event point. The Duration (ms) field below it sets the duration
  *    of a single click event. When {@code isAdjustEnvelope} is true (the default, set with the
  *    'E' key command), brush event durations are calculated to fit the curve duration. When it is
- *    false, the Duration (ms) field controls both brush and click event durations. 
+ *    false, the Duration (ms) field controls both brush and click event durations.
  *
  * 7. The Granular Synth has all the controls of the Sampler synth except for the envelopes, plus
  *    many controls for granular synthesis:
- *   
+ *
  *   1. The Hop Mode radio buttons determine if the duration of the granular event is determined
  *      by the gesture timing data in the brushstroke's PACurveMaker instance, or by the Grain
  *      Length and Hop Length sliders.
@@ -76,10 +76,10 @@
  *   3. Grain Length and Hop Length sliders control the spacing of the grains. Hop Length is only
  *      used for Fixed Hop Mode. Grain and Hop durations are in milliseconds.
  *   4. The Warp radio buttons and slider control non-linear timing changes to the gesture.
- *   
+ *
  * 8. There are many key commands too, including the 'o' command to load a new audio files. Some
  *    commands are particularly useful with granular synthesis:
- *   
+ *
  *   1. The 'q' command key will calculate the optimal number of grains in a gesture (usually in
  *      GESTURE Path Mode) and update the control palette. This can provide smooth granular synthesis
  *      even as it preserves the timing characteristic of the gesture.
@@ -90,7 +90,7 @@
  *   6. The 'x' command key deletes the brush you are hovering over, if it is editable.
  *   7. The 'z' command key swaps the instrument type of the brush you are hovering over and changes
  *      edit mode to match.
- *   
+ *
  *
  * About Bagatelle
  * ===============
@@ -98,7 +98,7 @@
  * Bagatelle uses a GUI to view and manage the properties of the AudioBrush subclasses
  * GranularBrush and SamplerBrush, the GestureSchedule class, and the Sampler and Granular audio
  * synthesis instruments PASamplerInstrumentPool and PAGranularInstrumentDirector.
- * 
+ *
  * An AudioBrush combines a PACurveMaker and a GestureGranularConfig.Builder. PACurveMaker models
  * gestures, one of the core concepts of PixelAudio. In its simplest encoded form, the PAGesture
  * interface, a gesture consists of an array of points and an array of times. The times array and
@@ -108,7 +108,7 @@
  * sound happens at the point because points in PixelAudio map onto locations in the sound buffer.
  * Mapping of bitmap locations onto audio buffer indices is another core concept of PixelAudio.
  * Gestures over the 2D space of an image become paths through audio buffers.
- * 
+ *
  * The audio buffer is traversed either by a granular synthesis engine or by a sampling
  * synthesizer. For the granular synth, a gesture corresponds to a non-linear traversal of an audio
  * buffer, potentially as a continuous sequence of overlapping grains with a single envelope. The
@@ -120,7 +120,7 @@
  * provides methods to reduce points / times and create Bezier paths. PACurveMaker data can also be
  * modified by changing duration, interpolating samples, or non-linear time warping.
  * DeadBodyWorkFlow uses GestureScheduleBuilder to interpolate and warp time and point lists.
- * 
+ *
  * The parameters for gesture modeling, granular and sampling synthesis, time and sample
  * interpolation, and audio events are modeled in the GUI, which uses GestureGranularConfig.Builder
  * gConfig to track its current state. A GestureGranularConfig instance is associated with each
@@ -128,7 +128,7 @@
  * the GUI and you can edit it. It will be saved to the brush when you select another brush or
  * change the edit mode. When a brush is activated with a click, the schedule is built from its
  * PACurveMaker and GestureGranularConfig.Builder instance variables:
- * 
+ *
  * GestureSchedule schedule = scheduleBuilder.build(gb.curve(), cfg.build(), audioOut.sampleRate());
  *
  * The calling chain for a GranularBrush:
@@ -136,10 +136,10 @@
  *
  * In {@code scheduleGranularBrushClick(...)} we get a reference to the audio buffer {@code buf}
  * and then use the PACurveMaker object {@code gb.curve()} and {@code gb.snapshot()} to build a
- * {@code GestureSchedule}, {@code sched}. 
+ * {@code GestureSchedule}, {@code sched}.
  *
  * {@code sched} gets timing and location information for the gesture from {@code gb.curve()} and
- * modifies it with the settings from the control palette which are stored {@code gb.snapshot()}. 
+ * modifies it with the settings from the control palette which are stored {@code gb.snapshot()}.
  *
  * We port the granular synthesis parameters from the brush to a {@code GestureGranularParams} object, and then call
  * {@code playGranularGesture(buf, sched, gParams)} to play the granular synth. We also call
@@ -155,19 +155,19 @@
  *
  * {@code PAGranularInstrumentDirector} its own calling chain that goes all the way down to the individual sample level
  * using the Minim library's UGen interface. If you just want to play music, you'll probably never have to deal with the
- * hierarchy of classes directly, but comments {@code PAGranularInstrumentDirector} may be useful. 
+ * hierarchy of classes directly, but comments {@code PAGranularInstrumentDirector} may be useful.
  *
  * Part of the calling chain for a SamplerBrush:
  * {@code mouseClicked()} calls {@code scheduleSamplerBrushClick(sb, x, y)}.
  *
  * In {@code scheduleSamplerBrushClick()} we get array of points on the curve with {@code getPathPoints(sb)} and then
- * use {@code sb.snapshot()} and {@code scheduleBuilder.build()} to build a {@code GestureSchedule} 
+ * use {@code sb.snapshot()} and {@code scheduleBuilder.build()} to build a {@code GestureSchedule}
  *
  * Finally, we pass the schedule, snapshot and start time to {@code storeSamplerBrushEvents()}, an array of
  * {@code SamplerBrushEvent} objects that is checked at every pass through the {@code draw()} loop and posts
  * both Sampler instrument triggers and animation events. Unlike the Granular instrument, which requires very accurate
  * timing, the Sampler synth requires less precision, so we can handle it through the UI frames. Sample-accurate
- * timing is a topic for another as-yet-unreleased example sketch. 
+ * timing is a topic for another as-yet-unreleased example sketch.
  *
  * The {@code runSamplerBrushEvents()} method executes the UI brushstroke animation and the Sampler audio events.
  * Sampler events all pass through {@code pool.playSample(samplePos, samplelen, amplitude, env, pitch, pan)}.
@@ -175,7 +175,7 @@
  * See Issue #45 <a href="https://github.com/Ignotus-mago/PixelAudio/issues/45">Noise in Sampler Instruments
  * for information about suggested {@code poolSize} and {@code maxVoices} usage with Sampler synth.
  *
- * KEY COMMANDS 
+ * KEY COMMANDS
  *
  * ----- Audio Gain -----
  * Press UP ARROW to increase audio output volume by 1.0 or 3.0 dB (+shift).
@@ -257,7 +257,7 @@
  *   Ignore Sound.inputDevice() and Sound.outputDevice(), use the System Settings instead.
  *   Set Output to BlackHole 16ch
  *   Set Input to your external audio hardware, for an external mic: mine is Volt2
- *   
+ *
  * Then in Max Audio Status control panel:
  *   Set Input Device to BlackHole 16ch
  *   Set Output Device to your external audio hardware, e.g. Volt2

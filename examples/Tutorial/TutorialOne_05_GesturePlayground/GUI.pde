@@ -4,6 +4,92 @@
 /*                                                                */
 /*----------------------------------------------------------------*/
 
+/**
+ * Timing ranges in points, milliseconds or samples. Linear sliders use those
+ * units directly. Curved sliders use normalized positions internally.
+ */
+private enum TimingScale {
+  //              min    max    exponent  step
+  RESAMPLE(         2,   2048,    3.0,     1),
+  DURATION(        50,  16000,    1.5,     1),
+  ENV_DURATION(   125,   5000,    1.0,     5),
+  GRAN_DURATION(  125,   5000,    1.0,     5),
+  GRAIN_LENGTH(    64,   4096,    1.0,    16),
+  HOP_LENGTH(      64,   4096,    1.0,    16);
+
+  final int min, max, step;
+  final double exponent;
+
+  TimingScale(int min, int max, double exponent, int step) {
+    this.min = min;
+    this.max = max;
+    this.exponent = exponent;
+    this.step = step;
+  }
+
+  int quantize(int value) {
+    return clamp(quantizeToStep(value, step));
+  }
+
+  // The first step from an off-grid preset lands on the next multiple
+  // in the drag direction. Returning to the press position restores it.
+  int dragValue(int startValue, int steps) {
+    if (steps == 0) return clamp(startValue);
+    int remainder = startValue % step;
+    int base = startValue - remainder;
+    if (steps < 0 && remainder != 0) base += step;
+    return clamp(base + steps * step);
+  }
+
+  int clamp(int value) {
+    return clampInt(value, min, max);
+  }
+
+  void configure(GSlider slider, int value) {
+    if (exponent == 1.0) {
+      slider.setLimits(clamp(value), min, max);
+      slider.setNumberFormat(G4P.INTEGER, 0);
+    } else {
+      slider.setShowValue(false);
+      slider.setShowLimits(false);
+      slider.setLimits(positionOf(value), 0f, 1f);
+    }
+  }
+
+  int read(GSlider slider) {
+    return exponent == 1.0 ? slider.getValueI() : valueAt(slider.getValueF());
+  }
+
+  int readQuantized(GSlider slider) {
+    int raw = read(slider);
+    int value = quantize(raw);
+    if (value != raw) write(slider, value);
+    return value;
+  }
+
+  void write(GSlider slider, int value) {
+    slider.setValue(exponent == 1.0 ? clamp(value) : positionOf(value));
+  }
+
+  int valueAt(float position) {
+    return min + (int) Math.round((max - min) * Math.pow(position, exponent));
+  }
+
+  float positionOf(int value) {
+    double fraction = (clamp(value) - min) / (double) (max - min);
+    return (float) Math.pow(fraction, 1.0 / exponent);
+  }
+}
+
+/** number of pixels away from mousePressed location before we track drag distance */
+private static final int TIMING_DRAG_PIXELS = 4;
+
+private TimingScale timingDragScale;
+private int timingDragStartY, timingDragStartValue;
+
+
+
+
 // GUI Variable declarations
 GWindow controlWindow;
 GPanel controlPanel;
@@ -86,6 +172,7 @@ public void createControlWindow() {
   controlWindow.setActionOnClose(G4P.EXIT_APP);
   controlWindow.addDrawHandler(this, "winDraw");
   controlWindow.addKeyHandler(this, "winKey");
+  controlWindow.addMouseHandler(this, "winMouse");
 }
 
 /**
@@ -198,12 +285,11 @@ public void createControls() {
   resampleLabel.setOpaque(true);
   resampleSlider = new GSlider(controlWindow, 100, yPos, 256, 40, 10.0f);
   resampleSlider.setShowValue(false);
-  resampleSlider.setLimits(gConfig.resampleCount, 2, 2048);
-  resampleSlider.setNumberFormat(G4P.INTEGER, 0);
+  TimingScale.RESAMPLE.configure(resampleSlider, shownResampleCount());
   resampleSlider.setOpaque(false);
   resampleSlider.addEventHandler(this, "resampleSlider_changed");
   resampleField = new GTextField(controlWindow, 366, yPos + 10, 70, 24, G4P.SCROLLBARS_NONE);
-  resampleField.setText("" + gConfig.resampleCount);
+  resampleField.setText("" + shownResampleCount());
   resampleField.setTextEditEnabled(false);
   // duration
   yPos += yInc;
@@ -212,13 +298,12 @@ public void createControls() {
   durationLabel.setText("Duration (ms)");
   durationLabel.setOpaque(true);
   durationSlider = new GSlider(controlWindow, 100, yPos, 256, 40, 10.0f);
-  durationSlider.setShowValue(true);
-  durationSlider.setLimits(gConfig.targetDurationMs, 50, 16000);
-  durationSlider.setNumberFormat(G4P.INTEGER, 0);
+  durationSlider.setShowValue(false);
+  TimingScale.DURATION.configure(durationSlider, shownDurationMs());
   durationSlider.setOpaque(false);
   durationSlider.addEventHandler(this, "durationSlider_changed");
   durationField = new GTextField(controlWindow, 366, yPos + 10, 70, 24, G4P.SCROLLBARS_NONE);
-  durationField.setText("" + gConfig.targetDurationMs);
+  durationField.setText("" + shownDurationMs());
   durationField.setTextEditEnabled(false);
   // hop mode
   yPos += yInc + 20;
@@ -261,12 +346,10 @@ public void createControls() {
   grainLengthSlider = new GSlider(controlWindow, 100, yPos, 256, 40, 10.0f);
   grainLengthSlider.setShowValue(false);
   grainLengthSlider.setShowLimits(true);
-  grainLengthSlider.setLimits(2048, 64, 4096);
-  grainLengthSlider.setNumberFormat(G4P.INTEGER, 0);
+  TimingScale.GRAIN_LENGTH.configure(grainLengthSlider, gConfig.grainLengthSamples);
   grainLengthSlider.setOpaque(false);
   grainLengthSlider.addEventHandler(this, "grainLengthSlider_changed");
   grainLengthField = new GTextField(controlWindow, 366, yPos + 10, 70, 24, G4P.SCROLLBARS_NONE);
-  grainLengthField.setText("2048");
   grainLengthField.setOpaque(true);
   grainLengthField.setTextEditEnabled(false);
   grainLengthField.setText(""+ gConfig.grainLengthSamples);
@@ -279,12 +362,10 @@ public void createControls() {
   hopLengthSlider = new GSlider(controlWindow, 100, yPos, 256, 40, 10.0f);
   hopLengthSlider.setShowValue(false);
   hopLengthSlider.setShowLimits(true);
-  hopLengthSlider.setLimits(512, 64, 4096);
-  hopLengthSlider.setNumberFormat(G4P.INTEGER, 0);
+  TimingScale.HOP_LENGTH.configure(hopLengthSlider, gConfig.hopLengthSamples);
   hopLengthSlider.setOpaque(false);
   hopLengthSlider.addEventHandler(this, "hopLengthSlider_changed");
   hopLengthField = new GTextField(controlWindow, 366, yPos + 10, 70, 24, G4P.SCROLLBARS_NONE);
-  hopLengthField.setText("512");
   hopLengthField.setOpaque(true);
   hopLengthField.setTextEditEnabled(false);
   hopLengthField.setText(""+ gConfig.hopLengthSamples);
@@ -343,9 +424,9 @@ public void createControls() {
   envelopeValuesLabel.setOpaque(false);
   envelopeValuesLabel.setText("");
   envFitToBrushCheck = new GCheckbox(controlWindow, 230, yPos + 16, 160, 40, "Fit to brush");
-  envFitToBrushCheck.setVisible(false);
+  envFitToBrushCheck.setVisible(false);   // visible in Sampler editing
   envFitToBrushCheck.addEventHandler(this, "fitToBrush_clicked");
-
+  // envelope duration
   yPos += yInc + yInc/2;
   envDurationLabel = new GLabel(controlWindow, 10, yPos + 10, 80, 40);
   envDurationLabel.setTextAlign(GAlign.RIGHT, GAlign.MIDDLE);
@@ -353,26 +434,24 @@ public void createControls() {
   envDurationLabel.setOpaque(true);
   envDurationSlider = new GSlider(controlWindow, 100, yPos, 256, 40, 10.0f);
   envDurationSlider.setShowValue(true);
-  envDurationSlider.setLimits(gConfig.envDurationMs, 125, 5000);
-  envDurationSlider.setNumberFormat(G4P.INTEGER, 0);
+  TimingScale.ENV_DURATION.configure(envDurationSlider, gConfig.envDurationMs);
   envDurationSlider.setOpaque(false);
   envDurationSlider.addEventHandler(this, "envDuration_changed");
   envDurationField = new GTextField(controlWindow, 366, yPos + 10, 70, 24, G4P.SCROLLBARS_NONE);
-  envDurationField.setText("" + gConfig.envDurationMs);
+  envDurationField.setText("" + TimingScale.ENV_DURATION.clamp(gConfig.envDurationMs));
   envDurationField.setTextEditEnabled(false);
-
+  // granular point event duration (shares the sampler duration row)
   granDurationLabel = new GLabel(controlWindow, 10, yPos + 10, 80, 40);
   granDurationLabel.setTextAlign(GAlign.RIGHT, GAlign.MIDDLE);
   granDurationLabel.setText("Point Duration (ms)");
   granDurationLabel.setOpaque(true);
   granDurationSlider = new GSlider(controlWindow, 100, yPos, 256, 40, 10.0f);
   granDurationSlider.setShowValue(true);
-  granDurationSlider.setLimits(granPointDurationMs, 125, 5000);
-  granDurationSlider.setNumberFormat(G4P.INTEGER, 0);
+  TimingScale.GRAN_DURATION.configure(granDurationSlider, granPointDurationMs);
   granDurationSlider.setOpaque(false);
   granDurationSlider.addEventHandler(this, "granDuration_changed");
   granDurationField = new GTextField(controlWindow, 366, yPos + 10, 70, 24, G4P.SCROLLBARS_NONE);
-  granDurationField.setText("" + granPointDurationMs);
+  granDurationField.setText("" + TimingScale.GRAN_DURATION.clamp(granPointDurationMs));
   granDurationField.setTextEditEnabled(false);
 
   // arc length time option3
@@ -608,36 +687,20 @@ public void burstSlider_changed(GSlider source, GEvent event) {
 }
 
 public void resampleSlider_changed(GSlider source, GEvent event) {
-  if (!isEditable()) return;
-  if (guiSyncing) return;
-  // if (mode != Mode.DRAW_EDIT_GRANULAR) return;
-  if (activeBrush == null) return;
-  int v = source.getValueI();
-  if (v == baselineCount) {
-    gConfig.resampleCount = 0;
-  } else {
-    gConfig.resampleCount = v;
-  }
-  resampleField.setText(""+ gConfig.resampleCount);
-  if (event == GEvent.RELEASED) {
-    if (isVerbose) println("gConfig.resampleCount = " + gConfig.resampleCount + " (slider=" + v + ")");
+  if (!isEditable() || guiSyncing || activeBrush == null) return;
+  int v = TimingScale.RESAMPLE.readQuantized(source);
+  setResampleCount(v);
+  if (event == GEvent.RELEASED && isVerbose) {
+    println("gConfig.resampleCount = " + gConfig.resampleCount + " (slider=" + v + ")");
   }
 }
 
 public void durationSlider_changed(GSlider source, GEvent event) {
-  if (!isEditable()) return;
-  if (guiSyncing) return;
-  // if (mode != Mode.DRAW_EDIT_GRANULAR) return;
-  if (activeBrush == null) return;
-  int v = source.getValueI();
-  if (v == baselineDurationMs) {
-    gConfig.targetDurationMs = 0;
-  } else {
-    gConfig.targetDurationMs = v;
-  }
-  durationField.setText("" + v);
-  if (event == GEvent.RELEASED) {
-    if (isVerbose) println("gConfig.targetDurationMs = " + gConfig.targetDurationMs + " (slider=" + v + ")");
+  if (!isEditable() || guiSyncing || activeBrush == null) return;
+  int v = TimingScale.DURATION.readQuantized(source);
+  setDurationMs(v);
+  if (event == GEvent.RELEASED && isVerbose) {
+    println("gConfig.targetDurationMs = " + gConfig.targetDurationMs + " (slider=" + v + ")");
   }
 }
 
@@ -645,11 +708,8 @@ public void grainLengthSlider_changed(GSlider source, GEvent event) {
   if (!isEditable()) return;
   if (guiSyncing) return;
   if (drawingMode != DrawingMode.DRAW_EDIT_GRANULAR) return;
-  int raw = source.getValueI();
-  int quant = quantizeToStep(raw, 16);
-  if (quant != raw) source.setValue(quant);
-  gConfig.grainLengthSamples = quant;
-  grainLengthField.setText(""+ gConfig.grainLengthSamples);
+  int quant = TimingScale.GRAIN_LENGTH.readQuantized(source);
+  setGrainLengthSamples(quant);
   if (event == GEvent.RELEASED) if (isVerbose) println("gConfig.grainLengthSamples = "+ gConfig.grainLengthSamples);
 }
 
@@ -657,14 +717,10 @@ public void hopLengthSlider_changed(GSlider source, GEvent event) {
   if (!isEditable()) return;
   if (guiSyncing) return;
   if (drawingMode != DrawingMode.DRAW_EDIT_GRANULAR) return;
-  int raw = source.getValueI();
-  int quant = quantizeToStep(raw, 16);
-  source.setValue(quant);
-  gConfig.hopLengthSamples = quant;
-  hopLengthField.setText(""+ gConfig.hopLengthSamples);
+  int quant = TimingScale.HOP_LENGTH.readQuantized(source);
+  setHopLengthSamples(quant);
   if (event == GEvent.RELEASED) {
-    recomputeUIBaselinesFromActiveBrush();
-    syncGuiFromConfig();
+    refreshHopTiming();
     if (isVerbose) println("gConfig.hopLengthSamples = "+ gConfig.hopLengthSamples);
   }
 }
@@ -782,30 +838,34 @@ public void envelopeMenu_clicked(GDropList source, GEvent event) {
 }
 
 public void envDuration_changed(GSlider source, GEvent event) {
-  if (!isEditable() || guiSyncing) return;
-  int raw = source.getValueI();
-  int quant = quantizeToStep(raw, 5);
-  if (quant != raw) source.setValue(quant);
-  gConfig.envDurationMs = quant;
-  envDuration = quant;
-  envDurationField.setText("" + quant);
-  if (event == GEvent.RELEASED) if (isVerbose) println("gConfig.envDurationMs = "+ quant);
+  if (!isEditable()) return;
+  if (guiSyncing) return;
+  int raw = TimingScale.ENV_DURATION.read(source);
+  // Ignore G4P's delayed echo of a precise field edit before rounding slider input.
+  if (raw == envDuration) return;
+  int quant = TimingScale.ENV_DURATION.quantize(raw);
+  if (quant != raw) TimingScale.ENV_DURATION.write(source, quant);
+  setEnvelopeDurationMs(quant);
+  if (event == GEvent.RELEASED) if (isVerbose) println("gConfig.envDurationMs = "+ gConfig.envDurationMs);
 }
 
 public void fitToBrush_clicked(GCheckbox source, GEvent event) {
-  if (!isEditable() || guiSyncing) return;
+  if (!isEditable()) return;
+  if (guiSyncing) return;
   if (drawingMode == DrawingMode.DRAW_EDIT_GRANULAR) return;
-  isAdjustEnvelope = source.isSelected();
+  gConfig.fitEnvelopeToBrush = source.isSelected();
 }
 
 public void granDuration_changed(GSlider source, GEvent event) {
-  if (!isEditable() || guiSyncing) return;
+  if (!isEditable()) return;
+  if (guiSyncing) return;
   if (drawingMode != DrawingMode.DRAW_EDIT_GRANULAR) return;
-  int raw = source.getValueI();
-  int quant = quantizeToStep(raw, 5);
-  if (quant != raw) source.setValue(quant);
-  granPointDurationMs = quant;
-  granDurationField.setText("" + granPointDurationMs);
+  int raw = TimingScale.GRAN_DURATION.read(source);
+  // Ignore G4P's delayed echo of a precise field edit before rounding slider input.
+  if (raw == granPointDurationMs) return;
+  int quant = TimingScale.GRAN_DURATION.quantize(raw);
+  if (quant != raw) TimingScale.GRAN_DURATION.write(source, quant);
+  setGranPointDurationMs(quant);
   if (event == GEvent.RELEASED) if (isVerbose) println("granPointDurationMs = " + granPointDurationMs);
 }
 
@@ -898,6 +958,7 @@ public static int quantizeToStep(int value, int step) {
  * because a brush was selected and made active.
  */
 void syncGuiFromConfig() {
+  timingDragScale = null;
   guiSyncing = true;
   try {
     boolean hasStroke = (activeBrush != null);
@@ -921,27 +982,25 @@ void syncGuiFromConfig() {
     burstSlider.setValue(gConfig.burstGrains);
 
     // grain/hop length sliders + fields
-    grainLengthSlider.setValue(gConfig.grainLengthSamples);
-    grainLengthField.setText("" + gConfig.grainLengthSamples);
+    int grainShown = TimingScale.GRAIN_LENGTH.clamp(gConfig.grainLengthSamples);
+    TimingScale.GRAIN_LENGTH.write(grainLengthSlider, grainShown);
+    grainLengthField.setText("" + grainShown);
 
-    hopLengthSlider.setValue(gConfig.hopLengthSamples);
-    hopLengthField.setText("" + gConfig.hopLengthSamples);
+    int hopShown = TimingScale.HOP_LENGTH.clamp(gConfig.hopLengthSamples);
+    TimingScale.HOP_LENGTH.write(hopLengthSlider, hopShown);
+    hopLengthField.setText("" + hopShown);
 
     // gain/pitch
     gainSlider.setValue(gConfig.gainDb);
     pitchShiftText.setText(String.format("%.2f", gConfig.pitchSemitones));
 
     // ---- Resample & Duration: show baseline unless overridden ----
-    int baseCountSafe = Math.max(2, baselineCount);         // slider min is 2
-    int shownCount = (gConfig.resampleCount == 0) ? baseCountSafe : gConfig.resampleCount;
-    shownCount = clampInt(shownCount, 2, 2048);
-    resampleSlider.setLimits(shownCount, 2, 2048);
+    int shownCount = shownResampleCount();
+    TimingScale.RESAMPLE.write(resampleSlider, shownCount);
     resampleField.setText("" + shownCount);
 
-    int baseDurSafe = Math.max(50, baselineDurationMs);     // slider min is 50
-    int shownDur = (gConfig.targetDurationMs == 0) ? baseDurSafe : gConfig.targetDurationMs;
-    shownDur = clampInt(shownDur, 50, 10000);
-    durationSlider.setLimits(shownDur, 50, 16000);
+    int shownDur = shownDurationMs();
+    TimingScale.DURATION.write(durationSlider, shownDur);
     durationField.setText("" + shownDur);
 
     // envelope settings
@@ -952,18 +1011,30 @@ void syncGuiFromConfig() {
       envelopeValuesLabel.setText(formatEnv(envToShow));
     }
 
-    int envDurSafe = Math.max(125, envDuration);
-    int envDurShown = (gConfig.envDurationMs == 0) ? envDurSafe : gConfig.envDurationMs;
-    envDurShown = clampInt(envDurShown, 125, 5000);
-    envDuration = envDurShown;
-    envDurationSlider.setLimits(envDurShown, 125, 5000);
-    envDurationField.setText("" + envDurShown);
-    envFitToBrushCheck.setSelected(isAdjustEnvelope);
+    // envelope durations (sampler)
+    int envDurSafe = TimingScale.ENV_DURATION.clamp(envDuration);
+    boolean isSamplerDefaultContext = activeBrush == null
+        && drawingMode == DrawingMode.DRAW_EDIT_SAMPLER;
+    int envDurShown = isSamplerDefaultContext
+        ? envDurSafe
+        : ((gConfig.envDurationMs == 0) ? envDurSafe : gConfig.envDurationMs);
+    envDurShown = TimingScale.ENV_DURATION.clamp(envDurShown);
+    boolean isSamplerContext = activeBrush instanceof SamplerBrush
+        || isSamplerDefaultContext;
+    if (isSamplerContext) {
+      envDuration = envDurShown;
+      gConfig.envDurationMs = envDurShown;
+    }
+    TimingScale.ENV_DURATION.write(envDurationSlider, envDurShown);
+    envDurationField.setText(""+ envDurShown);
+    envFitToBrushCheck.setSelected(gConfig.fitEnvelopeToBrush);
 
-    int granDurShown = clampInt(granPointDurationMs, 125, 5000);
+    // granular point event duration
+    int granDurShown = TimingScale.GRAN_DURATION.clamp(granPointDurationMs);
     granPointDurationMs = granDurShown;
-    granDurationSlider.setLimits(granDurShown, 125, 5000);
+    TimingScale.GRAN_DURATION.write(granDurationSlider, granDurShown);
     granDurationField.setText("" + granDurShown);
+
 
     // warp radio + exponent
     linearWarpOption.setSelected(gConfig.warpShape == GestureGranularConfig.WarpShape.LINEAR);
@@ -981,6 +1052,7 @@ void syncGuiFromConfig() {
     expWarpOption.setEnabled(canEdit);
     squareRootOption.setEnabled(canEdit);
     customWarpOption.setEnabled(canEdit);
+
   }
   finally {
     guiSyncing = false;
@@ -1088,19 +1160,184 @@ boolean isEditable() {
   return (drawingMode == DrawingMode.DRAW_EDIT_GRANULAR) || (drawingMode == DrawingMode.DRAW_EDIT_SAMPLER);
 }
 
-void resetToDefaults() {
-  if (!isEditable()) return;
-  // Reset global
-  gConfig.copyFrom(defaultGranConfig);
-  // If a stroke is active, reset its per-stroke cfg too
-  if (activeBrush != null) {
-    activeBrush.cfg().copyFrom(defaultGranConfig);
-    gConfig = activeBrush.cfg();
-    recomputeUIBaselinesFromActiveBrush();
-  } else {
-    // no stroke: baselines don't apply
-    baselineCount = 0;
-    baselineDurationMs = 0;
+private boolean overTimingField(GTextField field, int x, int y) {
+  float left = controlPanel.getX() + field.getX();
+  float top = controlPanel.getY() + field.getY();
+  return x >= left && x < left + field.getWidth()
+      && y >= top && y < top + field.getHeight();
+}
+
+public void winMouse(PApplet appc, GWinData data, MouseEvent evt) {
+  if (guiSyncing || !isEditable()) {
+    timingDragScale = null;
+    return;
   }
+
+  // handle mouse events in sequence
+  switch (evt.getAction()) {
+  case MouseEvent.PRESS:
+    timingDragScale = null;
+    if (evt.getButton() != LEFT || controlPanel == null) return;
+    int x = evt.getX(), y = evt.getY();
+    if (activeBrush != null && resampleSlider.isEnabled() && overTimingField(resampleField, x, y)) {
+      timingDragScale = TimingScale.RESAMPLE;
+      timingDragStartValue = shownResampleCount();
+    } else if (activeBrush != null && durationSlider.isEnabled() && overTimingField(durationField, x, y)) {
+      timingDragScale = TimingScale.DURATION;
+      timingDragStartValue = shownDurationMs();
+    } else if (envDurationField.isVisible() && envDurationSlider.isEnabled()
+        && overTimingField(envDurationField, x, y)) {
+      timingDragScale = TimingScale.ENV_DURATION;
+      timingDragStartValue = envDuration;
+    } else if (granDurationField.isVisible() && granDurationSlider.isEnabled()
+        && overTimingField(granDurationField, x, y)) {
+      timingDragScale = TimingScale.GRAN_DURATION;
+      timingDragStartValue = granPointDurationMs;
+    } else if (grainLengthField.isVisible() && grainLengthSlider.isEnabled()
+        && overTimingField(grainLengthField, x, y)) {
+      timingDragScale = TimingScale.GRAIN_LENGTH;
+      timingDragStartValue = gConfig.grainLengthSamples;
+    } else if (hopLengthField.isVisible() && hopLengthSlider.isEnabled()
+        && overTimingField(hopLengthField, x, y)) {
+      timingDragScale = TimingScale.HOP_LENGTH;
+      timingDragStartValue = gConfig.hopLengthSamples;
+    }
+    timingDragStartY = y;
+    break;
+
+  case MouseEvent.DRAG:
+    if (timingDragScale == null) return;
+    int steps = (timingDragStartY - evt.getY()) / TIMING_DRAG_PIXELS;
+    int value = timingDragScale.dragValue(timingDragStartValue, steps);
+    applyTimingDrag(timingDragScale, value);
+    break;
+
+  case MouseEvent.RELEASE:
+    // Changing hop length can change the baseline duration in HopMode.FIXED.
+    // In HopMode.GESTURE, the recorded gesture supplies the baseline duration.
+    // applyTimingDrag() updates the value immediately. Defer the GUI refresh
+    // until release because syncGuiFromConfig() clears the drag state.
+    if (timingDragScale == TimingScale.HOP_LENGTH
+        && gConfig.hopLengthSamples != timingDragStartValue) {
+      refreshHopTiming();
+    }
+    timingDragScale = null;
+    break;
+  }
+}
+
+private void applyTimingDrag(TimingScale scale, int value) {
+  switch (scale) {
+  case RESAMPLE:
+    if (activeBrush == null || value == shownResampleCount()) return;
+    setResampleCount(value);
+    scale.write(resampleSlider, value);
+    break;
+  case DURATION:
+    if (activeBrush == null || value == shownDurationMs()) return;
+    setDurationMs(value);
+    scale.write(durationSlider, value);
+    break;
+  case ENV_DURATION:
+    if (value == envDuration) return;
+    setEnvelopeDurationMs(value);
+    scale.write(envDurationSlider, value);
+    break;
+  case GRAN_DURATION:
+    if (value == granPointDurationMs) return;
+    setGranPointDurationMs(value);
+    scale.write(granDurationSlider, value);
+    break;
+  case GRAIN_LENGTH:
+    if (value == gConfig.grainLengthSamples) return;
+    setGrainLengthSamples(value);
+    scale.write(grainLengthSlider, value);
+    break;
+  case HOP_LENGTH:
+    if (value == gConfig.hopLengthSamples) return;
+    setHopLengthSamples(value);
+    scale.write(hopLengthSlider, value);
+    break;
+  }
+}
+
+private int shownResampleCount() {
+  return TimingScale.RESAMPLE.clamp(gConfig.resampleCount == 0 ? baselineCount : gConfig.resampleCount);
+}
+
+private int shownDurationMs() {
+  return TimingScale.DURATION.clamp(gConfig.targetDurationMs == 0 ? baselineDurationMs : gConfig.targetDurationMs);
+}
+
+private void setResampleCount(int v) {
+  gConfig.resampleCount = (v == baselineCount) ? 0 : v;
+  resampleField.setText("" + v);
+}
+
+private void setDurationMs(int v) {
+  gConfig.targetDurationMs = (v == baselineDurationMs) ? 0 : v;
+  durationField.setText("" + v);
+}
+
+private void setGrainLengthSamples(int value) {
+  gConfig.grainLengthSamples = value;
+  grainLengthField.setText("" + value);
+}
+
+private void refreshHopTiming() {
+  recomputeUIBaselinesFromActiveBrush();
   syncGuiFromConfig();
+}
+
+private void setHopLengthSamples(int value) {
+  gConfig.hopLengthSamples = value;
+  hopLengthField.setText("" + value);
+}
+
+private void setEnvelopeDurationMs(int value) {
+  gConfig.envDurationMs = value;
+  envDuration = value;
+  envDurationField.setText("" + value);
+}
+
+private void setGranPointDurationMs(int value) {
+  granPointDurationMs = value;
+  granDurationField.setText("" + value);
+}
+
+void resetEditPanelDefaults() {
+  if (!isEditable()) return;
+  activeBrush = null;
+  activeGranularBrush = null;
+  activeGranularIndex = -1;
+  activeSamplerBrush = null;
+  activeSamplerIndex = -1;
+  baselineCount = 0;
+  baselineDurationMs = 0;
+  resetConfigForMode();
+}
+
+void resetBrushPathAndTiming(AudioBrush brush) {
+  if (brush == null) return;
+  boolean isSampler = brush instanceof SamplerBrush;
+  GestureGranularConfig.Builder defaults = isSampler ? defaultSampConfig : defaultGranConfig;
+  GestureGranularConfig.Builder cfg = brush.cfg();
+  cfg.resampleCount = 0;
+  cfg.targetDurationMs = 0;
+  cfg.pathMode = defaults.pathMode;
+  cfg.rdpEpsilon = defaults.rdpEpsilon;
+  brush.curve().setEpsilon(cfg.rdpEpsilon);
+  if (isSampler) {
+    cfg.fitEnvelopeToBrush = defaults.fitEnvelopeToBrush;
+    cfg.samplerEnvelope(defaults.env.copy());
+  } else {
+    cfg.warpShape = GestureGranularConfig.WarpShape.LINEAR;
+  }
+  if (brush == hoverBrush && isEditable()) {
+    setActiveBrush(brush);
+    syncDrawingModeToBrush(brush);
+  } else if (brush == activeBrush) {
+    recomputeUIBaselinesFromActiveBrush();
+    syncGuiFromConfig();
+  }
 }
