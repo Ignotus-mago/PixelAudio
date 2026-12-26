@@ -64,8 +64,8 @@
 
 
 	<path id="classpath">
-		<fileset dir="${classpath.local.location}" includes="${classpath.local.include}" />
-		<fileset dir="${classpath.libraries.location}" includes="**/*.jar" />
+		<fileset dir="${classpath.local.location}" includes="${classpath.local.include}" excludes="${classpath.local.exclude}" />
+		<fileset dir="${classpath.libraries.location}" includes="**/*.jar" erroronmissingdir="false" />
 		<fileset dir="${project.lib}" includes="**/*.jar" />
 	</path>		
 
@@ -118,7 +118,7 @@ ${line}
 	
 	
 	
-	<target name="generate.libprops" if="is.normal">
+	<target name="generate.libprops">
 		<property name="libprops.destination" location="${project.tmp}/${project.name}/library.properties"/>
 		<copy file="${libprops.source}" tofile="${libprops.destination}" />
 		<antcall target="parse.file"><param name="file" value="${libprops.destination}"/></antcall>
@@ -163,6 +163,9 @@ ${line}
   		<mkdir dir="${project.tmp}/${project.name}/examples" />
 	  	<mkdir dir="${project.tmp}/${project.name}/reference" />
   		<mkdir dir="${project.tmp}/${project.name}/src" />
+		<copy todir="${project.tmp}/${project.name}">
+			<fileset dir="${basedir}" includes="license.txt,COPYING" />
+		</copy>
   		<copy todir="${project.tmp}/${project.name}/examples">
   			<fileset dir="${project.examples}">
 	  			<exclude name="**/*README*"/>
@@ -177,7 +180,7 @@ ${line}
 	</target>
 	
 	
-	<target name="generate.source" if="is.normal">
+	<target name="generate.source">
 		<antcall target="generate.source.win"/>
 		<antcall target="generate.source.nix"/>
 	</target>
@@ -212,6 +215,7 @@ ${line}
 		<!-- Generate the reference with the project's custom Javadoc script. -->
 		<ant antfile="javadoc.xml" target="javadoc" inheritAll="false">
 			<property name="javadoc.destdir" location="${project.tmp}/${project.name}/reference"/>
+			<property name="javadoc.source.dir" location="${project.tmp}/${project.name}/src"/>
 		</ant>
 	</target>
 	
@@ -259,6 +263,7 @@ ${line}
         
         <replaceregexp file="${file}" match="##compatible.minRevision##" replace="${compatible.minRevision}" flags="g" />
         <replaceregexp file="${file}" match="##compatible.maxRevision##" replace="${compatible.maxRevision}" flags="g" /> 
+        <replaceregexp file="${file}" match="##compatible.minProcessingVersion##" replace="${compatible.minProcessingVersion}" flags="g" />
         
         <replaceregexp file="${file}" match="##library.url##" replace="${library.url}" flags="g" />
         <replaceregexp file="${file}" match="##library.categories##" replace="${library.categories}" flags="g" />

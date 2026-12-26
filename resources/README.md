@@ -1,5 +1,9 @@
 ## How to install ##library.name##
 
+##library.name## ##library.prettyVersion## requires Processing ##compatible.minProcessingVersion## or later.
+
+##library.dependencies##
+
 ### Install with the Contribution Manager
 
 Add contributed Libraries by selecting the menu item _Sketch_ → _Import Library..._ → _Add Library..._ This will open the Contribution Manager, where you can browse for ##library.name##, or any other Library you want to install.
