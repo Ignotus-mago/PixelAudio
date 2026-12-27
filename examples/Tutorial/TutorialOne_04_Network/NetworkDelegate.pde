@@ -330,8 +330,8 @@ public class NetworkDelegate {
     PApplet.println();
   }
 
-		/**
-		 * Interprets a received value as a char and uses it as an argument to {@code parseKey()}.
+		/*
+		 * Interprets a received value as a char and uses it as an argument to parseKey().
 		 * @param arg
 		 */
   public void parseKey(int arg) {

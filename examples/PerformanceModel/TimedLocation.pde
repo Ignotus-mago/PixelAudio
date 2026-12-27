@@ -49,12 +49,12 @@ void scheduleSamplerBrushClick(SamplerBrush sb, int clickX, int clickY, PAContro
   }
 }
 
-/**
- 	 * Adds audio/animation events to {@code samplerBrushEvents}
- 	 * @param sched       schedule of audio/animation events
- 	 * @param snap        snapshot of audio and curve configuration settings
- 	 * @param startTime   time to start events, milliseconds
- 	 * @param gainCurve   optional control curve for gain dynamics
+/*
+   * Adds audio/animation events to samplerBrushEvents
+   * sched: schedule of audio/animation events
+   * snap: snapshot of audio and curve configuration settings
+   * startTime: time to start events, milliseconds
+   * gainCurve: optional control curve for gain dynamics
  	 */
 public void storeSamplerBrushEvents(GestureSchedule sched, GestureGranularConfig snap, int startTime, PAControlCurve gainCurve) {
   if (sched == null || sched.points == null || sched.timesMs == null) return;
@@ -293,13 +293,13 @@ public void drawCircle(int x, int y) {
  	 * migratory behavior.
  	 */
 
-/**
+/*
  	 * Replays brushstrokes in creation order, preserving the relative delay
- 	 * between their {@link PACurveMaker#timeStamp} values. Calling this method
+   * between their PACurveMaker.timeStamp values. Calling this method
  	 * replaces any brush timeline replay already in progress; audio events that
  	 * have already been emitted by a brush are not cancelled.
  	 *
- 	 * @param mode which brush instruments to include
+   * mode: which brush instruments to include
  	 */
 public void playBrushstrokes(BrushPlaybackMode mode) {
   if (mode == null) throw new IllegalArgumentException("mode must not be null");

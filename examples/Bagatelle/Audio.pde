@@ -364,11 +364,11 @@ public int calcSampleLen() {
   return calcSampleLen(envDurationMs, 1.0f, 0.0625f);
 }
 
-/**
- 	 * @param sched         a {@code GestureSchedule} to access for calculating an envelope duration
- 	 * @param envName       name of an envelope preset
- 	 * @param fallbackMs    default duration in milliseconds
- 	 * @return calculated sample length in samples of an envelope
+/*
+   * sched: a GestureSchedule to access for calculating an envelope duration
+   * envName: name of an envelope preset
+   * fallbackMs: default duration in milliseconds
+   * Returns calculated sample length in samples of an envelope
  	 */
 int computeEnvDurationMs(GestureSchedule sched, String envName, int fallbackMs) {
   int n = sched.points.size();

@@ -9,7 +9,7 @@ void numericKey(char key) {
   runOK_PerformancePreset(OK_PerformancePreset.fromKey(key), key);
 }
 
-/** Toggle a user preset, or clear all presets when {@code key} is {@code '0'}. */
+/* Toggle a user preset, or clear all presets when key is '0'. */
 public void runOK_PerformancePreset(OK_PerformancePreset cue, char key) {
   boolean changed = false;
   if (cue != null) {

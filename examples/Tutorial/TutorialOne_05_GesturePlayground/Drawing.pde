@@ -167,11 +167,11 @@ float[] generateJitterPitch(int length, float deviationPitch) {
   return pitch;
 }
 
-	/**
-	 * Builds a {@code GestureSchedule} for a {@code PACurveMaker} brush and a snapshot of a {@code GestureGranularConfig}
-	 * @param brush    a {@code PACurveMaker} brush
-	 * @param snap     a snapshot of a {@code GestureGranularConfig}
-	 * @return a {@code GestureSchedule}
+	/*
+	 * Builds a GestureSchedule for a PACurveMaker brush and a snapshot of a GestureGranularConfig
+	 * brush: a PACurveMaker brush
+	 * snap: a snapshot of a GestureGranularConfig
+	 * Returns a GestureSchedule
 	 */
 public GestureSchedule loadGestureSchedule(PACurveMaker brush, GestureGranularConfig snap) {
   if (brush == null || snap == null) return null;

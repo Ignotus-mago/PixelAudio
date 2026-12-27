@@ -10,3 +10,4 @@ examples/LoadAudioToImage/pixelAudio_000.png
 examples/SaveAudioImage/wavesynth.wav
 examples/GenerateAndSaveAudio/wavesynth.png
 examples/LoadAudioToImage/pixelAudio.wav
+libs/core-4.5.8.jar

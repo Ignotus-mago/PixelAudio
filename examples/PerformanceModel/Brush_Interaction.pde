@@ -181,10 +181,10 @@ void replaceBrush(AudioBrush oldBrush, AudioBrush newBrush, int oldIndex) {
   }
 }
 
-/**
+/*
  	 * Append a granular brush and return its new index.
- 	 * @param gb   a GranularBrush instance
- 	 * @return the index of the brush in the {@code granularBrushes} list
+   * gb: a GranularBrush instance
+   * Returns the index of the brush in the granularBrushes list
  	 */
 int appendGranularBrush(GranularBrush gb) {
   if (gb == null) return -1;
@@ -192,10 +192,10 @@ int appendGranularBrush(GranularBrush gb) {
   return granularBrushes.size() - 1;
 }
 
-/**
+/*
  	 * Append a sampler brush and return its new index.
- 	 * @param sb   a SamplerBrush instance
- 	 * @return the index of the brush in the {@code samplerBrushes} list
+   * sb: a SamplerBrush instance
+   * Returns the index of the brush in the samplerBrushes list
  	 */
 int appendSamplerBrush(SamplerBrush sb) {
   if (sb == null) return -1;

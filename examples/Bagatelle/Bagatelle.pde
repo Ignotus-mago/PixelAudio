@@ -432,12 +432,12 @@ final ArrayList<InstrumentLoop> activeLoops = new ArrayList<>();
  *    4. begin drawing at m37, release at m43, 8 seconds 16th notes until m58 1st beat — which file?
  *    5. m66, Macabre, effects control via UDP
  */
-/**
+/*
  * Presets are applied to each new brush at the moment drawing is completed by
  * releasing the mouse button and calling makeBrush(), the bottleneck method for
  * all brush creation. Presets are best used just for brush modifications. If you
  * want to change application settings, use runPerformanceCue() with your own custom
- * code. You can address the host application with the {@code app} parameter,
+ * code. You can address the host application with the app parameter,
  * but keep in mind that it is called on every brush.
  */
 enum AJ_PerformancePreset {
@@ -598,12 +598,12 @@ ArrayList<AJ_PerformancePreset> aj_presetStack = new ArrayList<>();
  *       voice sotto voce, with FX, "dead body work flow busy word game play".
  *    TODO brush color variations1
  */
-/**
+/*
  * Presets are applied to each new brush at the moment drawing is completed by
  * releasing the mouse button and calling makeBrush(), the bottleneck method for
  * all brush creation. Presets are best used just for brush modifications. If you
  * want to change application settings, use runPerformanceCue() with your own custom
- * code. You can address the host application with the <code>app</code> parameter,
+ * code. You can address the host application with the app parameter,
  * but keep in mind that is is called on every brush.
  */
 enum DBWF_PerformancePreset {
@@ -712,12 +712,12 @@ ArrayList<DBWF_PerformancePreset> dbwf_presetStack = new ArrayList<>();
  *       isAddDynamics must be true to hear the dynamics.
  *    4. Left blank, but used in runPerformanceCue() to play brushstrokes.
  */
-/**
+/*
  * Presets are applied to each new brush at the moment drawing is completed by
  * releasing the mouse button and calling makeBrush(), the bottleneck method for
  * all brush creation. Presets are best used just for brush modifications. If you
  * want to change application settings, use runPerformanceCue() with your own custom
- * code. You can address the host application with the <code>app</code> parameter,
+ * code. You can address the host application with the app parameter,
  * but keep in mind that is is called on every brush.
  */
 enum OK_PerformancePreset {
@@ -939,14 +939,14 @@ public void stop() {
   super.stop();
 }
 
-/**
+/*
  	 * Adds PixelMapGen objects to the local variable genList. The genList
  	 * initializes a MultiGen, which can be used to map audio and pixel data.
- 	 * Generation order in {@code offsetList} follows the words in the workFlowPanel.png graphic.
+   * Generation order in offsetList follows the words in the workFlowPanel.png graphic.
  	 *
- 	 * @param wordGenW    width of single gen element
- 	 * @param wordGenH    height of single gen element
- 	 * @return a MultiGen for DEADBODYWORKFLOW performance
+   * wordGenW: width of single gen element
+   * wordGenH: height of single gen element
+   * Returns a MultiGen for DEADBODYWORKFLOW performance
  	 */
 public MultiGen loadWordGen(int wordGenW, int wordGenH) {
   // list of PixelMapGens that create an image using mapper
@@ -1009,10 +1009,10 @@ public int[] getColors(int size) {
   return colorWheel;
 }
 
-/**
- 	 * Initializes {@code mapImage} with the colors array.
- 	 * {@code mapImage} handles the color data for {@code mapper} and also serves as our display image.
- 	 * {@code baseImage} is a reference image that usually only changes when you open a new image file.
+/*
+   * Initializes mapImage with the colors array.
+   * mapImage handles the color data for mapper and also serves as our display image.
+   * baseImage is a reference image that usually only changes when you open a new image file.
  	 */
 public void initImages() {
   mapImage = createImage(width, height, ARGB);
@@ -1347,11 +1347,11 @@ BrushHit getBrushInRect(int x, int y, int wStep, int hStep) {
   return null;
 }
 
-/**
- * @param x   x-coordinate of point to test
- * @param y   y-coordinate of point to test
- * @param r   rectangle to test
- * @return    {@code true} if r contains the specified point
+/*
+ * x: x-coordinate of point to test
+ * y: y-coordinate of point to test
+ * r: rectangle to test
+ * Returns true if r contains the specified point
  */
 public static boolean containsPoint(float x, float y, float[] r) {
   return (    x >= r[0] && x <= r[2]
@@ -1474,15 +1474,15 @@ public void mouseClicked() {
   }
 }
 
-/**
+/*
  	 * Handles key press events passed on by the built-in keyPressed method.
  	 * By moving key event handling outside the built-in keyPressed method,
  	 * we make it possible to post key commands without an actual key event.
  	 * Methods and interfaces and even other threads can call parseKey().
  	 * This opens up many possibilities and a some risks, too.
  	 *
- 	 * @param key        {@code char} for key that was pressed
- 	 * @param keyCode    numeric code for key that was pressed
+   * key: char for key that was pressed
+   * keyCode: numeric code for key that was pressed
  	 */
 public void parseKey(char key, int keyCode) { // TODO create auto-adjust Sampler note duration toggle DONE
   String msg;
@@ -1947,9 +1947,9 @@ public void adjustInstrumentGain(float g) {
   }
 }
 
-/**
- 	 * Adjusts Sampler instrument {@code pool} gain in dB.
- 	 * @param g   gain increment or decrement, in decibels
+/*
+   * Adjusts Sampler instrument pool gain in dB.
+   * g: gain increment or decrement, in decibels
  	 */
 public void adjustSamplerGain(float g) {
   float pg = pool.getGainDb();
@@ -2064,11 +2064,11 @@ public synchronized void suspendScheduledEvents() {
 }
 
 
-/**
- 	 * Generates a {@code SamplerBrush} in code.
- 	 * @param count         number of points to draw
- 	 * @param intervalMs    interval between points (milliseconds)
- 	 * @return a SamplerBrush with requested characteristics
+/*
+   * Generates a SamplerBrush in code.
+   * count: number of points to draw
+   * intervalMs: interval between points (milliseconds)
+   * Returns a SamplerBrush with requested characteristics
  	 */
 public SamplerBrush generateSamplerBeatBrush(int count, int intervalMs) {
   ArrayList<Integer> times = new ArrayList<>();
@@ -2098,11 +2098,11 @@ public SamplerBrush generateSamplerBeatBrush(int count, int intervalMs) {
   return beatBrush;
 }
 
-/**
- 	 * Generates a {@code GranularBrush} in code.
- 	 * @param count         number of points to draw
- 	 * @param intervalMs    interval between points (milliseconds)
- 	 * @return a GranularBrush with requested characteristics
+/*
+   * Generates a GranularBrush in code.
+   * count: number of points to draw
+   * intervalMs: interval between points (milliseconds)
+   * Returns a GranularBrush with requested characteristics
  	 */
 public GranularBrush generateGranularBeatBrush(int count, int intervalMs) {
   ArrayList<Integer> times = new ArrayList<>();

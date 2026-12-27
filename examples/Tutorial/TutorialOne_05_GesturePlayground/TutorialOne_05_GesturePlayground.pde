@@ -566,14 +566,14 @@ public void stop() {
   super.stop();
 }
 
-	/**
+	/*
 	 * Adds PixelMapGen objects to the local variable genList. The genList
 	 * initializes a MultiGen, which can be used to map audio and pixel data.
-	 * Generation order in {@code offsetList} follows the words in the workFlowPanel.png graphic.
+	 * Generation order in offsetList follows the words in the workFlowPanel.png graphic.
 	 *
-	 * @param wordGenW    width of single gen element
-	 * @param wordGenH    height of single gen element
-	 * @return a MultiGen following the workFlowPanel.png layout
+	 * wordGenW: width of single gen element
+	 * wordGenH: height of single gen element
+	 * Returns a MultiGen following the workFlowPanel.png layout
 	 */
 public MultiGen loadWordGen(int wordGenW, int wordGenH) {
   // list of PixelMapGens that create an image using mapper
@@ -642,8 +642,8 @@ public int[] getColors(int size) {
   return colorWheel;
 }
 
-	/**
-	 * Initializes {@code mapImage} with the colors array, copies it to {@code baseImage}.
+	/*
+	 * Initializes mapImage with the colors array, copies it to baseImage.
 	 * MapImage handles the color data for mapper and also serves as our display image.
 	 * BaseImage is a reference image that typically changes only when you load a new image.
 	 */
@@ -667,9 +667,9 @@ public void initDrawing() {
   activeBrush = null;
 }
 
-	/**
-	 * Initializes default settings for granular synthesis, {@code defaultGranConfig},
-	 * and for sampler synthesis, {@code defaultSampConfig}.
+	/*
+	 * Initializes default settings for granular synthesis, defaultGranConfig,
+	 * and for sampler synthesis, defaultSampConfig.
 	 */
 public void initConfig() {
   defaultGranConfig.grainLengthSamples = granLength;

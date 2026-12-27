@@ -1222,9 +1222,9 @@ public void adjustAudioGain(float g) {
   outputGain = audioOut.getGain();
 }
 
-	/**
-	 * Sets Sampler instrument {@code pool} gain in dB.
-	 * @param g   gain increment or decrement, in decibels
+	/*
+	 * Sets Sampler instrument pool gain in dB.
+	 * g: gain increment or decrement, in decibels
 	 */
 public void adjustPoolGain(float g) {
   float pg = pool.getGainDb();

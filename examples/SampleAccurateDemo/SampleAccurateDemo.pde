@@ -28,13 +28,13 @@ import net.paulhertz.pixelaudio.schedule.AudioUtility;
 import net.paulhertz.pixelaudio.schedule.GestureSchedule;
 import net.paulhertz.pixelaudio.schedule.TimedLocation;
 
-/**
+/*
  * Sample-accurate Sampler/Granular timing demo.
  *
- * <p>
+ *
  * Sample accurate timing in PixelAudio in Sampler and Granular synths.
- * 
- * </p>
+ *
+ *
  */
 
 final int DISPLAY_W = 1536;

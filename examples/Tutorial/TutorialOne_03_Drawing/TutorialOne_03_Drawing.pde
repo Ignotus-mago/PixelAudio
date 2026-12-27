@@ -1,4 +1,4 @@
-/**
+/*
  * Introduces drawing, curve modeling and brushstroke creation, with interactive
  * triggering of audio events using the Sampler and Granular synthesis engines.
  *
@@ -8,13 +8,13 @@
  * for Processing. To the previous tools for reading, writing, and transcoding
  * audio and image files, triggering audio events, and animating pixels to change
  * audio sample order, it adds the capability of drawing in the display window to trigger
- * audio events. 
- * 
+ * audio events.
+ *
  * Lines drawn on the display are captured as arrays of points and times.
  * The data is saved to a PACurveMaker object that can be used to create
  * brushstrokes and event schedules. Brushstrokes can be activated to trigger audio events.
  * In PixelAudio's conceptual framework, points combined with times constitute a gesture.
- * See {@link net.paulhertz.pixelaudio.curves.PAGesture PAGesture} for a formal definition.
+ * See PAGesture for a formal definition.
  * Mapping of audio samples to pixels is the other core concept of PixelAudio. The drawing
  * and audio synthesis tools built on these core concepts illustrate how they can work together
  * to create a hybrid art form. Curve modeling and scheduling classes emerge from the drawing
@@ -128,11 +128,10 @@
  * =========================
  *
  * The drawing tools and commands are a substantial addition. To implement them
- * we call on a whole new package of code, {@link net.paulhertz.pixelaudio.curves
- * PixelAudio Curves Package}. To turn gestures into timing information that can
+ * we call on a whole new package of code, PixelAudio Curves Package. To turn gestures into timing information that can
  * be used to schedule audio events, particularly with granular synthesis, we
- * rely on the {@link net.paulhertz.pixelaudio.schedule PixelAudio Schedule Package}.
- * The workhorse of the Curves package is {@link net.paulhertz.pixelaudio.curves.PACurveMaker PACurveMaker},
+ * rely on the PixelAudio Schedule Package.
+ * The workhorse of the Curves package is PACurveMaker,
  * which is used to  capture point and time information when you draw. A PACurveMaker
  * instance is intialized with a list of unique points and a list of time offsets where
  * both lists have the same number of elements. Each point is paired to the relative
@@ -169,27 +168,27 @@
  * setup() and used in getPlaybackScheduleForBrush(...).
  * It's a fairly simple but critical aspect of using drawing to create audio
  * instrument events in PixelAudio. For the sake of simplicity, I've implemented
- * it in a somewhat redundant form here. 
+ * it in a somewhat redundant form here.
  *
  * Animation
  * =========
- * 
+ *
  * Use the 'a' key to toggle animation. Animation changes the display image by shifting
- * pixels from {@code baseImage} into {@code mapImage} along the signal path. The audio
- * buffers and {@code baseImage} are not changed. Instead, {@code totalShift} is used to
+ * pixels from baseImage into mapImage along the signal path. The audio
+ * buffers and baseImage are not changed. Instead, totalShift is used to
  * change the mapping from display coordinates to indices in the audio buffer. The
  * brushstroke's coordinates remain constant. Activating the same brushstroke again
- * after the animation has advanced calculates different buffer indices, because 
- * {@code totalShift} has changed. On repeated triggering while animation advances, 
+ * after the animation has advanced calculates different buffer indices, because
+ * totalShift has changed. On repeated triggering while animation advances,
  * Sampler and Granular brushstrokes will play audio from different buffer positions.
- * 
+ *
  * When you activate a Sampler brushstroke, the event times, display coordinates, and
  * corresponding audio-buffer indices are calculated and stored. The scheduled events
  * subsequently play using those stored indices, even if animation continues while the
- * brushstroke is playing. A Granular brushstroke behaves similarly: the audio-buffer 
- * index for every event point is calculated when the brushstroke is activated, and 
- * the complete gesture is then submitted to the granular instrument. The granular 
- * sources maintain references to the audio buffer. 
+ * brushstroke is playing. A Granular brushstroke behaves similarly: the audio-buffer
+ * index for every event point is calculated when the brushstroke is activated, and
+ * the complete gesture is then submitted to the granular instrument. The granular
+ * sources maintain references to the audio buffer.
  *
  *
  * Here are the key commands for this sketch:
@@ -513,8 +512,8 @@ public static final class BrushConfig {
   // leave room for future compatibility
 }
 
-/**
- * A light-weight version of the {@link net.paulhertz.pixelaudio.curves.AudioBrush AudioBrush}
+/*
+ * A light-weight version of the AudioBrush
  * class for combining gestures and audio synthesis.
  * AudioBrushLite combines PACurveMaker gesture and curve modeling with basic
  * audio synthesis parameters. AudioBrush, introduced in TutorialOne_05_GesturePlayground,
@@ -1239,9 +1238,9 @@ public void adjustAudioGain(float g) {
   outputGain = audioOut.getGain();
 }
 
-	/**
-	 * Sets Sampler instrument {@code pool} gain in dB.
-	 * @param g   gain increment or decrement, in decibels
+	/*
+	 * Sets Sampler instrument pool gain in dB.
+	 * g: gain increment or decrement, in decibels
 	 */
 public void adjustPoolGain(float g) {
   float pg = pool.getGainDb();

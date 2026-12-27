@@ -1,4 +1,4 @@
-/**
+/*
  * Bagatelle is an experimental real time performance application, with an editing GUI, presets,
  * and JSON files for persistent brushstroke and audio configuration data. It was used in performance
  * at the Outside the Box New Music Festival at Southern Illinois University, Carbondale, March 2026.
@@ -6,8 +6,8 @@
  * "Bagatelles" we are collaborating on, and my composition "DEADBODYWORKFLOW".
  *
  * The presets and performance cues in this version of the Bagatelle sketch are set up for
- * "Abstract Jailbreak". If you change {@code pMode} to {@code PerformanceMode.DEADBODYWORKFLOW},
- * this sketch will run the presets and cues for "DEADBODYWORKFLOW". You can toggle {@code pMode}
+ * "Abstract Jailbreak". If you change pMode to PerformanceMode.DEADBODYWORKFLOW,
+ * this sketch will run the presets and cues for "DEADBODYWORKFLOW". You can toggle pMode
  * at runtime with the '%' key--this is new feature, YMMV.
  *
  * I have tried to document Bagatelle reasonably well, but some features are bound to appear
@@ -18,7 +18,7 @@
  * 1. Launch the sketch. A display window and a palette of Graphical User Interface (GUI) controls appears.
  *    The display window has an audio file preloaded. The grayscale values in the image are transcoded audio
  *    samples. An overlaid rainbow spectrum traces the Signal Path, the mapping of the audio signal to the image
- *    pixels created by the PixelMapGen {@code multigen} and managed by the PixelAudioMapper {@code mapper}.
+ *    pixels created by the PixelMapGen multigen and managed by the PixelAudioMapper mapper.
  *    The Signal Path starts in the upper left corner and ends in the lower right corner.
  *
  * Bagatelle is set up for a performance of "Abstract Jailbreak," a musical work by Christopher Walczak.
@@ -38,12 +38,12 @@
  * 3. You can probably use Bagatelle "right out of the box" by just supplying your own audio and image files
  *    and open your files with the 'o' key command. If you want to use your own files with Bagatelle's
  *    PerformancePreset feature, I suggest you look closely at the existing presets (for Abstract Jailbreak)
- *    and at the {@code runPerformanceCue(...)} method in the Performance Methods section of this app.
+ *    and at the runPerformanceCue(...) method in the Performance Methods section of this app.
  *    There are three things you need to modify to use your own performance presets:
  *
  *      1. Create your own PerformancePreset list by editing the existing one.
- *      2. Set the variable {@code performanceBasePath} to point to the directory where you store your performance files.
- *      3. Edit the entries in {@code runPerformanceCue(...)} to access your own files
+ *      2. Set the variable performanceBasePath to point to the directory where you store your performance files.
+ *      3. Edit the entries in runPerformanceCue(...) to access your own files
  *
  * 4. At the top of the control palette, you'll find Path Source radio buttons and sliders for setting
  *    the geometry of the brush curve. When the curve is set to Reduced Points or Curve Points, the epsilon
@@ -61,7 +61,7 @@
  *    points in it with the Resample and Duration sliders. Resampled points are not drawn on-screen;
  *    they appear when the brush is activated. Finally, there's a Sampler Envelope menu that will change
  *    the ADSR envelope of each sampler event point. The Duration (ms) field below it sets the duration
- *    of a single click event. When {@code isAdjustEnvelope} is true (the default, set with the
+ *    of a single click event. When isAdjustEnvelope is true (the default, set with the
  *    'E' key command), brush event durations are calculated to fit the curve duration. When it is
  *    false, the Duration (ms) field controls both brush and click event durations.
  *
@@ -132,48 +132,48 @@
  * GestureSchedule schedule = scheduleBuilder.build(gb.curve(), cfg.build(), audioOut.sampleRate());
  *
  * The calling chain for a GranularBrush:
- * {@code mouseClicked()} calls {@code scheduleGranularBrushClick(gb, x, y);}.
+ * mouseClicked() calls scheduleGranularBrushClick(gb, x, y);.
  *
- * In {@code scheduleGranularBrushClick(...)} we get a reference to the audio buffer {@code buf}
- * and then use the PACurveMaker object {@code gb.curve()} and {@code gb.snapshot()} to build a
- * {@code GestureSchedule}, {@code sched}.
+ * In scheduleGranularBrushClick(...) we get a reference to the audio buffer buf
+ * and then use the PACurveMaker object gb.curve() and gb.snapshot() to build a
+ * GestureSchedule, sched.
  *
- * {@code sched} gets timing and location information for the gesture from {@code gb.curve()} and
- * modifies it with the settings from the control palette which are stored {@code gb.snapshot()}.
+ * sched gets timing and location information for the gesture from gb.curve() and
+ * modifies it with the settings from the control palette which are stored gb.snapshot().
  *
- * We port the granular synthesis parameters from the brush to a {@code GestureGranularParams} object, and then call
- * {@code playGranularGesture(buf, sched, gParams)} to play the granular synth. We also call
- * {@code storeGranularCurveTL(...)}, which sets up UI animation events to track the grains.
+ * We port the granular synthesis parameters from the brush to a GestureGranularParams object, and then call
+ * playGranularGesture(buf, sched, gParams) to play the granular synth. We also call
+ * storeGranularCurveTL(...), which sets up UI animation events to track the grains.
  *
- * Parameter {@code buf} is the audio signal that is the source of our grains, parameter {@code sched} provides
- * the points and times for grains and parameter {@code params} provides the core parameters for granular synthesis.
+ * Parameter buf is the audio signal that is the source of our grains, parameter sched provides
+ * the points and times for grains and parameter params provides the core parameters for granular synthesis.
  *
- * {@code playGranularGesture()} builds arrays for buffer position and pan for each individual grain and then calls
- * {@code gDir.playGestureNow(buf, sched, params, startIndices, panPerGrain)} to play the PAGranularInstrumentDirector
- * granular synth. The 'p' command key can toggle per-grain pitch jitter, which calls {@code playGestureNow()}in a slightly
- * different way. See {@code playGranularGesture()} for details.
+ * playGranularGesture() builds arrays for buffer position and pan for each individual grain and then calls
+ * gDir.playGestureNow(buf, sched, params, startIndices, panPerGrain) to play the PAGranularInstrumentDirector
+ * granular synth. The 'p' command key can toggle per-grain pitch jitter, which calls playGestureNow()in a slightly
+ * different way. See playGranularGesture() for details.
  *
- * {@code PAGranularInstrumentDirector} its own calling chain that goes all the way down to the individual sample level
+ * PAGranularInstrumentDirector its own calling chain that goes all the way down to the individual sample level
  * using the Minim library's UGen interface. If you just want to play music, you'll probably never have to deal with the
- * hierarchy of classes directly, but comments {@code PAGranularInstrumentDirector} may be useful.
+ * hierarchy of classes directly, but comments PAGranularInstrumentDirector may be useful.
  *
  * Part of the calling chain for a SamplerBrush:
- * {@code mouseClicked()} calls {@code scheduleSamplerBrushClick(sb, x, y)}.
+ * mouseClicked() calls scheduleSamplerBrushClick(sb, x, y).
  *
- * In {@code scheduleSamplerBrushClick()} we get array of points on the curve with {@code getPathPoints(sb)} and then
- * use {@code sb.snapshot()} and {@code scheduleBuilder.build()} to build a {@code GestureSchedule}
+ * In scheduleSamplerBrushClick() we get array of points on the curve with getPathPoints(sb) and then
+ * use sb.snapshot() and scheduleBuilder.build() to build a GestureSchedule
  *
- * Finally, we pass the schedule, snapshot and start time to {@code storeSamplerBrushEvents()}, an array of
- * {@code SamplerBrushEvent} objects that is checked at every pass through the {@code draw()} loop and posts
+ * Finally, we pass the schedule, snapshot and start time to storeSamplerBrushEvents(), an array of
+ * SamplerBrushEvent objects that is checked at every pass through the draw() loop and posts
  * both Sampler instrument triggers and animation events. Unlike the Granular instrument, which requires very accurate
  * timing, the Sampler synth requires less precision, so we can handle it through the UI frames. Sample-accurate
  * timing is a topic for another as-yet-unreleased example sketch.
  *
- * The {@code runSamplerBrushEvents()} method executes the UI brushstroke animation and the Sampler audio events.
- * Sampler events all pass through {@code pool.playSample(samplePos, samplelen, amplitude, env, pitch, pan)}.
+ * The runSamplerBrushEvents() method executes the UI brushstroke animation and the Sampler audio events.
+ * Sampler events all pass through pool.playSample(samplePos, samplelen, amplitude, env, pitch, pan).
  *
- * See Issue #45 <a href="https://github.com/Ignotus-mago/PixelAudio/issues/45">Noise in Sampler Instruments
- * for information about suggested {@code poolSize} and {@code maxVoices} usage with Sampler synth.
+ * See Issue #45 Noise in Sampler Instruments (https://github.com/Ignotus-mago/PixelAudio/issues/45)
+ * for information about suggested poolSize and maxVoices usage with Sampler synth.
  *
  * KEY COMMANDS
  *
@@ -265,7 +265,7 @@
  *   from an adc~, route the adc~ to some sort of effects and out to a dac~.
  *
  * New Features
- * A new method, {@code playBrushstrokes()}, can play the current brushstrokes automatically,
+ * A new method, playBrushstrokes(), can play the current brushstrokes automatically,
  * using a user-selected gap between events or using the times recorded in the brushstrokes.
  *
  *

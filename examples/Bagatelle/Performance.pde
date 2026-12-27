@@ -84,9 +84,9 @@ public void runOK_PerformancePreset(OK_PerformancePreset cue, char key) {
 }
 
 
-/**
+/*
  	 * Runs cues for live performance of "Abstract Jailbreak" or "DEADBODYWORKFLOW".
- 	 * @param key   a {@code char} used to trigger performance cues
+   * key: a char used to trigger performance cues
  	 */
 void runPerformanceCue(char key) {
   switch (pMode) {

@@ -402,8 +402,8 @@ public static final class BrushConfig {
   // leave room for future compatibility
 }
 
-/**
- * A light-weight version of the {@link net.paulhertz.pixelaudio.curves.AudioBrush AudioBrush}
+/*
+ * A light-weight version of the AudioBrush
  * class for combining gestures and audio synthesis.
  * AudioBrushLite combines PACurveMaker gesture and curve modeling with basic
  * audio synthesis parameters. AudioBrush, introduced in TutorialOne_05_GesturePlayground,
@@ -1237,9 +1237,9 @@ public void adjustAudioGain(float g) {
   outputGain = audioOut.getGain();
 }
 
-/**
- 	 * Sets Sampler instrument {@code pool} gain in dB.
- 	 * @param g   gain increment or decrement, in decibels
+/*
+   * Sets Sampler instrument pool gain in dB.
+   * g: gain increment or decrement, in decibels
  	 */
 public void adjustPoolGain(float g) {
   float pg = pool.getGainDb();

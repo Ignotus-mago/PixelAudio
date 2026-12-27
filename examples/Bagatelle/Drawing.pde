@@ -308,11 +308,11 @@ public PVector jitterCoord(int x, int y, int deviationPx) {
   return new PVector(nx, ny);
 }
 
-/**
- 	 * Builds a {@code GestureSchedule} for a {@code PACurveMaker} brush and a snapshot of a {@code GestureGranularConfig}
- 	 * @param brush    a {@code PACurveMaker} brush
- 	 * @param snap     a snapshot of a {@code GestureGranularConfig}
- 	 * @return a {@code GestureSchedule}
+/*
+   * Builds a GestureSchedule for a PACurveMaker brush and a snapshot of a GestureGranularConfig
+   * brush: a PACurveMaker brush
+   * snap: a snapshot of a GestureGranularConfig
+   * Returns a GestureSchedule
  	 */
 public GestureSchedule loadGestureSchedule(PACurveMaker brush, GestureGranularConfig snap) {
   if (brush == null || snap == null) return null;
@@ -357,8 +357,8 @@ public AudioBrush initCurveMakerAndAddBrush() {
   return brush;
 }
 
-/**
- 	 * @return an AudioBrush generated from the current GUI configuration and {@code PACurveMaker} object {@code curveMaker}.
+/*
+   * Returns an AudioBrush generated from the current GUI configuration and PACurveMaker object curveMaker.
  	 */
 public AudioBrush makeBrushFromCurveMaker() {
   // reset some fields in gConfig
@@ -369,10 +369,10 @@ public AudioBrush makeBrushFromCurveMaker() {
   return makeBrush(curveMaker, cfg);
 }
 
-/**
- 	 * @param curve     a PACurveMaker instance
- 	 * @param config    a GestureGranularConfig.Builder
- 	 * @return an AudioBrush generated from the supplied {@code GestureGranularConfig} and {@code PACurveMaker}
+/*
+   * curve: a PACurveMaker instance
+   * config: a GestureGranularConfig.Builder
+   * Returns an AudioBrush generated from the supplied GestureGranularConfig and PACurveMaker
  	 */
 public AudioBrush makeBrush(PACurveMaker curve, GestureGranularConfig.Builder config) {
   if (drawingMode == DrawingMode.DRAW_EDIT_SAMPLER) {
@@ -611,8 +611,8 @@ void recomputeUIBaselinesFromActiveBrush() {
 }
 
 
-/**
- 	 * Draws brushes in available brush lists, calls {@code drawBrushes(List<? extends AudioBrush>, int, int, int)},
+/*
+   * Draws brushes in available brush lists, calls drawBrushes(List<? extends AudioBrush>, int, int, int),
  	 * passing each list and colors for flagging its UI status.
  	 */
 public void drawBrushShapes() {
@@ -711,11 +711,11 @@ public GestureSchedule getScheduleForBrush(AudioBrush b) {
   }
 }
 
-/**
- 	 * Provides a GestureSchedule associated with a brush, applying the {@code boundsPolicy}
+/*
+   * Provides a GestureSchedule associated with a brush, applying the boundsPolicy
  	 * to bring all points in bounds.
- 	 * @param b    an AudioBrushLIte instance
- 	 * @return     a GestureSchedule filtered by boundsPolicy to provide only in-bounds points
+   * b: an AudioBrushLIte instance
+   * Returns a GestureSchedule filtered by boundsPolicy to provide only in-bounds points
  	 */
 GestureSchedule getPlaybackScheduleForBrush(AudioBrush b) {
   GestureSchedule sched = getScheduleForBrush(b);

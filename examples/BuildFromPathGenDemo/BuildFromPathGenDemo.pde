@@ -1,33 +1,12 @@
-/**
- * {@code BuildFromPathGenDemo} shows how {@link PixelMapGen} data can be stored in and
+/*
+ * BuildFromPathGenDemo shows how PixelMapGen data can be stored in and
  * loaded from a JSON file.
  *
  * There are three JSON files available in the data folder of this sketch:
  * vertical.json, bigDiagonal.json, multigen.json.
- * This sketch provides various methods for reading and writing JSON files.
- * The JSON file should contain a "header" with fields "PXAU", "Description" and "PixelAudioURL".
- * The value of the PXAU field is set to "BGEN" to identify the JSON data as encoding a PixelMapGen.
- * The PXAU field is repeated in the body of the JSON file, which must contain the following fields:
- *
- *   "PXAU": "BGEN"
- *   "width": <PixelMapGen width>
- *   "height": <PixelMapGen height>
- *   "pixelMap": [...]
- *
- * {@code pixelMap} keys an array of integers that are the values of the indices of the signal path,
- * {@code signalToImageLUT}, from a {@code PixelMapGen}. The signalToImageLUT values can be decoded to (x, y)
- * coordinates and used to initialize the remaining fields of a {@code BuildFromPathGen}. Most of the
- * work gets done by calling {@code importGenDataJSON(JSONObject json)} with the data loaded from the
- * JSON file. The type of PixelMapGen created in importGenDataJSON() is a {@code BuildFromPathGen}.
- * The BuildFromPathGen constructor requires width and height. To complete initialization,
- * you must call {@code BuildFromPathGen.setPixelMap()} with the integer array derived from the JSON
- * data. Then call {@code BuildFromPathGen.generate()} to initialize all remaining variables.
- *
- *     BuildFromPathGen myGen = new BuildFromPathGen(w, h);
- *     int[] pixelMap = map.toIntArray();
- *     // always call BuildFromPathGen.setPixelMap() before you call BuildFromPathGen.generate()
- *     myGen.setPixelMap(pixelMap);
- *     myGen.generate();
+ * BuildFromPathGen writes a versioned header with format, version, and type,
+ * plus the legacy PXAU/BGEN identifier. It also reads older files.
+ * The width, height, and pixelMap fields describe the signal path.
  *
  * For most purposes, the BuildFromPathGen can be handled as PixelMapGen. Note that only the
  * signalToImageLUT data is saved to the JSON. Color data and audio samples are external to the

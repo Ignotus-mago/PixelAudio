@@ -1,7 +1,7 @@
-/**
+/*
  * Demo of how to set and save WaveSynth parameters from JSON files.
- * The JSON i/o code in this sketch is part of the {@link WaveSynthBuilder} class.
- * See {@link WaveSynthEditor} for JSON i/o using {@code WaveSynthBuilder} methods
+ * The JSON i/o code in this sketch is part of the WaveSynthBuilder class.
+ * See WaveSynthEditor for JSON i/o using WaveSynthBuilder methods
  * and for a complete set of WaveSynth parameters that you can edit in a GUI and
  * load and save to files.
  *
@@ -46,12 +46,10 @@ float myGamma = 1.0f;      // a non-linear brightness adjustment
 int animSteps = 240;      // number of steps in the animation
 int animStop = animSteps;    // The step at which the animation should stop (not used here)
 int step = 0;          // the current step in the animation
-String comments;        // JSON field that provides information about its WaveSynth settings
 // file i/o
 String jsonFolder = "/JSON_data/";
 File currentDataFile;
 String currentFileName;
-JSONObject json;
 // animation
 boolean isAnimating = true;
 boolean oldIsAnimating;
@@ -118,6 +116,7 @@ public WaveSynth initWaveSynth(WaveSynth synth) {
   synth.setGamma(myGamma);
   synth.setScaleHisto(false);
   synth.setAnimSteps(this.animSteps);
+  synth.setStop(animStop);
   synth.setVideoFilename(videoFilename);
   println("--- mapImage size = " + synth.mapImage.pixels.length);
   synth.prepareAnimation();

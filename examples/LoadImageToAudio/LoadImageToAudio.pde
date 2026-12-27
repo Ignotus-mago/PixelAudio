@@ -481,14 +481,14 @@ public int calcSampleLen(int durationMS) {
   return len;
 }
 
-	/**
+	/*
 	 * Returns a Gaussian variable using a Java library call to
-	 * {@code Random.nextGaussian}.
+	 * Random.nextGaussian.
 	 *
 	 * @param mean
 	 * @param variance
-	 * @return a Gaussian-distributed random number with mean {@code mean} and
-	 *         variance {@code variance}
+	 * Returns a Gaussian-distributed random number with mean mean and
+	 *         variance variance
 	 */
 public double gauss(double mean, double variance) {
   return rando.nextGaussian() * Math.sqrt(variance) + mean;

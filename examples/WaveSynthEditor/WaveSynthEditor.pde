@@ -1,21 +1,21 @@
-/**
+/*
  * Additive audio synthesis engine produces colorful animated patterns and electronic synth sounds,
  * including a complete GUI control panel for loading, editing, and saving configuration data.
  *
  * WaveSynth Editor Sketch
  *
- * The PixelAudio demo sketch {@code WaveSynthEditor} makes patterns that can be
+ * The PixelAudio demo sketch WaveSynthEditor makes patterns that can be
  * animated and saved to video or played as an additive synthesis audio source. It
- * provides an introduction to the {@link WaveSynth} class and the {@link WaveData} objects
- * that {@code WaveSynth} uses to generate visual patterns and audio signals.
+ * provides an introduction to the WaveSynth class and the WaveData objects
+ * that WaveSynth uses to generate visual patterns and audio signals.
  *
  * WaveSynthEditor lets you edit the attributes of a PixelAudio WaveSynth, including
- * its individual WaveData operators, using a GUI made with {@code g4p_controls} for Processing.
+ * its individual WaveData operators, using a GUI made with g4p_controls for Processing.
  * Patterns can be loaded from and saved to JSON files. You can experiment with a MultiGen
- * built from Hilbert curves, a {@link BoustropheGen}, and a {@link DiagonalZigzagGen}.
+ * built from Hilbert curves, a BoustropheGen, and a DiagonalZigzagGen.
  *
  * For audio signals, a WaveSynth behaves like an audio synthesizer that adds together
- * sine waves at different frequencies. The {@link WaveSynthSequencer} example sketch also
+ * sine waves at different frequencies. The WaveSynthSequencer example sketch also
  * produces audio with a WaveSynth. This example provides a graphical
  * user interface for editing frequencies, colors and other properties of a WaveSynth.
  *
@@ -28,7 +28,7 @@
  *
  * A WaveSynth depends on global attributes, such as gain (i.e. loudness or brightness) and
  * gamma (a sort of contrast setting), and on data objects. The data objects include
- * a bitmap, {@code mapImage}, that is a Processing {@code PImage} instance for the image representation
+ * a bitmap, mapImage, that is a Processing PImage instance for the image representation
  * of the WaveSynth, a PixelAudioMapper that allows the WaveSynth to mediate between audio
  * data and image data, and an array of WaveData objects that define the individual
  * sine wave components of the WaveSynth. The PixelAudioMapper arranges colors controlled

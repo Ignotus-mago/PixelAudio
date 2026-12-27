@@ -7,23 +7,22 @@ import net.paulhertz.pixelaudio.AffineTransformType;
 
 // TODO a version that uses window resizing for transforms that swap width and height.
 
-/**
+/*
 *
 * TransformPImage demonstrates some of the commands available in the BitmapTransform class.
-* The commands rely on PixelAudio's {@link AffineTransformType} enum and {@link BitmapTransform} class.
+* The commands rely on PixelAudio's AffineTransformType enum and BitmapTransform class.
 * They are limited to rotation and reflection, but are optimized to do them fast.
-* <p>
+*
 * The AffineTransformType enum defines the types of affine transformations that
 * can be applied to bitmaps in the PixelAudio library using only rotation and
 * reflection. PixelMapGen uses the AffineTransformType enum to specify the type
 * of transformation to apply to the gen coordinates and LUTs. The BitmapTransform
 * class applies the transformations defined in AffineTransformType to rotate
 * and reflect bitmaps using lookup tables.
-* </p><p>
-* <b>Please Note:</b> Naming follows computer graphics conventions where <code>0</code> degrees points right and
+*
+* Please Note: Naming follows computer graphics conventions where 0 degrees points right and
 * positive rotation is counterclockwise.
-*</p>
-* <pre>
+*
 * Here are AffineTransformType's operations:
 *
 *   NADA     no operation
@@ -38,8 +37,6 @@ import net.paulhertz.pixelaudio.AffineTransformType;
 *   FX90     reflect on y-axis, then rotate 90 counterclockwise
 *                => i.e., reflect on the primary diagonal, upper right to lower left,
 *                primary diagonal does not change
-* </pre>
-* <pre>
 * KEY COMMANDS
 *
 * Press 'f' to rotate image 90 degrees clockwise (R270).
@@ -53,7 +50,6 @@ import net.paulhertz.pixelaudio.AffineTransformType;
 * Press 's' to save the image.
 * Press 'm' to print out the affine map of a small square or rectangle.
 * Press 'h' to show this help message.
-* </pre>
 */
 
 	PImage img;

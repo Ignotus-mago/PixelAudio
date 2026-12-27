@@ -91,8 +91,11 @@
   "stop": 1152,
   "dataFormat": 2,
   "header": {
+    "format": "net.paulhertz.pixelaudio.wavesynth",
     "PXAU": "WSYN",
-    "description": "WaveSynthEditor data created with the PixelAudio library by Paul Hertz.",
+    "description": "WaveSynth data created with the PixelAudio library.",
+    "type": "WaveSynth",
+    "version": 2,
     "PixelAudioURL": "https://github.com/Ignotus-mago/PixelAudio"
   },
   "scaleHisto": true,

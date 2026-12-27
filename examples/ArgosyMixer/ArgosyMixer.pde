@@ -304,13 +304,13 @@ public void initArgosies() {
   animDuration = 768;   // number of frames
 }
 
-	/**
-	 * Applies alpha channel value {@code alpha} to all the RGB colors in {@code colorArray}
+	/*
+	 * Applies alpha channel value alpha to all the RGB colors in colorArray
 	 * and returns a new array with the modified colors.
 	 *
-	 * @param colorArray    an array of RGB colors
-	 * @param alpha         alpha channel value to apply to RGB colors
-	 * @return              a new array with the modified colors.
+	 * colorArray: an array of RGB colors
+	 * alpha: alpha channel value to apply to RGB colors
+	 * Returns a new array with the modified colors.
 	 */
 public int[] setArgoColorsAlpha(int[] colorArray, int alpha) {
   int[] arr = new int[colorArray.length];
@@ -321,10 +321,10 @@ public int[] setArgoColorsAlpha(int[] colorArray, int alpha) {
   return arr;
 }
 
-    /**
-     * Initializes Argosy instance {@code argo1} and then shifts its pixels by {@code shift} pixels.
+    /*
+     * Initializes Argosy instance argo1 and then shifts its pixels by shift pixels.
      *
-     * @param shift    number of pixels to rotate left argo1.argosyArray
+     * shift: number of pixels to rotate left argo1.argosyArray
      */
 public void initArgo1(int shift) {
   argo1Mapper = selectMapper(argo1GenSelect, argo1Gen);
@@ -338,10 +338,10 @@ public void initArgo1(int shift) {
   argo1Image.updatePixels();
 }
 
-    /**
-     * Initializes Argosy instance {@code argo2} and then shifts its pixels by {@code shift} pixels.
+    /*
+     * Initializes Argosy instance argo2 and then shifts its pixels by shift pixels.
      *
-     * @param shift    number of pixels to rotate left argo2.argosyArray
+     * shift: number of pixels to rotate left argo2.argosyArray
      */
 public void initArgo2(int shift) {
   argo2Mapper = selectMapper(argo2GenSelect, argo2Gen);

@@ -133,7 +133,7 @@ int audioLength;				  // length of the audioSignal, same as the number of pixels
 float[] backingSignal;
 /** Full-file source buffer used by the Sampler instrument pool. */
 MultiChannelBuffer backingBuffer;
-/** Moving mapper-sized view onto {@link #backingSignal}. */
+/* Moving mapper-sized view onto backingSignal. */
 WindowedBuffer windowBuff;
 /** Number of samples advanced per frame during automatic traversal. */
 int windowHopSize = 64;
@@ -479,12 +479,12 @@ final ArrayList<InstrumentLoop> activeLoops = new ArrayList<>();
  *       isAddDynamics must be true to hear the dynamics.
  *    4. No action in preset, but used in runPerformanceCue() to play brushstrokes.
  */
-/**
+/*
  * Presets are applied to each new brush at the moment drawing is completed by
  * releasing the mouse button and calling makeBrush(), the bottleneck method for
  * all brush creation. Presets are best used just for brush modifications. If you
  * want to change application settings, use runPerformanceCue() with your own custom
- * code. You can address the host application with the <code>app</code> parameter,
+ * code. You can address the host application with the app parameter,
  * but keep in mind that is is called on every brush.
  */
 enum OK_PerformancePreset {
@@ -625,7 +625,7 @@ boolean isBrushSelectionModal = false;     // if false, select all brushes, othe
 PABoundsPolicy.PABoundaryMode boundaryMode = PABoundsPolicy.PABoundaryMode.CLIP;
 PABoundsPolicy boundsPolicy;
 
-int genSelector = 7;    // choose the PixelMapGen from {@code patternNames}
+int genSelector = 7;    // choose the PixelMapGen from patternNames
 String[] patternNames = {
   "Hilbert Row Ortho 3x2",
   "Hilbert 4-letter Word Stack 3x2",
@@ -725,10 +725,10 @@ public int[] getColors(int size) {
   return colorWheel;
 }
 
-/**
- 	 * Initializes {@code mapImage} with the colors array.
- 	 * {@code mapImage} handles the color data for {@code mapper} and also serves as our display image.
- 	 * {@code baseImage} is a reference image that usually only changes when you open a new image file.
+/*
+   * Initializes mapImage with the colors array.
+   * mapImage handles the color data for mapper and also serves as our display image.
+   * baseImage is a reference image that usually only changes when you open a new image file.
  	 */
 public void initImages() {
   mapImage = createImage(width, height, ARGB);
@@ -1031,11 +1031,11 @@ BrushHit getBrushInRect(int x, int y, int wStep, int hStep) {
   return null;
 }
 
-/**
- * @param x   x-coordinate of point to test
- * @param y   y-coordinate of point to test
- * @param r   rectangle to test
- * @return    {@code true} if r contains the specified point
+/*
+ * x: x-coordinate of point to test
+ * y: y-coordinate of point to test
+ * r: rectangle to test
+ * Returns true if r contains the specified point
  */
 public static boolean containsPoint(float x, float y, float[] r) {
   return (    x >= r[0] && x <= r[2]
@@ -1197,15 +1197,15 @@ public void mouseClicked() {
   }
 }
 
-/**
+/*
  	 * Handles key press events passed on by the built-in keyPressed method.
  	 * By moving key event handling outside the built-in keyPressed method,
  	 * we make it possible to post key commands without an actual key event.
  	 * Methods and interfaces and even other threads can call parseKey().
  	 * This opens up many possibilities and a some risks, too.
  	 *
- 	 * @param key        {@code char} for key that was pressed
- 	 * @param keyCode    numeric code for key that was pressed
+   * key: char for key that was pressed
+   * keyCode: numeric code for key that was pressed
  	 */
 public void parseKey(char key, int keyCode) { // TODO create auto-adjust Sampler note duration toggle
   // handle modal key commands in brush drag mode and return
@@ -1716,9 +1716,9 @@ public void adjustInstrumentGain(float g) {
   }
 }
 
-/**
- 	 * Adjusts Sampler instrument {@code pool} gain in dB.
- 	 * @param g   gain increment or decrement, in decibels
+/*
+   * Adjusts Sampler instrument pool gain in dB.
+   * g: gain increment or decrement, in decibels
  	 */
 public void adjustSamplerGain(float g) {
   float pg = pool.getGainDb();
@@ -1833,11 +1833,11 @@ public synchronized void suspendScheduledEvents() {
 }
 
 
-/**
- 	 * Generates a {@code SamplerBrush} in code.
- 	 * @param count         number of points to draw
- 	 * @param intervalMs    interval between points (milliseconds)
- 	 * @return a SamplerBrush with requested characteristics
+/*
+   * Generates a SamplerBrush in code.
+   * count: number of points to draw
+   * intervalMs: interval between points (milliseconds)
+   * Returns a SamplerBrush with requested characteristics
  	 */
 public SamplerBrush generateSamplerBeatBrush(int count, int intervalMs) {
   ArrayList<Integer> times = new ArrayList<>();
@@ -1867,11 +1867,11 @@ public SamplerBrush generateSamplerBeatBrush(int count, int intervalMs) {
   return beatBrush;
 }
 
-/**
- 	 * Generates a {@code GranularBrush} in code.
- 	 * @param count         number of points to draw
- 	 * @param intervalMs    interval between points (milliseconds)
- 	 * @return a GranularBrush with requested characteristics
+/*
+   * Generates a GranularBrush in code.
+   * count: number of points to draw
+   * intervalMs: interval between points (milliseconds)
+   * Returns a GranularBrush with requested characteristics
  	 */
 public GranularBrush generateGranularBeatBrush(int count, int intervalMs) {
   ArrayList<Integer> times = new ArrayList<>();
