@@ -405,6 +405,8 @@ public class HilbertGen extends PixelMapGen {
 	 * The signal path jumps from the end of the last gen in each row to the 
 	 * beginning of the first gen int he next row. The path in each row is
 	 * continuous, which provides some interesting optical effects. 
+	 * The path starts at {@code (0, 0)} and ends at the upper-right
+	 * corner of the final tile.
 	 * 
 	 * @param stacks    the number of stacks 
 	 * @param rows      the number of rows in each stack
@@ -431,12 +433,13 @@ public class HilbertGen extends PixelMapGen {
 	}
 
 	/**
-	 * Creates vertical stacks of rows of HilbertGens. Each row begins
-	 * genH pixels down from the previous row. Alternating rows add units
-	 * in opposite directions. This means path continuity is possible in each 
-	 * stack by changing the orientation of the gens; however, it isn't fully 
-	 * implemented in this example. Hint: choosing the right orientation for 
-	 * each gen will assure path continuity. 
+	 * Creates vertical stacks of Hilbert rows arranged side by side.
+	 * Even-numbered rows run left to right and odd-numbered rows run
+	 * right to left. The path starts at {@code (0, genH - 1)} and is
+	 * continuous within each row. It may jump between rows or stacks.
+	 * It ends at the lower-right corner of the final stack for an odd
+	 * row count, or at the upper-left corner of that stack's bottom row
+	 * for an even row count.
 	 * 
 	 * @param stacks    the number of stacks 
 	 * @param rows      the number of rows in each stack
@@ -453,15 +456,15 @@ public class HilbertGen extends PixelMapGen {
 	    for (int s = 0; s < stacks; s++) {
 	        for (int r = 0; r < rows; r++) {
 	        	int shift = s * units;
-	            if (r % 2 == 1) {
+	            if (r % 2 == 0) {
 	                for (int u = 0; u < units; u++) {
-	                    genList.add(new HilbertGen(genW, genH, flipx));
+	                    genList.add(new HilbertGen(genW, genH, flipy));
 	                    offsetList.add(new int[] {(u + shift) * genW, r * genH});
 	                }
 	            }
 	            else {
 	                for (int u = units; u > 0; u--) {
-	                    genList.add(new HilbertGen(genW, genH, flipy));
+	                    genList.add(new HilbertGen(genW, genH, flipx));
 	                    offsetList.add(new int[] {(u + shift - 1) * genW, r * genH});
 	                }
 	            }
@@ -477,7 +480,9 @@ public class HilbertGen extends PixelMapGen {
 	 * and adding gens. The odd rows are flipped vertically and the even rows are
 	 * unchanged. The unchanged HilbertGen starts at upper left corner and ends at 
 	 * upper right corner, so this provides some possibilities of symmetry between rows.
-	 * The path is not continuous. 
+	 * The path starts at {@code (0, 0)}. It ends at the bottom-right
+	 * corner for an even row count, or at the upper-right corner of the
+	 * last tile for an odd row count. The path may jump between rows.
 	 * 
 	 * @param cols    number of columns of gens wide
 	 * @param rows    number of rows of gens high
@@ -505,4 +510,28 @@ public class HilbertGen extends PixelMapGen {
 	}
 
 	
+	/**
+	 * Visits Hilbert tiles column by column, starting at {@code (0, 0)}.
+	 * An even number of columns ends at the bottom-right corner. An odd
+	 * number ends at the bottom-left corner of the last tile. The full
+	 * path may jump between tiles.
+	 *
+	 * @param cols number of tile columns
+	 * @param rows number of tile rows
+	 * @param genW tile width, a power of two
+	 * @param genH tile height, equal to genW
+	 * @return the tiled signal path
+	 */
+	public static MultiGen hilbertColumnOrtho(int cols, int rows, int genW, int genH) {
+		ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
+		ArrayList<int[]> offsetList = new ArrayList<int[]>();
+		for (int x = 0; x < cols; x++) {
+			for (int y = 0; y < rows; y++) {
+				genList.add(new HilbertGen(genW, genH, x % 2 == 0 ? fx90 : r270));
+				offsetList.add(new int[] {x * genW, y * genH});
+			}
+		}
+		return new MultiGen(cols * genW, rows * genH, offsetList, genList);
+	}
+
 }

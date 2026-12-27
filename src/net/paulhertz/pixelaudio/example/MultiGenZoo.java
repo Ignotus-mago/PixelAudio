@@ -24,14 +24,14 @@ import processing.core.PGraphics;
  * <figcaption>MultiGen composed of row-wise connected HilbertGen objects.</figcaption>
  * </figure>
  * <p>
- * The display framework borrows the useful parts of MultiGenLookupTables: each
- * MultiGen is drawn as a colored signal path, with optional path lines, so the
+ * The display framework borrows the useful parts of {@link MultiGenLookupTables}: each
+ * {@link MultiGen} is drawn as a colored signal path, with optional path lines, so the
  * orientation of the component PixelMapGens is easy to inspect.
  * </p><p>
  * <b>NAMING CONVENTIONS</b>
  * </p><p>
  * As all the methods that follow below, hilbertLoop3x2() creates a MultiGen instance
- * from a list of PixelMapGen objects (genList) and coordinate points (offsetList)
+ * from a list of {@link PixelMapGen} objects (genList) and coordinate points (offsetList)
  * where they will be displayed. MultiGen creates a single signal path over all
  * the PixelMapGen objects. The path may be *continuous*, which is to say that
  * the path through each PixelMapGen object ("gen" for short) only has to step
@@ -268,6 +268,7 @@ public class MultiGenZoo extends PApplet {
      * @param genH    height of each HilbertGen
      * @return        a MultiGen consisting of 6 HilbertGens linked together by one signal path
      */
+    // Library factory: HilbertGen.hilbertLoop3x2(...).
     public MultiGen hilbertLoop3x2(int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
@@ -291,6 +292,7 @@ public class MultiGenZoo extends PApplet {
      * @param genW   width of a single PixelMapGen
      * @return a MultiGen with 6 * 4 HilbertGen components
      */
+    // Library factory: HilbertGen.hilbertMultigenLoop(6, 4, genW).
     public MultiGen hilbertLoop6x4(int genW) {
         return HilbertGen.hilbertMultigenLoop(6, 4, genW);
     }
@@ -303,6 +305,7 @@ public class MultiGenZoo extends PApplet {
      * @param genH   height of a single PixelMapGen composing the MultiGen
      * @return a MultiGen with a signal path composed of HilbertGens and DiagonalZigzagGens.
      */
+    // Library factory: MultiGen.hilbertZigzagLoop6x4(...).
     public MultiGen hilbertZigzagLoop6x4(int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
@@ -344,6 +347,7 @@ public class MultiGenZoo extends PApplet {
      * @param genH      the height of each gen, equal to genW
      * @return          a MultiGen consisting of stacks * rows * units PixelMapGens
      */
+    // Library factory: HilbertGen.hilbertVerticalStackOrtho(...).
     public MultiGen hilbertStackOrtho(int stacks, int rows, int units, int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
@@ -374,20 +378,21 @@ public class MultiGenZoo extends PApplet {
      * @param genH      the height of each gen, equal to genW
      * @return          a MultiGen consisting of stacks * rows * units PixelMapGens
      */
+    // Library factory: HilbertGen.hilbertVerticalStackBou(...).
     public MultiGen hilbertStackBou(int stacks, int rows, int units, int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
         for (int s = 0; s < stacks; s++) {
             for (int r = 0; r < rows; r++) {
                 int shift = s * units;
-                if (r % 2 == 1) {
+                if (r % 2 == 0) {
                     for (int u = 0; u < units; u++) {
-                        genList.add(new HilbertGen(genW, genH, flipx));
+                        genList.add(new HilbertGen(genW, genH, flipy));
                         offsetList.add(new int[] {(u + shift) * genW, r * genH});
                     }
                 } else {
                     for (int u = units; u > 0; u--) {
-                        genList.add(new HilbertGen(genW, genH, flipy));
+                        genList.add(new HilbertGen(genW, genH, flipx));
                         offsetList.add(new int[] {(u + shift - 1) * genW, r * genH});
                     }
                 }
@@ -409,6 +414,7 @@ public class MultiGenZoo extends PApplet {
      * @param genH    height of each gen
      * @return        a MultiGen composed of cols * rows PixelMapGens
      */
+    // Library factory: HilbertGen.hilbertRowOrtho(...).
     public MultiGen hilbertRowOrtho(int cols, int rows, int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
@@ -430,12 +436,13 @@ public class MultiGenZoo extends PApplet {
      * @param genH    height of each gen
      * @return        a MultiGen composed of cols * rows PixelMapGens
      */
+    // Library factory: HilbertGen.hilbertColumnOrtho(...).
     public MultiGen hilbertColumnOrtho(int cols, int rows, int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
         for (int x = 0; x < cols; x++) {
             for (int y = 0; y < rows; y++) {
-                genList.add(new HilbertGen(genW, genH, x % 2 == 0 ? r270 : r90));
+                genList.add(new HilbertGen(genW, genH, x % 2 == 0 ? fx90 : r270));
                 offsetList.add(new int[] {x * genW, y * genH});
             }
         }
@@ -447,6 +454,7 @@ public class MultiGenZoo extends PApplet {
      * @param genH    height of each zigzag gen
      * @return        a looping MultiGen with 6 rows x 4 columns of DiagonalZigzagGen instances
      */
+    // Library factory: DiagonalZigzagGen.zigzagLoop6x4(...).
     public MultiGen zigzagLoop6x4(int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
@@ -478,12 +486,13 @@ public class MultiGenZoo extends PApplet {
      * @param genH    height of an individual PixelMapGen
      * @return        a MultiGen created from rows * cols PixelMapGens
      */
+    // Library factory: DiagonalZigzagGen.zigzagRowOrtho(...).
     public MultiGen zigzagRowOrtho(int cols, int rows, int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
         for (int y = 0; y < rows; y++) {
             for (int x = 0; x < cols; x++) {
-                genList.add(new DiagonalZigzagGen(genW, genH, y % 2 == 0 ? flipy : nada));
+                genList.add(new DiagonalZigzagGen(genW, genH, y % 2 == 0 ? nada : nada));
                 offsetList.add(new int[] {x * genW, y * genH});
             }
         }
@@ -504,12 +513,13 @@ public class MultiGenZoo extends PApplet {
      * @param genH    height of an individual PixelMapGen
      * @return        a MultiGen created from rows * cols PixelMapGens
      */
+    // Library factory: DiagonalZigzagGen.zigzagRowAltOrtho(...).
     public MultiGen zigzagRowAltOrtho(int cols, int rows, int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
         for (int y = 0; y < rows; y++) {
             for (int x = 0; x < cols; x++) {
-                boolean flip = (x + y) % 2 == 0;
+                boolean flip = (x + y) % 2 == 1;
                 genList.add(new DiagonalZigzagGen(genW, genH, flip ? flipy : nada));
                 offsetList.add(new int[] {x * genW, y * genH});
             }
@@ -531,12 +541,13 @@ public class MultiGenZoo extends PApplet {
      * @param genH    height of an individual PixelMapGen
      * @return        a MultiGen created from rows * cols PixelMapGens
      */
+    // Library factory: DiagonalZigzagGen.zigzagColumnOrtho(...).
     public MultiGen zigzagColumnOrtho(int cols, int rows, int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
         for (int x = 0; x < cols; x++) {
             for (int y = 0; y < rows; y++) {
-                genList.add(new DiagonalZigzagGen(genW, genH, x % 2 == 0 ? fx270 : r90));
+                genList.add(new DiagonalZigzagGen(genW, genH, x % 2 == 0 ? nada : nada));
                 offsetList.add(new int[] {x * genW, y * genH});
             }
         }
@@ -558,13 +569,14 @@ public class MultiGenZoo extends PApplet {
      * @param genH    height of an individual PixelMapGen
      * @return        a MultiGen created from rows * cols PixelMapGens
      */
+    // Library factory: DiagonalZigzagGen.zigzagColumnAltOrtho(...).
     public MultiGen zigzagColumnAltOrtho(int cols, int rows, int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
         for (int x = 0; x < cols; x++) {
             for (int y = 0; y < rows; y++) {
                 boolean useFx270 = x % 2 == y % 2;
-                genList.add(new DiagonalZigzagGen(genW, genH, useFx270 ? fx270 : r90));
+                genList.add(new DiagonalZigzagGen(genW, genH, useFx270 ? nada : flipx));
                 offsetList.add(new int[] {x * genW, y * genH});
             }
         }

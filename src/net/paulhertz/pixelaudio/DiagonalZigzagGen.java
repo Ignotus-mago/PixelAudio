@@ -205,4 +205,100 @@ public class DiagonalZigzagGen extends PixelMapGen {
 	}
 
 
+	/**
+	 * Visits zigzag tiles row by row, from the top-left to the bottom-right
+	 * corner of the full grid. The path may jump between tiles.
+	 *
+	 * @param cols number of tile columns
+	 * @param rows number of tile rows
+	 * @param genW tile width, at least 2
+	 * @param genH tile height, at least 2
+	 * @return the tiled signal path
+	 */
+	public static MultiGen zigzagRowOrtho(int cols, int rows, int genW, int genH) {
+		ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
+		ArrayList<int[]> offsetList = new ArrayList<int[]>();
+		for (int y = 0; y < rows; y++) {
+			for (int x = 0; x < cols; x++) {
+				genList.add(new DiagonalZigzagGen(genW, genH, y % 2 == 0 ? nada : nada));
+				offsetList.add(new int[] {x * genW, y * genH});
+			}
+		}
+		return new MultiGen(cols * genW, rows * genH, offsetList, genList);
+	}
+
+	/**
+	 * Visits zigzag tiles row by row, flipping tiles vertically when their
+	 * zero-based row and column indices have an odd sum. Starts at
+	 * {@code (0, 0)}. Ends at the bottom-right corner when the row and
+	 * column counts have the same parity, and at the top-right corner of
+	 * the last tile otherwise. The path may jump between tiles.
+	 *
+	 * @param cols number of tile columns
+	 * @param rows number of tile rows
+	 * @param genW tile width, at least 2
+	 * @param genH tile height, at least 2
+	 * @return the tiled signal path
+	 */
+	public static MultiGen zigzagRowAltOrtho(int cols, int rows, int genW, int genH) {
+		ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
+		ArrayList<int[]> offsetList = new ArrayList<int[]>();
+		for (int y = 0; y < rows; y++) {
+			for (int x = 0; x < cols; x++) {
+				boolean flip = (x + y) % 2 == 1;
+				genList.add(new DiagonalZigzagGen(genW, genH, flip ? flipy : nada));
+				offsetList.add(new int[] {x * genW, y * genH});
+			}
+		}
+		return new MultiGen(cols * genW, rows * genH, offsetList, genList);
+	}
+
+	/**
+	 * Visits zigzag tiles column by column, from the top-left to the
+	 * bottom-right corner of the full grid. The path may jump between tiles.
+	 *
+	 * @param cols number of tile columns
+	 * @param rows number of tile rows
+	 * @param genW tile width, at least 2
+	 * @param genH tile height, at least 2
+	 * @return the tiled signal path
+	 */
+	public static MultiGen zigzagColumnOrtho(int cols, int rows, int genW, int genH) {
+		ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
+		ArrayList<int[]> offsetList = new ArrayList<int[]>();
+		for (int x = 0; x < cols; x++) {
+			for (int y = 0; y < rows; y++) {
+				genList.add(new DiagonalZigzagGen(genW, genH, x % 2 == 0 ? nada : nada));
+				offsetList.add(new int[] {x * genW, y * genH});
+			}
+		}
+		return new MultiGen(cols * genW, rows * genH, offsetList, genList);
+	}
+
+	/**
+	 * Visits zigzag tiles column by column, flipping tiles horizontally when
+	 * their zero-based row and column indices have different parity. Starts
+	 * at {@code (0, 0)}. Ends at the bottom-right corner when the row and
+	 * column counts have the same parity, and at the bottom-left corner of
+	 * the last tile otherwise. The path may jump between tiles.
+	 *
+	 * @param cols number of tile columns
+	 * @param rows number of tile rows
+	 * @param genW tile width, at least 2
+	 * @param genH tile height, at least 2
+	 * @return the tiled signal path
+	 */
+	public static MultiGen zigzagColumnAltOrtho(int cols, int rows, int genW, int genH) {
+		ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
+		ArrayList<int[]> offsetList = new ArrayList<int[]>();
+		for (int x = 0; x < cols; x++) {
+			for (int y = 0; y < rows; y++) {
+				boolean sameParity = x % 2 == y % 2;
+				genList.add(new DiagonalZigzagGen(genW, genH, sameParity ? nada : flipx));
+				offsetList.add(new int[] {x * genW, y * genH});
+			}
+		}
+		return new MultiGen(cols * genW, rows * genH, offsetList, genList);
+	}
+
 }

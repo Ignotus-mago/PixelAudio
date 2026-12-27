@@ -14,7 +14,7 @@ import net.paulhertz.pixelaudio.*;
  * <figcaption>MultiGenDemo screen showing a MultiGen made of two DiagonalZigzagGen objects.</figcaption>
  * </figure>
  * <p>
- * MultiGen is child class of <code>PixelMapGen</code> that allows you to combine multiple PixelMapGens 
+ * {@link MultiGen} is child class of {@link PixelMapGen} that allows you to combine multiple PixelMapGens 
  * into a single PixelMapGen, with a single signal path through all the gens. There are four  
  * different constructors that you can use. The first two, <code>MultiGen(int width, int height)</code> 
  * and <code>MultiGen(int width, int height, AffineTransformType type)</code>, create two DiagonalZigzagGens 
