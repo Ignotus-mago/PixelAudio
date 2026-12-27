@@ -20,6 +20,10 @@ import net.paulhertz.pixelaudio.WaveData.WaveState;
  * 
  */
 public class WaveSynthBuilder {
+	/** Format identifier for WaveSynth JSON files. */
+	public static final String FORMAT = "net.paulhertz.pixelaudio.wavesynth";
+	/** Version of the WaveSynth JSON format written by this builder. */
+	public static final int VERSION = 2;
 	/** The factor by which to multiply a frequency to obtain a semitone increment. */
 	public static final double semitoneFac = Math.pow(2, 1 / 12.0);
 	/** The default number of frames in a WaveSynth animation. */
@@ -570,6 +574,14 @@ public class WaveSynthBuilder {
 			throw new IllegalArgumentException("WaveSynth object must be non-null");
 		}
 		JSONObject json = PApplet.loadJSONObject(selection);
+		if (json == null) return false;
+		JSONObject header = json.isNull("header") ? null : json.getJSONObject("header");
+		if (header != null && !header.isNull("format")
+				&& (!FORMAT.equals(header.getString("format"))
+						|| header.getInt("version", -1) != VERSION)) {
+			System.out.println("Unsupported WaveSynth JSON format or version.");
+			return false;
+		}
 		boolean goodHeader = checkJSONHeader(json, "PXAU", "WSYN");
 		if (goodHeader) {
 			System.out.println("--->> JSON file contains WaveSynthEditor data. It should load correctly.");
@@ -748,7 +760,7 @@ public class WaveSynthBuilder {
 		stateData.setInt("steps", synth.animSteps);
 		stateData.setInt("stop", synth.getStop());
 		stateData.setFloat("blendFactor", synth.gain);
-		stateData.setInt("dataFormat", 2);
+		stateData.setInt("dataFormat", VERSION);
 		stateData.setString("comments", synth.comments == null ? "" : synth.comments);
 		// String videoName = selection.getName(); 
 		String videoName = synth.videoFilename;
@@ -781,7 +793,10 @@ public class WaveSynthBuilder {
 		// add some other pertinent information
 		JSONObject header = new JSONObject();
 		header.setString("PXAU", "WSYN");
-		header.setString("description", "WaveSynthEditor data created with the PixelAudio library by Paul Hertz.");
+		header.setString("format", FORMAT);
+		header.setInt("version", VERSION);
+		header.setString("type", "WaveSynth");
+		header.setString("description", "WaveSynth data created with the PixelAudio library.");
 		header.setString("PixelAudioURL", "https://github.com/Ignotus-mago/PixelAudio");
 		return header;
 	}
