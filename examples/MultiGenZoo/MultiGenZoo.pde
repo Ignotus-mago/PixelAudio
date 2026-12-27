@@ -12,20 +12,16 @@ import net.paulhertz.pixelaudio.PixelMapGen;
 
 // TODO inspect and fix the orientation and order of PixelMapGens where necessary.
 
-/**
- * MultiGenZoo: a small sketch showing different ways to create MultiGens, copied and condensed from
- * {@link ArgosyMixer}.
- * <figure>
- * <img src="doc-files/multigenzoo.png" alt="MultiGenZoo Screen" width="768" height="526"/>
- * <figcaption>MultiGen composed of row-wise connected HilbertGen objects.</figcaption>
- * </figure>
- * <p>
+/*
+ * MultiGenZoo: a small sketch showing different ways to create MultiGens, 
+ * MultiGens were copied and condensed from ArgosyMixer.
+ *
  * The display framework borrows the useful parts of MultiGenLookupTables: each
  * MultiGen is drawn as a colored signal path, with optional path lines, so the
  * orientation of the component PixelMapGens is easy to inspect.
- * </p><p>
- * <b>NAMING CONVENTIONS</b>
- * </p><p>
+ *
+ * NAMING CONVENTIONS
+ *
  * As all the methods that follow below, hilbertLoop3x2() creates a MultiGen instance
  * from a list of PixelMapGen objects (genList) and coordinate points (offsetList)
  * where they will be displayed. MultiGen creates a single signal path over all
@@ -34,7 +30,7 @@ import net.paulhertz.pixelaudio.PixelMapGen;
  * one pixel up, down, left, or right to connect to the next gen. It may even
  * create a loop, where the last pixel in the path is one step away from the
  * first pixel. This is reflected in the naming conventions.
- * </p><p>
+ *
  * In the method names, "ortho" refers to gens that are aligned in rows (or
  * columns) where each new row begins one unit down from the previous row,
  * always adding new gens in the same direction. In the "bou" methods
@@ -42,7 +38,7 @@ import net.paulhertz.pixelaudio.PixelMapGen;
  * each successive row or column goes in the opposite direction from the previous
  * one. The bou methods may provide continuous paths, the ortho methods are
  * inherently discontinous, like row major bitmaps or video scanlines.
- * </p><p>
+ *
  * Looping methods are are almost always more complex than bou and necessarily
  * more complex than ortho methods. Like the Hilbert curve, they involve
  * changes in direction reminiscent of folding. Looping methods often have
@@ -52,8 +48,7 @@ import net.paulhertz.pixelaudio.PixelMapGen;
  * corners, DiagonalZigzag gens have connections at opposite corners.
  * Moore gens are loops to begin with, and have no connections, but are
  * good for very symmetrical pattern-making.
- * </p>
- * <pre>
+ *
  * KEY COMMANDS
  *
  * Press 'g' or RIGHT to show the next MultiGen.
@@ -66,7 +61,6 @@ import net.paulhertz.pixelaudio.PixelMapGen;
  * Press 't' to hide or show the title text.
  * Press 'd' to print a description of the current MultiGen.
  * Press 'h' to show this help text.
- * </pre>
  */
     PixelAudio pixelaudio;
     PixelAudioMapper mapper;
@@ -249,17 +243,18 @@ import net.paulhertz.pixelaudio.PixelMapGen;
     }
 
 
-    /**
+    /*
      * hilbertLoop3x2() returns a looping fractal signal path consisting of
      * 6 Hilbert gens, 3 wide by 2 tall, to fit a 3 * genW by 2 * genH image.
      * This method is available as a static method of HilbertGen.
      *
      * Note that genH must equal genW and both must be powers of 2.
      *
-     * @param genW    width of each HilbertGen
-     * @param genH    height of each HilbertGen
-     * @return        a MultiGen consisting of 6 HilbertGens linked together by one signal path
+     * genW: width of each HilbertGen
+     * genH: height of each HilbertGen
+     * Returns a MultiGen consisting of 6 HilbertGens linked together by one signal path
      */
+    // Library factory: HilbertGen.hilbertLoop3x2(...).
     public MultiGen hilbertLoop3x2(int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
@@ -278,23 +273,25 @@ import net.paulhertz.pixelaudio.PixelMapGen;
         return new MultiGen(3 * genW, 2 * genH, offsetList, genList);
     }
 
-    /**
+    /*
      * Generates a MultiGen with 6 * 4 HilbertGen components and a continuous signal path.
-     * @param genW   width of a single PixelMapGen
-     * @return a MultiGen with 6 * 4 HilbertGen components
+     * genW: width of a single PixelMapGen
+     * Returns a MultiGen with 6 * 4 HilbertGen components
      */
+    // Library factory: HilbertGen.hilbertMultigenLoop(6, 4, genW).
     public MultiGen hilbertLoop6x4(int genW) {
         return HilbertGen.hilbertMultigenLoop(6, 4, genW);
     }
 
-    /**
+    /*
      * This method creates a MultiGen consisting of a mix of zigzag and Hilbert curves
      * in 6 columns and 4 rows arranged to provide a continuous loop.
      *
-     * @param genW   width of a single PixelMapGen composing the MultiGen
-     * @param genH   height of a single PixelMapGen composing the MultiGen
-     * @return a MultiGen with a signal path composed of HilbertGens and DiagonalZigzagGens.
+     * genW: width of a single PixelMapGen composing the MultiGen
+     * genH: height of a single PixelMapGen composing the MultiGen
+     * Returns a MultiGen with a signal path composed of HilbertGens and DiagonalZigzagGens.
      */
+    // Library factory: MultiGen.hilbertZigzagLoop6x4(...).
     public MultiGen hilbertZigzagLoop6x4(int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
@@ -318,7 +315,7 @@ import net.paulhertz.pixelaudio.PixelMapGen;
         return new MultiGen(6 * genW, 4 * genH, offsetList, genList);
     }
 
-    /**
+    /*
      * This method creates a vertical stacks of rows of HilbertGens. Each row
      * begins genH pixels down from the previous row, back at the beginning
      * of the previous row (i.e., in "row major" order, like a bitmap). This
@@ -329,13 +326,14 @@ import net.paulhertz.pixelaudio.PixelMapGen;
      * beginning of the first gen in the next row. The path in each row is
      * continuous, which provides some interesting optical effects.
      *
-     * @param stacks    the number of stacks
-     * @param rows      the number of rows in each stack
-     * @param units     the number of gens in each row
-     * @param genW      the width of each gen, a power of 2
-     * @param genH      the height of each gen, equal to genW
-     * @return          a MultiGen consisting of stacks * rows * units PixelMapGens
+     * stacks: the number of stacks
+     * rows: the number of rows in each stack
+     * units: the number of gens in each row
+     * genW: the width of each gen, a power of 2
+     * genH: the height of each gen, equal to genW
+     * Returns a MultiGen consisting of stacks * rows * units PixelMapGens
      */
+    // Library factory: HilbertGen.hilbertVerticalStackOrtho(...).
     public MultiGen hilbertStackOrtho(int stacks, int rows, int units, int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
@@ -351,7 +349,7 @@ import net.paulhertz.pixelaudio.PixelMapGen;
         return new MultiGen(stacks * units * genW, rows * genH, offsetList, genList);
     }
 
-     /**
+     /*
      * This method creates a vertical stacks of rows of HilbertGens. Each row
      * begins genH pixels down from the previous row. Alternating rows add units
      * in opposite directions. This means path continuity is possible in each
@@ -359,27 +357,28 @@ import net.paulhertz.pixelaudio.PixelMapGen;
      * implemented in this example. Hint: choosing the right orientation for
      * each gen will assure path continuity.
      *
-     * @param stacks    the number of stacks
-     * @param rows      the number of rows in each stack
-     * @param units     the number of gens in each row
-     * @param genW      the width of each gen, a power of 2
-     * @param genH      the height of each gen, equal to genW
-     * @return          a MultiGen consisting of stacks * rows * units PixelMapGens
+     * stacks: the number of stacks
+     * rows: the number of rows in each stack
+     * units: the number of gens in each row
+     * genW: the width of each gen, a power of 2
+     * genH: the height of each gen, equal to genW
+     * Returns a MultiGen consisting of stacks * rows * units PixelMapGens
      */
+    // Library factory: HilbertGen.hilbertVerticalStackBou(...).
     public MultiGen hilbertStackBou(int stacks, int rows, int units, int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
         for (int s = 0; s < stacks; s++) {
             for (int r = 0; r < rows; r++) {
                 int shift = s * units;
-                if (r % 2 == 1) {
+                if (r % 2 == 0) {
                     for (int u = 0; u < units; u++) {
-                        genList.add(new HilbertGen(genW, genH, flipx));
+                        genList.add(new HilbertGen(genW, genH, flipy));
                         offsetList.add(new int[] {(u + shift) * genW, r * genH});
                     }
                 } else {
                     for (int u = units; u > 0; u--) {
-                        genList.add(new HilbertGen(genW, genH, flipy));
+                        genList.add(new HilbertGen(genW, genH, flipx));
                         offsetList.add(new int[] {(u + shift - 1) * genW, r * genH});
                     }
                 }
@@ -388,19 +387,20 @@ import net.paulhertz.pixelaudio.PixelMapGen;
         return new MultiGen(stacks * units * genW, rows * genH, offsetList, genList);
     }
 
-    /**
+    /*
      * This method creates rows of HilbertGens, starting each row from the left
      * and adding gens. The odd rows are flipped vertically and the even rows are
      * unchanged. The unchanged HilbertGen starts at upper left corner and ends at
      * upper right corner, so this provides some possibilities of symmetry between rows.
      * The path is not continuous.
      *
-     * @param cols    number of columns of gens wide
-     * @param rows    number of rows of gens high
-     * @param genW    width of each gen (same as genH and a power of 2)
-     * @param genH    height of each gen
-     * @return        a MultiGen composed of cols * rows PixelMapGens
+     * cols: number of columns of gens wide
+     * rows: number of rows of gens high
+     * genW: width of each gen (same as genH and a power of 2)
+     * genH: height of each gen
+     * Returns a MultiGen composed of cols * rows PixelMapGens
      */
+    // Library factory: HilbertGen.hilbertRowOrtho(...).
     public MultiGen hilbertRowOrtho(int cols, int rows, int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
@@ -413,32 +413,34 @@ import net.paulhertz.pixelaudio.PixelMapGen;
         return new MultiGen(cols * genW, rows * genH, offsetList, genList);
     }
 
-    /**
+    /*
      * This variation on hilbertRowOrtho arranges the gens vertically, in columns.
      *
-     * @param cols    number of columns of gens wide
-     * @param rows    number of rows of gens high
-     * @param genW    width of each gen (same as genH and a power of 2)
-     * @param genH    height of each gen
-     * @return        a MultiGen composed of cols * rows PixelMapGens
+     * cols: number of columns of gens wide
+     * rows: number of rows of gens high
+     * genW: width of each gen (same as genH and a power of 2)
+     * genH: height of each gen
+     * Returns a MultiGen composed of cols * rows PixelMapGens
      */
+    // Library factory: HilbertGen.hilbertColumnOrtho(...).
     public MultiGen hilbertColumnOrtho(int cols, int rows, int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
         for (int x = 0; x < cols; x++) {
             for (int y = 0; y < rows; y++) {
-                genList.add(new HilbertGen(genW, genH, x % 2 == 0 ? r270 : r90));
+                genList.add(new HilbertGen(genW, genH, x % 2 == 0 ? fx90 : r270));
                 offsetList.add(new int[] {x * genW, y * genH});
             }
         }
         return new MultiGen(cols * genW, rows * genH, offsetList, genList);
     }
 
-    /**
-     * @param genW    width of each zigzag gen
-     * @param genH    height of each zigzag gen
-     * @return        a looping MultiGen with 6 rows x 4 columns of DiagonalZigzagGen instances
+    /*
+     * genW: width of each zigzag gen
+     * genH: height of each zigzag gen
+     * Returns a looping MultiGen with 6 rows x 4 columns of DiagonalZigzagGen instances
      */
+    // Library factory: DiagonalZigzagGen.zigzagLoop6x4(...).
     public MultiGen zigzagLoop6x4(int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
@@ -457,32 +459,33 @@ import net.paulhertz.pixelaudio.PixelMapGen;
         return new MultiGen(6 * genW, 4 * genH, offsetList, genList);
     }
 
-    /**
+    /*
      * Creates a MultiGen with rows * cols DiagonalZigzagGens.
      * Note that you should set values for such that:
      * (rows * genW) == width and (cols * genH) == height.
      * "Ortho" implies that each row starts at the left edge.
      * The orientation of the the diagonals changes for alternate rows.
      *
-     * @param cols    number of vertical columns
-     * @param rows    number of horizontal rows
-     * @param genW    width of an individual PixelMapGen
-     * @param genH    height of an individual PixelMapGen
-     * @return        a MultiGen created from rows * cols PixelMapGens
+     * cols: number of vertical columns
+     * rows: number of horizontal rows
+     * genW: width of an individual PixelMapGen
+     * genH: height of an individual PixelMapGen
+     * Returns a MultiGen created from rows * cols PixelMapGens
      */
+    // Library factory: DiagonalZigzagGen.zigzagRowOrtho(...).
     public MultiGen zigzagRowOrtho(int cols, int rows, int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
         for (int y = 0; y < rows; y++) {
             for (int x = 0; x < cols; x++) {
-                genList.add(new DiagonalZigzagGen(genW, genH, y % 2 == 0 ? flipy : nada));
+                genList.add(new DiagonalZigzagGen(genW, genH, y % 2 == 0 ? nada : nada));
                 offsetList.add(new int[] {x * genW, y * genH});
             }
         }
         return new MultiGen(cols * genW, rows * genH, offsetList, genList);
     }
 
-    /**
+    /*
      * Creates a MultiGen with rows * cols DiagonalZigzagGens.
      * Note that you should set values for such that:
      * (rows * genW) == width and (cols * genH) == height.
@@ -490,18 +493,19 @@ import net.paulhertz.pixelaudio.PixelMapGen;
      * The orientation of the the diagonals is more complex than
      * zigzagRowOrtho(), hence the "Alt" in the method name.
      *
-     * @param cols    number of vertical columns
-     * @param rows    number of horizontal rows
-     * @param genW    width of an individual PixelMapGen
-     * @param genH    height of an individual PixelMapGen
-     * @return        a MultiGen created from rows * cols PixelMapGens
+     * cols: number of vertical columns
+     * rows: number of horizontal rows
+     * genW: width of an individual PixelMapGen
+     * genH: height of an individual PixelMapGen
+     * Returns a MultiGen created from rows * cols PixelMapGens
      */
+    // Library factory: DiagonalZigzagGen.zigzagRowAltOrtho(...).
     public MultiGen zigzagRowAltOrtho(int cols, int rows, int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
         for (int y = 0; y < rows; y++) {
             for (int x = 0; x < cols; x++) {
-                boolean flip = (x + y) % 2 == 0;
+                boolean flip = (x + y) % 2 == 1;
                 genList.add(new DiagonalZigzagGen(genW, genH, flip ? flipy : nada));
                 offsetList.add(new int[] {x * genW, y * genH});
             }
@@ -509,7 +513,7 @@ import net.paulhertz.pixelaudio.PixelMapGen;
         return new MultiGen(cols * genW, rows * genH, offsetList, genList);
     }
 
-    /**
+    /*
      * Creates a MultiGen with rows * cols DiagonalZigzagGens.
      * Note that you should set values for such that:
      * (rows * genW) == width and (cols * genH) == height.
@@ -517,25 +521,26 @@ import net.paulhertz.pixelaudio.PixelMapGen;
      * "Ortho" implies that each column starts at the top edge.
      * The orientation of the diagonals alternates one column to the next.
      *
-     * @param cols    number of vertical columns
-     * @param rows    number of horizontal rows
-     * @param genW    width of an individual PixelMapGen
-     * @param genH    height of an individual PixelMapGen
-     * @return        a MultiGen created from rows * cols PixelMapGens
+     * cols: number of vertical columns
+     * rows: number of horizontal rows
+     * genW: width of an individual PixelMapGen
+     * genH: height of an individual PixelMapGen
+     * Returns a MultiGen created from rows * cols PixelMapGens
      */
+    // Library factory: DiagonalZigzagGen.zigzagColumnOrtho(...).
     public MultiGen zigzagColumnOrtho(int cols, int rows, int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
         for (int x = 0; x < cols; x++) {
             for (int y = 0; y < rows; y++) {
-                genList.add(new DiagonalZigzagGen(genW, genH, x % 2 == 0 ? fx270 : r90));
+                genList.add(new DiagonalZigzagGen(genW, genH, x % 2 == 0 ? nada : nada));
                 offsetList.add(new int[] {x * genW, y * genH});
             }
         }
         return new MultiGen(cols * genW, rows * genH, offsetList, genList);
     }
 
-    /**
+    /*
      * Creates a MultiGen with rows * cols DiagonalZigzagGens.
      * Note that you should set values for such that:
      * (rows * genW) == width and (cols * genH) == height.
@@ -544,26 +549,27 @@ import net.paulhertz.pixelaudio.PixelMapGen;
      * The orientation of the diagonals is more complex than zigzagColumnOrtho(),
      * hence "Alt" in the method name.
      *
-     * @param cols    number of vertical columns wide
-     * @param rows    number of horizontal rows high
-     * @param genW    width of an individual PixelMapGen
-     * @param genH    height of an individual PixelMapGen
-     * @return        a MultiGen created from rows * cols PixelMapGens
+     * cols: number of vertical columns wide
+     * rows: number of horizontal rows high
+     * genW: width of an individual PixelMapGen
+     * genH: height of an individual PixelMapGen
+     * Returns a MultiGen created from rows * cols PixelMapGens
      */
+    // Library factory: DiagonalZigzagGen.zigzagColumnAltOrtho(...).
     public MultiGen zigzagColumnAltOrtho(int cols, int rows, int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
         ArrayList<int[]> offsetList = new ArrayList<int[]>();
         for (int x = 0; x < cols; x++) {
             for (int y = 0; y < rows; y++) {
                 boolean useFx270 = x % 2 == y % 2;
-                genList.add(new DiagonalZigzagGen(genW, genH, useFx270 ? fx270 : r90));
+                genList.add(new DiagonalZigzagGen(genW, genH, useFx270 ? nada : flipx));
                 offsetList.add(new int[] {x * genW, y * genH});
             }
         }
         return new MultiGen(cols * genW, rows * genH, offsetList, genList);
     }
 
-    /**
+    /*
      * Creates a MultiGen with rows * cols DiagonalZigzagGens.
      * Note that you should set values for such that:
      * (rows * genW) == width and (cols * genH) == height.
@@ -571,11 +577,11 @@ import net.paulhertz.pixelaudio.PixelMapGen;
      * "Ortho" implies that each row starts at the left edge.
      * The orientation of the diagonals is randomized.
      *
-     * @param cols    number of vertical columns
-     * @param rows    number of horizontal rows
-     * @param genW    width of an individual PixelMapGen
-     * @param genH    height of an individual PixelMapGen
-     * @return        a MultiGen created from rows * cols PixelMapGens
+     * cols: number of vertical columns
+     * rows: number of horizontal rows
+     * genW: width of an individual PixelMapGen
+     * genH: height of an individual PixelMapGen
+     * Returns a MultiGen created from rows * cols PixelMapGens
      */
     public MultiGen zigzagRowRandomFlip(int cols, int rows, int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
@@ -589,16 +595,16 @@ import net.paulhertz.pixelaudio.PixelMapGen;
         return new MultiGen(cols * genW, rows * genH, offsetList, genList);
     }
 
-    /**
+    /*
      * Creates a MultiGen with rows * cols BoustropheGens.
      * Note that you should set values for such that:
      * (rows * genW) == width and (cols * genH) == height.
      *
-     * @param cols    number of vertical columns wide
-     * @param rows    number of horizontal rows high
-     * @param genW    width of an individual PixelMapGen
-     * @param genH    height of an individual PixelMapGen
-     * @return        a MultiGen created from rows * cols PixelMapGens
+     * cols: number of vertical columns wide
+     * rows: number of horizontal rows high
+     * genW: width of an individual PixelMapGen
+     * genH: height of an individual PixelMapGen
+     * Returns a MultiGen created from rows * cols PixelMapGens
      */
     public MultiGen boustrophRowRandom(int cols, int rows, int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
@@ -612,18 +618,18 @@ import net.paulhertz.pixelaudio.PixelMapGen;
         return new MultiGen(cols * genW, rows * genH, offsetList, genList);
     }
 
-    /**
+    /*
      * Creates a MultiGen with rows * cols HilbertGens.
      * Note that you should set values for such that:
      * (rows * genW) == width and (cols * genH) == height
      * and that genH == genW and both are powers of 2.
      * The orientation of the HilbertGens is randomized.
      *
-     * @param cols    number of vertical columns wide
-     * @param rows    number of horizontal rows high
-     * @param genW    width of an individual PixelMapGen
-     * @param genH    height of an individual PixelMapGen
-     * @return        a MultiGen created from rows * cols PixelMapGens
+     * cols: number of vertical columns wide
+     * rows: number of horizontal rows high
+     * genW: width of an individual PixelMapGen
+     * genH: height of an individual PixelMapGen
+     * Returns a MultiGen created from rows * cols PixelMapGens
      */
     public MultiGen hilbertRowRandomFlip(int cols, int rows, int genW, int genH) {
         ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();

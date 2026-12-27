@@ -2,7 +2,7 @@
 /* -----                DISPLAY SCALING METHODS               ----- */
 /********************************************************************/
 
-/**
+/*
  * Get a list of available displays and output information about them to the console.
  * Sets screen2x, screen2y, displayWidth and displayHeight from dimensions of a second display.
  */
@@ -31,7 +31,7 @@ void listDisplays() {
   }
 }
 
-	/**
+	/*
 	 * Calculates window sizes for displaying mapImage at actual size and at full screen.
 	 * Press the 'r' key to resize the display window.
 	 * This method will result in display on a second screen, if one is available.
@@ -41,7 +41,7 @@ void listDisplays() {
 	 * and resizing shows it at full size, partially filling the window.
 	 *
 	 *
-	 * @param isVerbose    if true, post comments to the console
+	 * Set isVerbose to true to print the sizing details.
 	 */
 public void setScaling(boolean isVerbose) {
   // max window width is a little less than the screen width of the screen
@@ -70,7 +70,7 @@ public void setScaling(boolean isVerbose) {
   }
 }
 
-/**
+/*
  * Toggles display window size between initial dimensions and fit to screen dimensions.
  */
 public void resizeWindow() {

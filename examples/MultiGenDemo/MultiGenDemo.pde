@@ -4,27 +4,23 @@ import java.util.Random;
 import net.paulhertz.pixelaudio.*;
 //import net.paulhertz.pixelaudio.AffineTransformType.*;
 
-/**
+/*
  * How to combine multiple PixelMapGens into a MultiGen with a single signal path.
- * <figure>
- * <img src="doc-files/multigendemo.png" alt="MultiGenDemo Screen" width="386" height="273"/>
- * <figcaption>MultiGenDemo screen showing a MultiGen made of two DiagonalZigzagGen objects.</figcaption>
- * </figure>
- * <p>
- * MultiGen is child class of <code>PixelMapGen</code> that allows you to combine multiple PixelMapGens
+ *
+ * MultiGen is a child class of PixelMapGen that allows you to combine multiple PixelMapGens
  * into a single PixelMapGen, with a single signal path through all the gens. There are four
- * different constructors that you can use. The first two, <code>MultiGen(int width, int height)</code>
- * and <code>MultiGen(int width, int height, AffineTransformType type)</code>, create two DiagonalZigzagGens
+ * different constructors that you can use. The first two, MultiGen(int width, int height)
+ * and MultiGen(int width, int height, AffineTransformType type), create two DiagonalZigzagGens
  * to fill whatever width and height you provide. Things get interesting with the two custom constructors,
- * {@code MultiGen(int width, int height, int rows, int columns, ArrayList<PixelMapGen> genList)}
- * and {@code MultiGen(int width, int height, ArrayList<int[]> offsetList, ArrayList<PixelMapGen> genList)}.
- * </p><p>
+ * MultiGen(int width, int height, int rows, int columns, ArrayList<PixelMapGen> genList)
+ * and MultiGen(int width, int height, ArrayList<int[]> offsetList, ArrayList<PixelMapGen> genList).
+ *
  * Both custom constructors require an ArrayList of PixelMapGens. The dimensions
  * of the gens should be tailored for the width and height of the application window,
  * so that width == rows * genWidth and height == columns * genHeight. In the first
  * custom constructor, the number of rows and columns is used to calculate the
  * dimensions of the gens. It's easy to use.
- * </p><p>
+ *
  * The second custom constructor is the more flexible of the two. In the second
  * constructor, you can specify the location of the top left corner of each gen
  * in offsetList, an ArrayList of int[] arrays that specify x and y offsets for
@@ -32,14 +28,13 @@ import net.paulhertz.pixelaudio.*;
  * AffineTransformType applied to each gen in the genlist, you can often create
  * a continuous signal path through the final image. This application
  * demonstrates how to do that with HilbertGens.
- * </p><p>
- * The PixelMapGen subclasses {@link HilbertGen}, {@link DiagonalZigzagGen} and {@link BoustropheGen}
+ *
+ * The PixelMapGen subclasses HilbertGen, DiagonalZigzagGen and BoustropheGen
  * include various static methods to generate MultiGen objects. Check them out.
- * </p><p>
+ *
  * Animation helps to visualize the orientation of PixelMapGen objects.
  * Press 'a' to toggle animation that shifts pixels along the signal path.
- * </p>
- * <pre>
+ *
  * KEY COMMANDS
  *
  * Press 'a' to toggle animation.
@@ -49,7 +44,6 @@ import net.paulhertz.pixelaudio.*;
  * Press 'c' to show a MultiGen made of HilbertGen objects with a continuous signal path.
  * Press 'C' to show a MultiGen made with a mix of HilbertGen and DiagonalZigzagGen objects with a continuous path.
  * Press 'h' to show help message in Console.
- * </pre>
  */
 	PixelAudio pixelaudio;        // PixelAudio library instance
 	HilbertGen hGen;              // a HilbertGen
@@ -147,7 +141,7 @@ import net.paulhertz.pixelaudio.*;
 		else return hilbertZigzagLoop6x4(genWidth/2, genHeight/2);
 	}
 
-	/**
+	/*
 	 * Generates a looping fractal signal path consisting of 6 HilbertGens,
 	 * arranged 3 across and 2 down, to fit a 3 * genW by 2 * genH image.
 	 * Shows how to create custom a MultiGen with a genList and an offsetList.
@@ -170,10 +164,6 @@ import net.paulhertz.pixelaudio.*;
 	 * image size we're using in this example, genW = image width / 3 and
 	 * genH = image height / 2.
 	 *
-	 * @param genW    width of each HilbertGen
-	 * @param genH    height of each HilbertGen
-	 * @return        a MultiGen consisting of 6 HilbertGens linked together by one signal path
-	 *
 	 */
 	public MultiGen hilbertLoop3x2(int genW, int genH) {
 	  // list of PixelMapGens that create an image using mapper
@@ -195,7 +185,7 @@ import net.paulhertz.pixelaudio.*;
 	 return new MultiGen(width, height, offsetList, genList);
 	}
 
-	/**
+	/*
 	 * Shows how to create a MultiGen object using arrays of locations, transforms, and cues.
 	 * The cues are used to select a PixelMapGen subclass.
 	 *
@@ -206,9 +196,7 @@ import net.paulhertz.pixelaudio.*;
 	 *
 	 * Copied from a static method in MultiGen.
 	 *
-	 * @param genW    width of each gen, must be a power of 2 and equal to genW
-	 * @param genH    height of each gen, must be a power of 2 and equal to genW
-	 * @return
+	 * genW and genH are the width and height of each gen.
 	 */
 	public MultiGen hilbertZigzagLoop6x4(int genW, int genH) {
 	    // list of PixelMapGens that create a path through an image using PixelAudioMapper
