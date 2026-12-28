@@ -25,6 +25,7 @@ String[] patternNames = {
   "Moore"
 };
 
+// short names for AffineTransformType transforms
 public static AffineTransformType r270 = AffineTransformType.R270;
 public static AffineTransformType r90 = AffineTransformType.R90;
 public static AffineTransformType r180 = AffineTransformType.R180;

@@ -42,7 +42,6 @@ PImage mapImage;
 int[] spectrum;
 
 
-
 public void settings() {
   size(512, 512);                          // Hilbert curves require dimensions that are powers of 2.
 }

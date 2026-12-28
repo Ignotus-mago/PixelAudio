@@ -5,9 +5,10 @@
     <property name="javadoc.source.dir" location="src"/>
 
     <path id="javadoc.classpath">
+        <pathelement location="${processing.core.jar}"/>
         <fileset dir="${classpath.local.location}" includes="${classpath.local.include}" excludes="${classpath.local.exclude}"/>
-        <fileset dir="${classpath.libraries.location}" includes="**/*.jar" erroronmissingdir="false"/>
-        <fileset dir="lib" includes="**/*.jar"/>
+        <fileset dir="${classpath.libraries.location}" includes="**/*.jar" excludes="${classpath.core.exclude}" erroronmissingdir="false"/>
+        <fileset dir="lib" includes="**/*.jar" excludes="${classpath.core.exclude}"/>
     </path>
 
     <target name="javadoc">

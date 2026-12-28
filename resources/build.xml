@@ -64,9 +64,10 @@
 
 
 	<path id="classpath">
+		<pathelement location="${processing.core.jar}" />
 		<fileset dir="${classpath.local.location}" includes="${classpath.local.include}" excludes="${classpath.local.exclude}" />
-		<fileset dir="${classpath.libraries.location}" includes="**/*.jar" erroronmissingdir="false" />
-		<fileset dir="${project.lib}" includes="**/*.jar" />
+		<fileset dir="${classpath.libraries.location}" includes="**/*.jar" excludes="${classpath.core.exclude}" erroronmissingdir="false" />
+		<fileset dir="${project.lib}" includes="**/*.jar" excludes="${classpath.core.exclude}" />
 	</path>		
 
 	
@@ -175,7 +176,7 @@ ${line}
   			<fileset dir="${project.src}"/>
 	  	</copy>
 	  	<copy todir="${project.tmp}/${project.name}/${folder}">
-  			<fileset dir="${project.lib}" excludes="README" />
+			<fileset dir="${project.lib}" excludes="README,${classpath.core.exclude}" />
 	  	</copy>
 	</target>
 	

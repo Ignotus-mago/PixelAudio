@@ -1,10 +1,7 @@
-
 import java.util.ArrayList;
-
 import net.paulhertz.pixelaudio.*;
 
 /*
- *
  * Demo of a PixelAudio core concept: how to map a 1D audio signal onto a
  * 2D bitmap, using lookup tables (LUTs) to create a one-to-one correspondence
  * between audio samples and RGB pixels.
@@ -65,6 +62,7 @@ import net.paulhertz.pixelaudio.*;
  * Press '2' to mirror current gen on the secondary diagonal, upper right to lower left.
  * Press 'h' to show this help text in the console.
  */
+ 
 	PixelAudio pixelaudio;     // our library
 	HilbertGen hGen;           // a Hilbert curve generator
 	MooreGen mGen;             // a Moore curve generator
