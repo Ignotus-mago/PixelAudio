@@ -21,6 +21,7 @@ import net.paulhertz.pixelaudio.schedule.TimedLocation;
  * channels and hear the effects of image processing. Loading into an individual
  * channel changes the image. Press 'w' to turn the resulting pixels into audio
  * using HSB brightness or a weighted mix of red, green, and blue.
+ * 
  * <h2>QUICK START</h2>
  * <ol> 
  *   <li>Run ImageChannelsAudio. Press 'o' to load an image or audio file into all
@@ -73,13 +74,21 @@ import net.paulhertz.pixelaudio.schedule.TimedLocation;
  * saturation from a color image to another color image or to a grayscale image, 
  * maintaining the brightness channel of the target image, with the 'c' command key.
  * </p><p>
- * Press 'm' to stretch the observed RGB component range to 0–255, using the
- * same endpoints for all three channels. For headroom, a custom stretch could
- * use a narrower range centered at 127.5. In grayscale, 64–191 is roughly
- * equivalent to a -6 dBFS peak, and 37–218 to a -3 dBFS peak. With a color
- * image, the actual peak after 'w' depends on the readback mode and pixel colors.
- * You can make the image brighter ('=' and '+' keys) or darker ('-' or '_' key)
- * using a gamma function, a non-linear adjustment.
+ * PixelAudio's equivalence of image and audio, pixel values and sample values,
+ * suggest that similar operations can be carried out and compared. for example,
+ * normalization of a signal may be compared to histogram stretching of an image.
+ * Press 'n' to normalize the audio signal to 0.0 dB. Press 'm' to stretch the
+ * observed RGB component range to 0–255, using the same endpoints for all three
+ * channels. For headroom, a custom stretch could use a narrower range centered at
+ * 127.5. In grayscale, 64–191 is roughly equivalent to a -6 dBFS peak, and 37–218
+ * to a -3 dBFS peak. With a color image, the actual peak after 'w' depends on the
+ * readback mode and pixel colors. You can also make the image brighter ('=' and '+'
+ * keys) or darker ('-' or '_' key) using a gamma function, a non-linear adjustment.
+ * </p><p>
+ * Similarly, you can run sharpening or blurring filters on images, and high 
+ * pass or low pass filters on audio and compare the results in the image or
+ * the signal. In this example we provide simple sharpening/high pass filters.
+ * Repeated 'f' passes can sharpen an image, 'w' will write it to the signal. 
  * Repeated 'F' passes can boost a few audio peaks enough that peak protection
  * turns down the whole signal. After 'W', samples closer to zero map to
  * mid-brightness, so the image can look grayer even while those peaks stand out.
