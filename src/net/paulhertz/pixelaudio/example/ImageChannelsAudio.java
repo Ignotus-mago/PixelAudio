@@ -79,7 +79,10 @@ import net.paulhertz.pixelaudio.schedule.TimedLocation;
  * equivalent to a -6 dBFS peak, and 37–218 to a -3 dBFS peak. With a color
  * image, the actual peak after 'w' depends on the readback mode and pixel colors.
  * You can make the image brighter ('=' and '+' keys) or darker ('-' or '_' key)
- * using a gamma function, a non-linear adjustment. 
+ * using a gamma function, a non-linear adjustment.
+ * Repeated 'F' passes can boost a few audio peaks enough that peak protection
+ * turns down the whole signal. After 'W', samples closer to zero map to
+ * mid-brightness, so the image can look grayer even while those peaks stand out.
  * </p>
  * <pre>
  * Press ' ' to play audio for the point the mouse is currently over.
@@ -166,6 +169,8 @@ public class ImageChannelsAudio extends PApplet {
 	// audio normalization peak dB, -6.0 dB is typical for audio, 
 	// but 0.0 will maximize the range of values in the transcoded image
 	float peak = 0.0f;
+	
+	boolean isDebugging = false;
 
 
 	public static void main(String[] args) {
@@ -499,7 +504,7 @@ public class ImageChannelsAudio extends PApplet {
 		float bufferRate = synth.getBufferSampleRate();
 		int len = (int)(abs((vary * durationMS) * bufferRate / 1000.0f));
 		int actualLength = (int)((len / bufferRate) * 1000);
-		println("---- calcSampleLen result = "+ len +" source samples at "+ bufferRate +" Hz buffer rate, "+ actualLength +" milliseconds");
+		if (isDebugging) println("---- calcSampleLen result = "+ len +" source samples at "+ bufferRate +" Hz buffer rate, "+ actualLength +" milliseconds");
 		return len;
 	}
 
@@ -638,7 +643,9 @@ public class ImageChannelsAudio extends PApplet {
 			float response = ((signal[i] - left) + (signal[i] - right)) * 0.25f;
 			filtered[i] = signal[i] + response;
 		}
-		AudioUtility.protectPeak(filtered, 1.0f);
+		float peakProtectionGain = AudioUtility.protectPeak(filtered, 1.0f);
+		float rms = AudioUtility.computeRMS(filtered);
+		println("Audio filter | peak protection gain:", peakProtectionGain, "| output RMS:", rms);
 		return filtered;
 	}
 

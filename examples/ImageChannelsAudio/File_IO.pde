@@ -27,23 +27,21 @@ public void chooseColorImage() {
  */
 public void colorFileSelected(File selectedFile) {
   if (null != selectedFile) {
-    String filePath = selectedFile.getAbsolutePath();
     String fileName = selectedFile.getName();
     int extensionStart = fileName.lastIndexOf('.');
     String fileTag = extensionStart > 0 ? fileName.substring(extensionStart + 1) : "";
     if (extensionStart > 0) fileName = fileName.substring(0, extensionStart);
     if (fileTag.equalsIgnoreCase("png") || fileTag.equalsIgnoreCase("jpg") || fileTag.equalsIgnoreCase("jpeg")) {
       imageFile = selectedFile;
-      imageFilePath = filePath;
-      imageFileName = fileName;
-      imageFileTag = fileTag;
       println("--- Selected color file "+ fileName +"."+ fileTag);
       // apply the color data (hue, saturation) in the selected image to our display image, mapImage
       applyImageColor(imageFile, mapImage);
-    } else {
+    }
+    else {
       println("----- File is not a recognized image format ending with \"png\", \"jpg\", or \"jpeg\".");
     }
-  } else {
+  }
+  else {
     println("----- No file was selected.");
   }
 }
@@ -76,7 +74,7 @@ public void applyImageColor(File imgFile, PImage targetImage) {
 // -------- END FILE I/O FOR APPLYING COLOR --------- //
 
 /*
-   * Here is a section of "regular" file i/o methods for audio and image files.
+ * Here is a section of "regular" file i/o methods for audio and image files.
  */
 
 
@@ -103,28 +101,25 @@ public void fileSelected(File selectedFile) {
     String fileTag = extensionStart > 0 ? fileName.substring(extensionStart + 1) : "";
     if (extensionStart > 0) fileName = fileName.substring(0, extensionStart);
     if (fileTag.equalsIgnoreCase("mp3") || fileTag.equalsIgnoreCase("wav") || fileTag.equalsIgnoreCase("aif")
-      || fileTag.equalsIgnoreCase("aiff")) {
+        || fileTag.equalsIgnoreCase("aiff")) {
       // we chose an audio file
       audioFile = selectedFile;
-      audioFilePath = filePath;
-      audioFileName = fileName;
-      audioFileTag = fileTag;
       println("----- Selected file " + fileName + "." + fileTag + " at "
-        + filePath.substring(0, filePath.length() - fileName.length()));
+          + filePath.substring(0, filePath.length() - fileName.length()));
       // if (nd != null) nd.oscSendFileInfo(filePath, fileName, fileTag);
       loadAudioFile(audioFile);
-    } else if (fileTag.equalsIgnoreCase("png") || fileTag.equalsIgnoreCase("jpg")
-      || fileTag.equalsIgnoreCase("jpeg")) {
+    }
+    else if (fileTag.equalsIgnoreCase("png") || fileTag.equalsIgnoreCase("jpg")
+        || fileTag.equalsIgnoreCase("jpeg")) {
       // we chose an image file
       imageFile = selectedFile;
-      imageFilePath = filePath;
-      imageFileName = fileName;
-      imageFileTag = fileTag;
       loadImageFile(imageFile);
-    } else {
+    }
+    else {
       println("----- File is not a recognized audio format ending with \"mp3\", \"wav\", \"aif\", or \"aiff\".");
     }
-  } else {
+  }
+  else {
     println("----- No audio or image file was selected.");
   }
   isAnimating = oldIsAnimating;
@@ -133,8 +128,8 @@ public void fileSelected(File selectedFile) {
 /**
  * Attempts to load audio data from a selected file into playBuffer, then calls
  * writeAudioToImage() to transcode audio data and write it to a mapImage channel.
- * Note that we are not doing any resampling of audio: the Sampler synth just
- * gets set to the sample rate of the most recently loaded file.
+ * An all-channel load updates playback at the file's original sample rate.
+ * An individual-channel load updates only the image.
  *
  * @param audioFile    an audio file
  */
@@ -146,12 +141,14 @@ public void loadAudioFile(File audioFile) {
     return;
   }
   loaded.setBufferSize(mapper.getSize());
-  playBuffer = loaded;
-  audioSignal = Arrays.copyOf(playBuffer.getChannel(0), mapSize);
-  synth.setBuffer(audioSignal, fileSampleRate);
-  audioLength = audioSignal.length;
-  writeAudioToImage(audioSignal, mapper, mapImage, chan);
-  totalShift = 0;    // reset animation shift
+  float[] loadedSignal = Arrays.copyOf(loaded.getChannel(0), mapper.getSize());
+  if (chan == ChannelNames.ALL) {
+    playBuffer = loaded;
+    audioSignal = loadedSignal;
+    synth.setBuffer(audioSignal, fileSampleRate);
+    totalShift = 0;    // reset animation shift
+  }
+  writeAudioToImage(loadedSignal, mapper, mapImage, chan);
 }
 
 
@@ -182,8 +179,8 @@ public void writeAudioToImage(float[] sig, PixelAudioMapper mapper, PImage img, 
 }
 
 /**
- * Attempts to load image data from a selected file into mapImage, then calls writeImageToAudio()
- * to transcode HSB brightness color data from the image to audio and writes it to audioBuffer and audioSignal.
+ * Loads image data into mapImage. An all-channel load also transcodes HSB
+ * brightness to the playback signal. An individual-channel load updates only the image.
  *
  * @param imgFile    an image file
  */
@@ -193,9 +190,6 @@ public void loadImageFile(File imgFile) {
     println("-- Unable to load image: " + imgFile.getName());
     return;
   }
-  // stash information about the image in imgFileWidth, imageFileHeight for future use
-  imageFileWidth = img.width;
-  imageFileHeight = img.height;
   // calculate w and h for copying image to display (mapImage)
   int w = img.width > mapImage.width ? mapImage.width : img.width;
   int h = img.height > mapImage.height ? mapImage.height : img.height;
@@ -213,15 +207,15 @@ public void loadImageFile(File imgFile) {
     mixImage.pixels = PixelAudioMapper.pushChannelToPixel(sourceRegion.pixels, mixImage.pixels, chan);
     mixImage.updatePixels();
     mapImage.copy(mixImage, 0, 0, w, h, 0, 0, w, h);
+    return;
   }
   // prepare to copy image data to audio variables
-  // resize the buffer to mapSize, if necessary -- signal will not be overwritten
+  // resize the buffer to the mapper size, if necessary -- signal will not be overwritten
   if (playBuffer.getBufferSize() != mapper.getSize()) playBuffer.setBufferSize(mapper.getSize());
   audioSignal = playBuffer.getChannel(0);
   writeImageToAudio(mapImage, mapper, audioSignal, PixelAudioMapper.ChannelNames.L);
   // now that the image data has been written to audioSignal, set audioBuffer channel 0 to the new audio data
   playBuffer.setChannel(0, audioSignal);
-  audioLength = audioSignal.length;
   // pass the updated signal to our sampling synth
   synth.setBuffer(audioSignal, sampleRate);
   totalShift = 0;    // reset animation shift
@@ -260,11 +254,9 @@ public void audioFileSelectedWrite(File selection) {
   }
   try {
     saveAudioToFile(audioSignal, sampleRate, fileName);
-  }
-  catch (IOException e) {
+  } catch (IOException e) {
     println("--->> There was an error outputting the audio file " + fileName +", "  + e.getMessage());
-  }
-  catch (UnsupportedAudioFileException e) {
+  } catch (UnsupportedAudioFileException e) {
     println("--->> The file format is unsupported " + e.getMessage());
   }
 }
@@ -280,7 +272,7 @@ public void audioFileSelectedWrite(File selection) {
  * @throws UnsupportedAudioFileException    another Exception (see keyPressed entry for 's')
  */
 public void saveAudioToFile(float[] samples, float sampleRate, String fileName)
-  throws IOException, UnsupportedAudioFileException {
+        throws IOException, UnsupportedAudioFileException {
   // Convert samples from float to 16-bit PCM
   byte[] audioBytes = new byte[samples.length * 2];
   int index = 0;

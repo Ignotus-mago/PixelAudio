@@ -15,8 +15,7 @@ As of July 18, 2026, we have these examples, in the suggested order for learning
    4. **TutorialOne_04_Network**: Communicate with Max and other media apps with UDP. 
    5. **TutorialOne_05_GesturePlayground**: Explore granular and sampler synthesis with a GUI.
    6. **TutorialOne_06_WindowBuffer**: Use a windowed buffer to interact with a large audio file.
-- **LoadAudioToImage**: read an audio file, transcode it into an image and then play audio samples. 
-- **LoadImageToAudio**: read, write, play, and mix channels of images and audio files. 
+- **ImageChannelsAudio**: load image and audio files into color channels, mix the channels on readback, and explore how filtering one medium affects the other.
 - **BuildFromPathGenDemo**: read and write data from a PixelMapGen in JSON format. 
 - **SimpleWaveSynth**: basics of creating a WaveSynth animation. 
 - **JSONWaveSynth**: read and write JSON data to configure a WaveSynth.

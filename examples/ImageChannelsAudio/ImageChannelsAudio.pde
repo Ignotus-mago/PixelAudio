@@ -1,57 +1,68 @@
 /**
- * LoadImageToAudio shows how to load an image and turn it into an audio file
- * that can be played by clicking on the image. You can also load an audio file
- * and turn it into an image.
- *
+ * ImageChannelsAudio demonstrates how to combine image and audio files in color
+ * channels and hear the effects of image processing. Loading into an individual
+ * channel changes the image. Press 'w' to turn the resulting pixels into audio
+ * using HSB brightness or a weighted mix of red, green, and blue.
  * QUICK START
  *
- * 1. Run LoadImageToAudio. The sketch shows a rainbow-colored image generated
- *    by the getColors() method.
- * 2. Press 'o' to open an image file. Image and audio files for the PixelAudio
- *    example sketches can be found in the PixelAudio library "examples/examples_data/"
- *    directory. Your selected image appears in the display and is transcoded to audio.
- * 3. Press the spacebar while the mouse is over the image to play its transcoded
- *    audio signal.
- * 4. Experiment with loading images and audio files to the various color
- *    channels. Press '?' to see the available key commands ('h' is reserved for
- *    the Hue channel).
+ * 1. Run ImageChannelsAudio. Press 'o' to load an image or audio file into all
+ *   channels and initialize playback. Look in the library's examples/examples_data/
+ *   directory for sample files.
+ * 2. Press 'r', 'g', or 'b' to open a file into just the red, green, or blue
+ *   channel. Try an audio file in one channel and an image in another. Use 'h',
+ *   'v', or 'l' for HSB hue, saturation, or brightness.
+ * 3. Press 'a' to switch from the default HSB brightness to RGB luminosity
+ *   (0.30 red + 0.59 green + 0.11 blue). Press 'w' to write that mix to the audio
+ *   signal, then click a spot in the image to listen.
+ * 4. Press '+' to lighten the image or '-' to darken it with gamma. Press
+ *   'w' again and click the same spot to hear what changed. Press '?' for all
+ *   key commands.
  *
- * You can write the current image to the audio signal with the 'w' key command.
- * The sound of an image will probably be noisy since it is not designed with cyclic
+ * Screenshot: ../../src/net/paulhertz/pixelaudio/example/doc-files/loadimagetoaudio.png
+ * Blending image and audio data in different image color channels.
+ *
+ * You can write the current image to the audio signal with the 'w' key command. 
+ * The sound of an image will probably be noisy since it is not designed with cyclic 
  * functions along the arbitrary signal path we impose on it with a PixelMapGen.
- * RGB values range in integer steps from 0 to 255. When we transcode them to
- * audio values in the range (-1.0, 1.0), we have less resolution than the full
- * range of floating point values. There's always some noise in values transcoded
- * from images. In most of the examples for the PixelAudio library when you load
- * an audio file and it gets transcoded into an image, we still use the audio
- * signal with all its resolution to play sounds. When you click in the image,
- * you will be playing a sample from the signal.
+ * RGB values range in integer steps from 0 to 255. When we transcode them to 
+ * audio values in the range (-1.0, 1.0), we have less resolution than the full 
+ * range of floating point values. There's always some noise in values transcoded 
+ * from images. In most of the examples for the PixelAudio library, when you load 
+ * an audio file and it gets transcoded into an image we still use the audio 
+ * signal with all its resolution to play sounds. When you click in the image, 
+ * you will be playing a sample from the signal. 
  *
- * Note that we are not doing any resampling of audio: the Sampler synth just
- * gets set to the sample rate of the most recently loaded file. This can produce
- * some interesting audio when you load files with different sample rates to different
- * color channels and then write mapImage to the audio buffer ('w' command). The "_sonic"
- * folder in the example data contains some audio files with different sampling rates.
+ * Audio files are loaded without resampling. An all-channel audio load sets the
+ * sampler to the file's sample rate. Individual-channel loads keep the current
+ * playback signal and rate. After 'w', all channels in the result share the
+ * readback rate, so sources with different original rates may sound different.
  *
- * You can also write the audio signal to the image with the 'W' key command. This will
+ * You can also write the audio signal to the image with the 'W' key command. This will 
  * convert the audioSignal into HSB Brightness values and write them to mapImage.
- * If you open this image in all color channels or in the HSB Brightness channel
+ * If you open this image in all color channels or in the HSB Brightness channel 
  * and then write it to the audio channel, you will get a reasonably good recreation
  * of the audio, at 8-bit resolution.
  *
- * An audio signal or image can be loaded to various channels of the image: Red,
+ * An audio signal or image can be loaded to various channels of the image: Red, 
  * Green, Blue or all channels in the RGB color space or Hue, Brightness, or
- * Saturation in the HSB color space. HSB Hue operations on grayscale images may
+ * Saturation in the HSB color space. HSB Hue operations on grayscale images may 
  * result in no change to the image. Grayscale images have no saturation or hue,
  * only brightness, when they are represented in the HSB color space. Loading the
  * saturation of a grayscale image or a transcoded audio file to a color image
  * will turn it gray. To work more effectively with HSB, we can load both hue and
- * saturation from a color image to another color image or to a grayscale image,
+ * saturation from a color image to another color image or to a grayscale image, 
  * maintaining the brightness channel of the target image, with the 'c' command key.
  *
- * You can enhance image contrast by stretching its histogram ('m' key).
+ * Press 'm' to stretch the observed RGB component range to 0–255, using the
+ * same endpoints for all three channels. For headroom, a custom stretch could
+ * use a narrower range centered at 127.5. In grayscale, 64–191 is roughly
+ * equivalent to a -6 dBFS peak, and 37–218 to a -3 dBFS peak. With a color
+ * image, the actual peak after 'w' depends on the readback mode and pixel colors.
  * You can make the image brighter ('=' and '+' keys) or darker ('-' or '_' key)
  * using a gamma function, a non-linear adjustment.
+ * Repeated 'F' passes can boost a few audio peaks enough that peak protection
+ * turns down the whole signal. After 'W', samples closer to zero map to
+ * mid-brightness, so the image can look grayer even while those peaks stand out.
  *
  * Press ' ' to play audio for the point the mouse is currently over.
  * Press TAB to toggle animation.
@@ -65,16 +76,17 @@
  * Press 'c' to apply color from an image file to the display image.
  * Press 'k' to apply the hue and saturation in the colors array to mapImage.
  * Press 'O' to reload the most recent image or audio file or show an Open File dialog.
- * Press 'm' to remap the histogram of the image.
+ * Press 'm' to stretch the image's RGB component range to 0–255.
  * Press '=' to use a gamma function to make the image lighter.
  * Press '-' to use a gamma function to make the image darker.
  * Press 'S' to save the audio signal to an audio file.
  * Press 's' to save the image to a PNG file.
- * Press 'f' to print the current frame rate to the console.
- * Press 'w' to transcode the image and write it to the audio signal.
+ * Press 'f' to sharpen the image with a Laplacian. Press 'w' to hear it.
+ * Press 'F' to boost audio highs with a second-difference filter. Press 'W' to see it.
+ * Press 'a' to toggle image readback between HSB brightness (default) and RGB luminosity.
+ * Press 'w' to transcode the image using the selected readback mode and write it to the audio signal.
  * Press 'W' to transcode the audio signal and write it to the image.
  * Press '?' to show the Help Message in the console.
- *
  *
  * PLEASE NOTE: Hue (H) and Saturation (V) operations may have no effect on gray pixels.
  * ALSO: Image brightness determines image audio. Images with uniform brightness will be silent.
@@ -92,19 +104,17 @@ import ddf.minim.*;
 import net.paulhertz.pixelaudio.*;
 import net.paulhertz.pixelaudio.PixelAudioMapper.ChannelNames;
 import net.paulhertz.pixelaudio.sampler.*;
+import net.paulhertz.pixelaudio.schedule.AudioUtility;
 import net.paulhertz.pixelaudio.schedule.TimedLocation;
 
 // PixelAudio vars and objects
-PixelAudio pixelaudio;     // our shiny new library
-MultiGen multigen;         // a PixelMapGen that handles multiple gens
-ArrayList<PixelMapGen> genList;    // list of PixelMapGens that create an image using mapper
-ArrayList<int[]> offsetList;       // list of x,y coordinates for placing gens from genList
+PixelMapGen pixmapgen;    // a PixelMapGen, possibly a MultiGen
 int genWidth = 512;       // width of HilbertGen used in multiGen, must be a power of 2
 int genHeight = 512;      // height of HilbertGen used in multigen, for hGen must be equal to width
 PixelAudioMapper mapper;  // object for reading, writing, and transcoding audio and image data
-int mapSize;              // size of the display bitmap, audio signal, wavesynth pixel array, mapper arrays, etc.
 PImage mapImage;          // image for display
 PixelAudioMapper.ChannelNames chan = ChannelNames.ALL;
+boolean useLightness = true; // HSB brightness for image readback, otherwise RGB luminosity
 int[] colors;             // array of spectral colors
 
 // Java random number generator
@@ -114,15 +124,11 @@ Random rando;
 Minim minim;              // library that handles audio
 AudioOutput audioOut;     // line out to sound hardware
 MultiChannelBuffer playBuffer;     // data structure to hold audio samples
-boolean isBufferStale = false;     // do we need to reset the audio buffer?
 float sampleRate = 44100;   // audioOut sample rate
 float[] audioSignal;      // the audio signal as an array
 int[] rgbSignal;          // the colors in the display image, in the order the signal path visits them
-int audioLength;
-int audioFileLength;
 
 // SampleInstrument setup
-int sampleLen;
 int durationMS = 2000;
 PASamplerInstrument synth;      // instrument to generate audio events
 // ADSR and params
@@ -135,17 +141,9 @@ float releaseTime = 0.2f;
 
 // audio file
 File audioFile;
-String audioFilePath;
-String audioFileName;
-String audioFileTag;
 
 // image file
 File imageFile;
-String imageFilePath;
-String imageFileName;
-String imageFileTag;
-int imageFileWidth;
-int imageFileHeight;
 
 boolean isLoadFromImage = false;
 
@@ -154,19 +152,17 @@ boolean isAnimating = false;       // animation status
 boolean oldIsAnimating;            // keep old animation status if we suspend animation
 int shift = 1024;                  // number of pixels to shift the animation
 int totalShift = 0;                // cumulative shift
-boolean isLooping = true;          // looping sample (our instrument ignores this)
 // interaction
-int sampleX;      // x-coordinate of a sample point on the image
-int sampleY;      // y-coordinate of a sample point on the image
-int samplePos;    // position of a mouse click along the signal path, index into the audio array
 ArrayList<TimedLocation> timeLocsArray;
-int count = 0;
 // histogram and gamma adjustments
-int histoHigh = 240;
-int histoLow = 32;
 float gammaLighter = 0.9f;
 float gammaDarker = 1.2f;
 int[] gammaTable;
+// audio normalization peak dB, -6.0 dB is typical for audio,
+// but 0.0 will maximize the range of values in the transcoded image
+float peak = 0.0f;
+
+boolean isDebugging = false;
 
 
 public void settings() {
@@ -175,13 +171,11 @@ public void settings() {
 
 public void setup() {
   frameRate(30);
-  pixelaudio = new PixelAudio(this);
+  new PixelAudio(this);
   sampleRate = 44100;
   rando = new Random();
-  genList = new ArrayList<PixelMapGen>();
-  multigen = HilbertGen.hilbertLoop3x2(genWidth, genHeight);
-  mapper = new PixelAudioMapper(multigen);
-  mapSize = mapper.getSize();
+  pixmapgen = HilbertGen.hilbertLoop3x2(genWidth, genHeight);
+  mapper = new PixelAudioMapper(pixmapgen);
   initAudio();
   initImage();
   timeLocsArray = new ArrayList<TimedLocation>();
@@ -195,11 +189,10 @@ public void initAudio() {
   this.minim = new Minim(this);
   // use the getLineOut method of the Minim object to get an AudioOutput object
   this.audioOut = minim.getLineOut(Minim.MONO, 1024, sampleRate);
-  // create a Minim MultiChannelBuffer with one channel, buffer size equal to mapSize
+  // create a Minim MultiChannelBuffer with one channel, buffer size equal to the mapper size
   // playBuffer will not contain audio data until we load a file
-  this.playBuffer = new MultiChannelBuffer(mapSize, 1);
+  this.playBuffer = new MultiChannelBuffer(mapper.getSize(), 1);
   this.audioSignal = playBuffer.getChannel(0);
-  this.audioLength = audioSignal.length;
   // ADSR envelope with maximum amplitude, attack Time, decay time, sustain level, and release time
   adsr = new ADSRParams(maxAmplitude, attackTime, decayTime, sustainLevel, releaseTime);
   // create a PASamplerInstrument with 8 voices, adsrParams will be its default envelope
@@ -213,7 +206,7 @@ public void initImage() {
   colors = getColors(); // create an array of rainbow colors
   mapImage = createImage(width, height, ARGB); // an image to use with mapper
   mapImage.loadPixels();
-  mapper.plantPixels(colors, mapImage.pixels, 0, mapSize); // load colors to mapImage following signal path
+  mapper.plantPixels(colors, mapImage.pixels, 0, mapper.getSize()); // load colors to mapImage following signal path
   mapImage.updatePixels();
 }
 
@@ -221,7 +214,7 @@ public void initImage() {
  * @return an array of RGB colors that cover a full rainbow spectrum
  */
 public int[] getColors() {
-  int[] colorWheel = new int[mapSize]; // an array for our colors
+  int[] colorWheel = new int[mapper.getSize()]; // an array for our colors
   pushStyle(); // save styles
   colorMode(HSB, colorWheel.length, 100, 100); // pop over to the HSB color space and give hue a very wide range
   for (int i = 0; i < colorWheel.length; i++) {
@@ -240,22 +233,22 @@ public void draw() {
 
 public void stepAnimation() {
   mapImage.loadPixels();
-  rgbSignal = mapper.pluckPixels(mapImage.pixels, 0, mapSize);
+  rgbSignal = mapper.pluckPixels(mapImage.pixels, 0, mapper.getSize());
   PixelAudioMapper.rotateLeft(rgbSignal, shift);
-  mapper.plantPixels(rgbSignal, mapImage.pixels, 0, mapSize);
+  mapper.plantPixels(rgbSignal, mapImage.pixels, 0, mapper.getSize());
   mapImage.updatePixels();
   totalShift += shift;
 }
 
 public void runTimeArray() {
-	int currentTime = millis();
-	timeLocsArray.forEach(tl -> {
-		tl.setStale(tl.eventTime() < currentTime);
-		if (!tl.isStale()) {
-			drawCircle(tl.getX(), tl.getY());
-		}
-	});
-	timeLocsArray.removeIf(TimedLocation::isStale);
+  int currentTime = millis();
+  timeLocsArray.forEach(tl -> {
+    tl.setStale(tl.eventTime() < currentTime);
+    if (!tl.isStale()) {
+      drawCircle(tl.getX(), tl.getY());
+    }
+  });
+  timeLocsArray.removeIf(TimedLocation::isStale);
 }
 
 public void drawCircle(int x, int y) {
@@ -317,7 +310,8 @@ public void keyPressed() {
         loadImageFile(imageFile);
         println("-------->>>>> Reloaded image file");
       }
-    } else {
+    }
+    else {
       if (audioFile == null) {
         chooseFile();
       } else {
@@ -327,7 +321,7 @@ public void keyPressed() {
       }
     }
     break;
-  case 'm': // remap the histogram of the image
+  case 'm': // stretch the image's RGB component range to 0–255
     mapImage.loadPixels();
     int[] bounds = getHistoBounds(mapImage.pixels);
     mapImage.pixels = stretch(mapImage.pixels, bounds[0], bounds[1]);
@@ -353,8 +347,24 @@ public void keyPressed() {
   case 's': // save the image to a PNG file
     saveToImage();
     break;
-  case 'f': // print the current frame rate to the console
-    println("--->> frame rate: " + frameRate);
+  case 'f': // filter image brightness
+    mapImage.loadPixels();
+    mapImage.pixels = filterImage(mapImage.pixels, mapImage.width, mapImage.height);
+    mapImage.updatePixels();
+    break;
+  case 'F': // filter the audio signal
+    audioSignal = filterAudio(audioSignal);
+    playBuffer.setChannel(0, audioSignal);
+    synth.setBuffer(audioSignal, synth.getBufferSampleRate());
+    break;
+  case 'n': // normalize the current audio signal
+    audioSignal = normalize(audioSignal, peak);
+    playBuffer.setChannel(0, audioSignal);
+    synth.setBuffer(audioSignal, synth.getBufferSampleRate());
+    break;
+  case 'a': // toggle the image-to-audio readback mode
+    useLightness = !useLightness;
+    println("Image readback mode: " + (useLightness ? "HSB brightness (L)" : "RGB luminosity (ALL)"));
     break;
   case 'w': // transcode the image and write it to the audio signal
     writeImageToAudio();
@@ -383,16 +393,20 @@ public void showHelp() {
   println(" * Press 'h' to open an audio or image file in the HSB Hue channel of the image.");
   println(" * Press 'v' to open an audio or image file in the HSB Saturation channel of the image.");
   println(" * Press 'l' to open an audio or image file in the HSB Brightness channel of the image.");
+  println(" * Individual-channel loads update the image. Press 'w' to hear the result.");
   println(" * Press 'c' to apply color from an image file to the display image.");
   println(" * Press 'k' to apply the hue and saturation in the colors array to mapImage.");
   println(" * Press 'O' to reload the most recent image or audio file or show an Open File dialog.");
-  println(" * Press 'm' to remap the histogram of the image.");
+  println(" * Press 'm' to stretch the image's RGB component range to 0–255.");
   println(" * Press '=' to use a gamma function to make the image lighter.");
   println(" * Press '-' to use a gamma function to make the image darker.");
   println(" * Press 'S' to save the audio signal to an audio file.");
   println(" * Press 's' to save the image to a PNG file.");
-  println(" * Press 'f' to print the current frame rate to the console.");
-  println(" * Press 'w' to transcode the image and write it to the audio signal.");
+  println(" * Press 'f' to sharpen the image with a Laplacian. Press 'w' to hear it.");
+  println(" * Press 'F' to boost audio highs with a second-difference filter. Press 'W' to see it.");
+  println(" * Press 'n' to normalize audio to a peak of -6 dBFS. Press 'W' to write the result to the image.");
+  println(" * Press 'a' to toggle image readback between HSB brightness (default) and RGB luminosity.");
+  println(" * Press 'w' to transcode the image using the selected readback mode and write it to the audio signal.");
   println(" * Press 'W' to transcode the audio signal and write it to the image.");
   println(" * Press '?' to show the Help Message in the console.");
 }
@@ -440,11 +454,11 @@ public int clipToHeight(int y) {
 }
 
 public int audioMouseClick(int x, int y) {
-  sampleX = clipToWidth(x);
-  sampleY = clipToHeight(y);
-  samplePos = getSamplePos(x, y);
+  int sampleX = clipToWidth(x);
+  int sampleY = clipToHeight(y);
+  int samplePos = getSamplePos(sampleX, sampleY);
   int varyDuration = calcSampleLen(durationMS);
-  return playSample(samplePos, varyDuration, 0.9f);
+  return playSample(sampleX, sampleY, samplePos, varyDuration, 0.9f);
 }
 
 /**
@@ -459,6 +473,7 @@ public int audioMouseClick(int x, int y) {
 public int getSamplePos(int x, int y) {
   int pos = mapper.lookupSignalPos(x, y);
   // calculate how much animation has shifted the indices into the buffer
+  int mapSize = mapper.getSize();
   totalShift = (totalShift + shift % mapSize + mapSize) % mapSize;
   return (pos + totalShift) % mapSize;
 }
@@ -477,19 +492,19 @@ public int calcSampleLen(int durationMS) {
   float bufferRate = synth.getBufferSampleRate();
   int len = (int)(abs((vary * durationMS) * bufferRate / 1000.0f));
   int actualLength = (int)((len / bufferRate) * 1000);
-  println("---- calcSampleLen result = "+ len +" source samples at "+ bufferRate +" Hz buffer rate, "+ actualLength +" milliseconds");
+  if (isDebugging) println("---- calcSampleLen result = "+ len +" source samples at "+ bufferRate +" Hz buffer rate, "+ actualLength +" milliseconds");
   return len;
 }
 
-	/*
-	 * Returns a Gaussian variable using a Java library call to
-	 * Random.nextGaussian.
-	 *
-	 * @param mean
-	 * @param variance
-	 * Returns a Gaussian-distributed random number with mean mean and
-	 *         variance variance
-	 */
+/**
+ * Returns a Gaussian variable using a Java library call to
+ * {@code Random.nextGaussian}.
+ *
+ * @param mean
+ * @param variance
+ * @return a Gaussian-distributed random number with mean {@code mean} and
+ *         variance {@code variance}
+ */
 public double gauss(double mean, double variance) {
   return rando.nextGaussian() * Math.sqrt(variance) + mean;
 }
@@ -497,15 +512,17 @@ public double gauss(double mean, double variance) {
 /**
  * Plays an audio sample with PASamplerInstrument and default ADSR.
  *
+ * @param sampleX      x-coordinate of the playback marker
+ * @param sampleY      y-coordinate of the playback marker
  * @param samplePos    position of the sample in the audio buffer
- * @param sampleCount      number of samples to play
+ * @param sampleCount  number of source-buffer samples to play
  * @param amplitude    amplitude of the samples on playback
- * @return the calculated sample length in samples
+ * @return calculated event duration in output samples
  */
-public int playSample(int samplePos, int sampleCount, float amplitude) {
+public int playSample(int sampleX, int sampleY, int samplePos, int sampleCount, float amplitude) {
   sampleCount = synth.playSample(samplePos, sampleCount, amplitude);
   int durationMS = (int)(sampleCount/sampleRate * 1000);
-  println("----- audio event duration = "+ durationMS +" milliseconds");
+  println("----- audio event duration = "+ durationMS +" millisconds");
   timeLocsArray.add(new TimedLocation(sampleX, sampleY, durationMS + millis()));
   // return the length of the sample
   return sampleCount;
@@ -515,9 +532,10 @@ public int playSample(int samplePos, int sampleCount, float amplitude) {
 public void writeImageToAudio() {
   println("----- writing image to signal ");
   mapImage.loadPixels();
-  audioSignal = new float[mapSize];
-  mapper.mapImgToSig(mapImage.pixels, audioSignal);
-  playBuffer.setBufferSize(mapSize);
+  audioSignal = new float[mapper.getSize()];
+  ChannelNames readbackChannel = useLightness ? ChannelNames.L : ChannelNames.ALL;
+  mapper.mapImgToSig(mapImage.pixels, audioSignal, readbackChannel);
+  playBuffer.setBufferSize(mapper.getSize());
   playBuffer.setChannel(0, audioSignal);
   if (playBuffer != null) println("--->> audioBuffer length channel 0 = "+ playBuffer.getChannel(0).length);
 }
