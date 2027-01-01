@@ -69,8 +69,9 @@ int genWidth = 512;        // width of multigen PixelMapGens
 int genHeight = 512;       // height of  multigen PixelMapGens
 PixelAudioMapper mapper;   // object for reading, writing, and transcoding audio and image data
 int mapSize;               // size of the display bitmap, audio signal, wavesynth pixel array, mapper arrays, etc.
-// baseImage is a reference image that generally should not be changed except when you load a new file
-PImage baseImage;          // unchanging source image
+// sourceImage is a reference image set when you load a new file or visualize the audio signal
+private PImage sourceImage; // cached zero-shift image before path coloring
+PImage baseImage;          // animation base derived from sourceImage
 // mapImage can change, and often does so with reference to the stable baseImage, for example when animating
 PImage mapImage;           // image for display, may be animated
 PixelAudioMapper.ChannelNames chan = ChannelNames.ALL;    // also try ChannelNames.L (HSB brightness channel)
@@ -318,6 +319,7 @@ final ArrayList<AudioBrush> brushOrderPicks = new ArrayList<>();
 int brushDragX, brushDragY;       // dragged brush coordinates
 
 volatile int playbackGapTime = 10; // milliseconds between brush playback events or reordered brushes
+boolean playBrushesWithGap = false;
 
 /** Selects which instruments are included when replaying the brush-creation timeline. */
 public enum BrushPlaybackMode {
@@ -603,7 +605,7 @@ boolean isAutoOptimize = false;      // optimize the freshly drawn curve before 
 boolean doMagicClick = false;        // trigger a brush by region; customize getBrushInRect() for your performance
 boolean usePitchedGrains = false;    // jitter granular pitch if true
 float   pitchJitter = 0.0167f;       // amount of jitter
-boolean applyColorMapOnLoad = true;  // if true, apply the color map when a file is loaded
+private boolean colorPath = true;
 
 boolean isReplaceBrushes = true;     // if true, replace current brushes when we load a session or library folder
 boolean isSaveSession = true;        // save the session brushes ('J' key commend)
@@ -696,7 +698,6 @@ public void setup() {
   initNetwork();
   // customize environment, setting daPath from performanceBasePath
   initCustomSettings();
-  applyColorMap();                // apply spectrum to mapImage and baseImage
   showHelp();                     // print key commands to console
 }
 
@@ -726,16 +727,16 @@ public int[] getColors(int size) {
 }
 
 /*
-   * Initializes mapImage with the colors array.
+   * Initializes a neutral gray source for the path-colored animation base.
    * mapImage handles the color data for mapper and also serves as our display image.
    * baseImage is a reference image that usually only changes when you open a new image file.
  	 */
 public void initImages() {
   mapImage = createImage(width, height, ARGB);
   mapImage.loadPixels();
-  mapper.plantPixels(colors, mapImage.pixels, 0, mapper.getSize()); // load colors to mapImage following signal path
+  Arrays.fill(mapImage.pixels, color(128));
   mapImage.updatePixels();
-  baseImage = mapImage.copy();
+  commitMapImageToBaseImage();
 }
 
 /**
@@ -818,13 +819,6 @@ public void preloadFiles(String path, String fileName) {
   // load the file into audio buffer and Brightness channel of display image (mapImage)
   // if audio is also loaded to the image, will set baseImage to the new image
   fileSelected(sourceFile);
-  if (!isLoadToBoth) return;
-  // overlay colors on mapImage
-  mapImage.loadPixels();
-  applyColor(colors, mapImage.pixels, mapper.getImageToSignalLUT());
-  mapImage.updatePixels();
-  // write mapImage to baseImage
-  commitMapImageToBaseImage();
 }
 
 
@@ -835,7 +829,6 @@ public void draw() {
   // *** WindowedBuffer support *** //
   if (isWindowing && windowBuff != null) {
     refreshWindowFromBacking(true);
-    if (isLoadToBoth && applyColorMapOnLoad) applyColorMapToDisplay(true);
   }
   image(mapImage, 0, 0);
   handleDrawing();          // handle interactive drawing and audio events created by drawing
@@ -1293,11 +1286,8 @@ public void parseKey(char key, int keyCode) { // TODO create auto-adjust Sampler
     useLinearPointTraversal = !useLinearPointTraversal;
     println("-- useLinearPointTraversal = "+ useLinearPointTraversal);
     break;
-  case 'k': // apply the hue and saturation in the colors array to mapImage (not to baseImage)
-    applyColorMapToDisplay(false);
-    break;
-  case 'K': // apply hue and saturation in colors to baseImage and mapImage
-    applyColorMapToDisplay(true);
+  case 'k': // toggle reversible path coloring
+    toggleColorPath();
     break;
   case 'b': // toggle isLoadToBoth, linking image or audio updates when true, separating them when false
     toggleLoadToBoth();
@@ -1325,10 +1315,8 @@ public void parseKey(char key, int keyCode) { // TODO create auto-adjust Sampler
     renderMapImageToAudio(PixelAudioMapper.ChannelNames.L);
     updateAudioChain(audioSignal);
     break;
-  case 'W': // write the audio buffer to the display image
-    writeAudioToImage(audioSignal, mapper, mapImage, PixelAudioMapper.ChannelNames.L);
-    commitMapImageToBaseImage();
-    if (applyColorMapOnLoad) applyColorMapToDisplay(true);
+  case 'W': // write the signal data to sourceImage as transcoded grayscale values
+    commitAudioToSourceImage(PixelAudioMapper.ChannelNames.ALL);
     break;
   case 's': // save image buffer to a PNG file
     saveToImage();
@@ -1525,9 +1513,6 @@ public void parseKey(char key, int keyCode) { // TODO create auto-adjust Sampler
       nd.oscSendSetnum(4, 5120.0f);
     }
     break;
-  case '*': // toggle automatic coloring when loaded audio or a window refresh updates the display
-    toggleColorMapOnLoad();
-    break;
   case 'h': // show help message
     showHelp();
     break;
@@ -1550,10 +1535,11 @@ public void showHelp() {
   println(" * Playback: Apply dynamics (g), Jitter grain pitch (p), Click in rectangle (m), Play raindrops (.).");
   println(" * Interaction: Drag brushes (y), Reorder brushes (O), Animate pixels (a).");
   println(" * File handling: Load to audio and image (b), Blend new files (B),");
-  println(" *   Color path on load (*), Replace brushes on load when opening a session or brush library.");
+  println(" *   Color Path (k), Replace brushes on load when opening a session or brush library.");
   println(" * Brush Defaults (R) deselects the active brush and restores the current edit panel's defaults.");
   println(" *   It has no effect in Play Only.");
-  println(" * Play Brushes plays both brush types in timestamp order and rewrites their timestamps using the playback gap.");
+  println(" * Play Brushes uses stored timing by default.");
+  println(" *   Check Play Brushes with Gap to use the configured gap while preserving brush timestamps.");
   println(" *   Drag the gap value up or down in 1 ms steps. Hold Shift when starting the drag for 10 ms steps.");
   println(" *   Positive values leave a gap, zero plays back-to-back, and negative values overlap without reversing start order.");
   println(" * Stop Audio (`) stops rain and loops, clears pending playback, and releases active voices.");
@@ -1584,9 +1570,7 @@ public void showHelp() {
   println(" * Press 'p' to jitter the pitch of granular gestures and point events.");
   println(" * Press 'P' to toggle useLinearPointTraversal (granular click event behavior).");
   println(" * Press 'H' to cycle to the next PixelMapGen.");
-  println(" * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).");
-  println(" * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.");
-  println(" * Press '*' to toggle automatic coloring when loaded audio or a window refresh updates the display.");
+  println(" * Press 'k' to toggle Color Path.");
   println(" * Press 'r' to reset path and timing on the hovered brush, or the active brush if none is hovered.");
   println(" *   In edit mode a hovered brush becomes active. Sampler resets restore the default envelope and Fit to Brush.");
   println(" * Press 'c' or 'C' to print the current configuration status to the console.");
@@ -1600,7 +1584,7 @@ public void showHelp() {
   println(" * Press 'B' to toggle blending for mapper-sized audio loads and all-channel image loads; "
     + "\n *   audio blending is bypassed when useWindowedBuffer is true.");
   println(" * Press 'w' to write the display image to the audio buffer.");
-  println(" * Press 'W' to write the audio buffer to the display image.");
+  println(" * Press 'W' to write the signal data to sourceImage as transcoded grayscale values.");
   println(" * Press 's' to save the image buffer to a PNG file.");
   println(" * Press 'S' to save the audio buffer to a WAV file.");
 
@@ -1660,12 +1644,8 @@ public void showHelp() {
  	 */
 public void applyColorMapToDisplay(boolean updateBaseImage) {
   if (updateBaseImage) {
-    baseImage.loadPixels();
-    applyColor(colors, baseImage.pixels, mapper.getImageToSignalLUT());
-    baseImage.updatePixels();
-    refreshMapImageFromBase();
+    setColorPath(true);
   } else {
-    refreshMapImageFromBase();
     mapImage.loadPixels();
     applyColorShifted(colors, mapImage.pixels, mapper.getImageToSignalLUT(), totalShift);
     mapImage.updatePixels();
@@ -1955,7 +1935,7 @@ public void selectGenerator(int selector) {
     mapper.setGenerator(nextGen);
     pixmapgen = nextGen;
     genSelector = selector;
-    if (totalShift != 0) refreshMapImageFromBase();
+    refreshColorPath();
     println("-- Selected PixelMapGen " + patternNames[selector]);
   }
   );
@@ -2254,9 +2234,9 @@ public void toggleRain() {
   println(isRaining ? "-- rain, rain" : "-- not a drop");
 }
 
-public void toggleColorMapOnLoad() {
-  applyColorMapOnLoad = !applyColorMapOnLoad;
-  println("-- applyColorMapOnLoad = "+ applyColorMapOnLoad);
+public void toggleColorPath() {
+  setColorPath(!colorPath);
+  println("-- Color Path = " + colorPath);
 }
 
 public void deselectActiveBrush() {

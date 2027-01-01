@@ -33,7 +33,7 @@ void runPerformanceCue(char key) {
   switch(key) {
   case '1':   // NEW_DURATION
     isLoadToBoth = true;
-    applyColorMapOnLoad = true;
+    setColorPath(true);
     doPlayOnNewBrush = true;
     break;
   case '2': // WEIRD
@@ -66,7 +66,7 @@ void resetPerformanceState() {
   doMagicClick = false;        // find a brush that starts in a selected rectangle and play it
   usePitchedGrains = false;    // jitter granular pitch if true
   pitchJitter = 0.0167f;       // amount of jitter
-  applyColorMapOnLoad = true;  // if true, apply the color map when a file is loaded
+  setColorPath(true);
   isReplaceBrushes = true;     // if true, replace current brushes when we load a session or library folder
   isSaveSession = true;        // save the session brushes ('J' key commend)
   isRaining = false;           // if true, run random audio/animation point events

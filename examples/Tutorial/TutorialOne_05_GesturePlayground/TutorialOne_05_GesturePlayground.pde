@@ -1,107 +1,127 @@
 import processing.event.MouseEvent;
 
 /**
- * GesturePlayground uses a GUI to provide a tour of curve drawing with an interface to the
- * two audio synthesis engines available in PixelAudio: the Sampler synth and the Granular synth.
+ * GesturePlayground uses a GUI to provide a tour of curve drawing with an interface
+ * to the two audio synthesis engines available in PixelAudio: the Sampler synth and
+ * the Granular synth.
+ *
+ * Bagatelle and TutorialOne_05_GesturePlayground both use the same GUI.
+ * PerformanceModel expands the GUI to provide a full set of features for live
+ * performance. GesturePlayground is a tutorial presenting the two audio synthesis
+ * engines available in PixelAudio: the Sampler synth and the Granular synth.
+ * Bagatelle provides documentation of the GUI and the ways the performance presets
+ * can be used. PerformanceModel is intended as a starting point for you own code.
+ * It only documents new features, to leave room for your own notes.
  *
  * QUICK START
  *
- * 1. Launch the sketch. A display window and a palette of Graphical User Interface (GUI) controls appears.
- * The display window has an audio file preloaded. The grayscale values in the image are transcoded audio
- * samples. An overlaid rainbow spectrum traces the Signal Path, which maps an audio signal to the image
- * pixels. The Signal Path is created by the PixelMapGen multigen and managed by the
- * PixelAudioMapper mapper. The Signal Path starts in the upper left corner and ends
- * in the lower right corner.
+ * 1. Launch the sketch. A display window and a palette of Graphical User Interface
+ *    (GUI) controls appears. The display window has an audio file preloaded. The
+ *    grayscale values in the image are transcoded audio samples. An overlaid
+ *    rainbow spectrum ('k' key command) traces the Signal Path, which maps an audio
+ *    signal to the image pixels. The Signal Path is created by the PixelMapGen
+ *    multigen and managed by the PixelAudioMapper mapper. The Signal Path starts in
+ *    the upper left corner and ends in the lower right corner.
  *
- * 2. Drawing is already turned on, so go ahead and drag the mouse to draw a line. As in TutorialOne_03_Drawing,
- * a brushstroke appears when you release the mouse. TutorialOne_03_Drawing gave you limited control over
- * the attributes of the brushstroke and its associated audio parameters. In GesturePlayground, you can
- * control nearly all the available parameters with the control palette.
+ * 2. Drawing is already turned on, so go ahead and drag the mouse to draw a line.
+ *    As in TutorialOne_03_Drawing, a brushstroke appears when you release the
+ *    mouse. TutorialOne_03_Drawing gave you limited control over the attributes of
+ *    the brushstroke and its associated audio parameters. In GesturePlayground, you
+ *    can control nearly all the available parameters with the control palette.
  *
- * 3. At the top of the control palette, you'll find Path Source radio buttons and sliders for setting
- * the geometry of the brush curve. When the curve is set to Reduced Points or Curve Points, the epsilon
- * slider will allow you to visualize changes in the curve. For the curve points representation of the
- * curve, the Curve Points slider will add or subtract subdivision points.
+ * 3. At the top of the control palette, you'll find Path Source radio buttons and
+ *    sliders for setting the geometry of the brush curve. When the curve is set to
+ *    Reduced Points or Curve Points, the epsilon slider will allow you to visualize
+ *    changes in the curve. For the curve points representation of the curve, the
+ *    Curve Points slider will add or subtract subdivision points.
  *
  * 4. The GUI palette displays controls for the current audio synthesis instrument.
- * Press the 't' key to change the instrument. The control palette will reflect the changes. The
- * control palette provides three play modes: one for editing granular synthesis parameters, another
- * for the sampler synthesizer, and a "play only" mode where you can play both instruments but
- * don't have editing enabled.
+ *    Press the 't' key to change the instrument. The control palette will reflect
+ *    the changes. The control palette provides three play modes: one for editing
+ *    granular synthesis parameters, another for the sampler synthesizer, and a
+ *    "play only" mode where you can play both instruments but don't have editing
+ *    enabled.
  *
- * 5. The controls for the Sampler are fairly simple. You can change the number of points in the curve
- * with the geometry controls. You can also change the duration of the gesture and the number of
- * points in it with the Resample and Duration sliders. Finally, there's a Sampler Envelope menu
- * that will change the ADSR envelope of each sampler event point. The Duration (ms) control below
- * it sets the duration of a single click event. When fitEnvelopeToBrush is true (the default,
- * toggled with the 'E' key), brush event durations are calculated from the gesture timing. When it
- * is false, the Duration (ms) control sets both click and brush event durations.
+ * 5. The controls for the Sampler are fairly simple. You can change the number of
+ *    points in the curve with the geometry controls. You can also change the
+ *    duration of the gesture and the number of points in it with the Resample and
+ *    Duration sliders. Finally, there's a Sampler Envelope menu that will change
+ *    the ADSR envelope of each sampler event point. The Duration (ms) control below
+ *    it sets the duration of a single click event. When fitEnvelopeToBrush is true
+ *    (the default, toggled with the 'E' key), brush event durations are calculated
+ *    from the gesture timing. When it is false, the Duration (ms) control sets both
+ *    click and brush event durations.
  *
- * 6. The Granular Synth has all the controls of the Sampler synth except for the envelopes, plus
- * many controls for granular synthesis:
+ * 6. The Granular Synth has all the controls of the Sampler synth except for the
+ *    envelopes, plus many controls for granular synthesis:
  *
- *   1. The Hop Mode radio buttons determine if the duration of the granular event is determined
- *   by the gesture timing data in the brushstroke's PACurveMaker instance, or by the Grain
- *   Length and Hop Length sliders.
- *   2. Burst Count sets the number of linear grains at each event point. Its effect is to expand
- *   the sound of each grain.
- *   3. Grain Length and Hop Length sliders control the spacing of the grains. Hop Length is only
- *   used for Fixed Hop Mode. In Gesture mode the recorded timing of the gesture takes over. Grain 
- *   and Hop durations are in milliseconds.
- *   4. The Warp radio buttons and slider control non-linear timing changes to the gesture.
- *   Experiment to find out how they work.
+ *    1. The Hop Mode radio buttons determine if the duration of the granular event
+ *       is determined by the gesture timing data in the brushstroke's PACurveMaker
+ *       instance, or by the Grain Length and Hop Length sliders.
+ *    2. Burst Count sets the number of linear grains at each event point. Its
+ *       effect is to expand the sound of each grain.
+ *    3. Grain Length and Hop Length sliders control the spacing of the grains. Hop
+ *       Length is only used for Fixed Hop Mode. In Gesture mode the recorded timing
+ *       of the gesture takes over. Grain and Hop durations are in milliseconds.
+ *    4. The Warp radio buttons and slider control non-linear timing changes to the
+ *       gesture. Experiment to find out how they work.
  *
- * 7. There are many key commands too, including the 'o' command to load a new audio files. Some
- * commands are particularly useful with granular synthesis:
+ * 7. There are many key commands too, including the 'o' command to load a new audio
+ *    files. Some commands are particularly useful with granular synthesis:
  *
- *   1. The 'q' command key will calculate the optimal number of grains in a gesture (usually in
- *   GESTURE Path Mode) and update the control palette. This can provide smooth granular synthesis
- *   even as it preserves the timing characteristic of the gesture.
- *   2. The 'c' command key will print configuration data to the console.
- *   3. The 'x' command key deletes the brush you are hovering over, if it is editable.
- *   4. The 'z' command key swaps the instrument type of the brush you are hovering over and changes
- *   edit mode to match.
+ *    1. The 'q' command key will calculate the optimal number of grains in a
+ *       gesture (usually in GESTURE Path Mode) and update the control palette. This
+ *       can provide smooth granular synthesis even as it preserves the timing
+ *       characteristic of the gesture.
+ *    2. The 'c' command key will print configuration data to the console.
+ *    3. The 'x' command key deletes the brush you are hovering over, if it is
+ *       editable.
+ *    4. The 'z' command key swaps the instrument type of the brush you are hovering
+ *       over and changes edit mode to match.
  *
  * About GesturePlayground
  *
  * GesturePlayground uses a GUI to provide a tour of the usage and properties of the
- * AudioBrush subclasses GranularBrush and SamplerBrush, the GestureSchedule class, and
- * the Sampler and Granular audio synthesis instruments PASamplerInstrumentPool and
- * PAGranularInstrumentDirector. An AudioBrush combines a PACurveMaker and a
- * GestureGranularConfig.Builder. PACurveMaker models gestures, one of the core concepts
- * of PixelAudio. In its simplest encoded form, the PAGesture interface, a gesture
- * consists of an array of points and an array of times. The times array records the
- * times when something as-yet-unspecified will happen at the corresponding point in the
- * points array. The times array and the points array must be the same size.
+ * AudioBrush subclasses GranularBrush and SamplerBrush, the GestureSchedule class,
+ * and the Sampler and Granular audio synthesis instruments PASamplerInstrumentPool
+ * and PAGranularInstrumentDirector. An AudioBrush combines a PACurveMaker and a
+ * GestureGranularConfig.Builder. PACurveMaker models gestures, one of the core
+ * concepts of PixelAudio. In its simplest encoded form, the PAGesture interface, 
+ * a gesture consists of an array of points and an array of times. The times array
+ * records the times when something as-yet-unspecified will happen at the
+ * corresponding point in the points array. The times array and the points array
+ * must be the same size.
  *
- * In my demos for PixelAudio, what happens at a point is typically an audio event and
- * an animation event. A very specific sound happens at every point in the bitmap image
- * because bitmap locations map onto audio buffer indices with a one-to-one
- * correspondence. The mapping is generated by a PixelMapGen instance and managed by a
- * PixelMapper instance. Gestures over the 2D space of an image become paths through
- * audio buffers. The audio buffer is accessed either by a granular synthesis engine or
- * by a sampling synthesizer. For the granular synth, a gesture corresponds to a
- * non-linear traversal of an audio buffer, potentially as a continuous sequence of
- * overlapping grains with a single envelope. The sampling synthesizer treats each point
- * as a discrete event with its own envelope. Depending on how gestures and schedules
- * are structured, the two synthesizers can sound very similar, but there are
- * possibilities in each that the other cannot realize. As you might expect,
- * GranularBrush implements granular synth events and SamplerBrush implements sampler
- * synth events. Both rely on PACUrveMaker which, in addition to capturing the raw
- * gesture of drawing a line, provides methods to reduce points and times, create Bezier
- * paths, and generate event schedules. PACurveMaker scheduling data can be modified by
- * changing duration, interpolating samples, or by non-linear time warping.
- * GesturePlayground uses GestureScheduleBuilder to interpolate and warp time and point
- * lists.
+ * In my demos for PixelAudio, what happens at a point is typically an audio event
+ * and an animation event. A very specific sound happens at every point in the
+ * bitmap image because bitmap locations map onto audio buffer indices with a
+ * one-to-one correspondence. The mapping is generated by a PixelMapGen instance and
+ * managed by a PixelMapper instance. Gestures over the 2D space of an image become
+ * paths through audio buffers. The audio buffer is accessed either by a granular
+ * synthesis engine or by a sampling synthesizer. For the granular synth, a gesture
+ * corresponds to a non-linear traversal of an audio buffer, potentially as a
+ * continuous sequence of overlapping grains with a single envelope. The sampling
+ * synthesizer treats each point as a discrete event with its own envelope.
+ * Depending on how gestures and schedules are structured, the two synthesizers 
+ * can sound very similar, but there are possibilities in each that the other
+ * cannot realize. 
+ * 
+ * As you might expect, GranularBrush implements granular synth events and
+ * SamplerBrush implements sampler synth events. Both rely on PACUrveMaker which, in
+ * addition to capturing the raw gesture of drawing a line, provides methods to
+ * reduce points and times, create Bezier paths, and generate event schedules.
+ * PACurveMaker scheduling data can be modified by changing duration, interpolating
+ * samples, or by non-linear time warping. GesturePlayground uses
+ * GestureScheduleBuilder to interpolate and warp time and point lists.
  *
- * The parameters for gesture modeling, granular and sampling synthesis, time and sample
- * interpolation, and audio events are modeled in the GUI, which uses
+ * The parameters for gesture modeling, granular and sampling synthesis, time and
+ * sample interpolation, and audio events are modeled in the GUI, which uses
  * GestureGranularConfig.Builder gConfig to track its current state. A
- * GestureGranularConfig instance is associated with each AudioBrush. When you click on
- * an AudioBrush and activate it, its configuration data is loaded to the GUI and you
- * can edit it. It will be saved to the brush when you select another brush or change
- * the edit mode. When a brush is activated with a click, the schedule is built from its
- * PACurveMaker and GestureGranularConfig.Builder instance variables:
+ * GestureGranularConfig instance is associated with each AudioBrush. When you click
+ * on an AudioBrush and activate it, its configuration data is loaded to the GUI and
+ * you can edit it. It will be saved to the brush when you select another brush or
+ * change the edit mode. When a brush is activated with a click, the schedule is
+ * built from its PACurveMaker and GestureGranularConfig.Builder instance variables:
  *
  *     GestureSchedule schedule = scheduleBuilder.build(gb.curve(), cfg.build(), audioOut.sampleRate());
  *
@@ -131,11 +151,10 @@ import processing.event.MouseEvent;
  * key can toggle per-grain pitch jitter, which calls playGestureNow()in a slightly
  * different way. See playGranularGesture() for details.
  *
- * PAGranularInstrumentDirector its own calling chain that goes all the way down to
+ * PAGranularInstrumentDirector has its own calling chain that goes all the way down to
  * the individual sample level using the Minim library's UGen interface. If you just want to
  * play music, you'll probably never have to deal with the hierarchy of classes directly, but
  * comments in PAGranularInstrumentDirector may be useful.
- *
  *
  * Part of the calling chain for a SamplerBrush:
  * mouseClicked() calls scheduleSamplerBrushClick(sb, x, y).
@@ -144,12 +163,12 @@ import processing.event.MouseEvent;
  * getPathPoints(sb) and then use sb.snapshot() and scheduleBuilder.build() to
  * build a GestureSchedule
  *
- * Finally, we pass the schedule, configuration snapshot, and a small time offset to storeSamplerCurveTL(),
- * an array of TimedLocation objects that is checked at every pass through the
- * draw() loop and posts both Sampler instrument triggers and animation events.
- * Unlike the Granular instrument, which requires very accurate timing, the
- * Sampler synth requires less precision, so we can handle it through the UI
- * frames. Sample-accurate timing is a topic for another example sketch.  
+ * Finally, we pass the schedule, configuration snapshot, and a small time offset to
+ * storeSamplerCurveTL(), an array of TimedLocation objects that is checked at every
+ * pass through the draw() loop and posts both Sampler instrument triggers and
+ * animation events. Unlike the Granular instrument, which requires very accurate
+ * timing, the Sampler synth requires less precision, so we can handle it through
+ * the UI frames. Sample-accurate timing is a topic for another example sketch.  
  *
  * The runSamplerBrushEvents() method executes the UI brushstroke animation and the
  * Sampler audio events. Sampler events all pass through pool.playSample(samplePos,
@@ -164,8 +183,8 @@ import processing.event.MouseEvent;
  * Press 'd' to toggle doPlayOnDraw to play when a drawing gesture ends or not.
  * Press 'E' to toggle calculating envelope duration from brush points or setting it to envDuration.
  * Press 'p' to jitter the pitch of granular gestures.
- * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).
- * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.
+ * Press 'k' to toggle Color Path.
+ * Press 'W' to write the signal data to sourceImage as transcoded grayscale values.
  * Press 'l' or 'L' to toggle loading data to both image and audio buffers when you open either an image or an audio file.
  * Press 'f' or 'F' to toggle verbose output to the console.
  * Press 'o' to open an audio file.
@@ -231,13 +250,15 @@ import net.paulhertz.pixelaudio.sampler.*;
 /* ------------------------------------------------------------------ */
 
 PixelAudio pixelaudio;     // our shiny new library
-MultiGen multigen;         // a PixelMapGen that links together multiple PixelMapGens
+PixelMapGen pixmapgen;     // generator for the mapper, including composite MultiGens
 int genWidth = 512;        // width of multigen PixelMapGens
 int genHeight = 512;       // height of  multigen PixelMapGens
 PixelAudioMapper mapper;   // object for reading, writing, and transcoding audio and image data
 int mapSize;               // size of the display bitmap, audio signal, wavesynth pixel array, mapper arrays, etc.
-// baseImage is a reference image that generally should not be changed except when you load a new file
-PImage baseImage;          // unchanging source image
+// sourceImage is a reference image set when you load a new file or visualize the audio signal
+private PImage sourceImage; // cached zero-shift image before path coloring
+PImage baseImage;          // animation base derived from sourceImage
+private boolean colorPath = true;
 // mapImage can change, and often does so with reference to the stable baseImage, for example when animating
 PImage mapImage;           // image for display, may be animated
 PixelAudioMapper.ChannelNames chan = ChannelNames.ALL;    // also try ChannelNames.L (HSB brightness channel)
@@ -530,17 +551,13 @@ public void setup() {
 	// 1) Initialize our library
 	pixelaudio = new PixelAudio(this);
 	// 2) Create a PixelMapGen instance with dimensions equal to the display window.
-	//    We supply two different gens which can be selected by setting isRunWordGame
 	if (isRunWordGame) {
 		sampleRate = 48000;
-		multigen = loadWordGen(genWidth/4, genHeight/4);
 		daFile = "Body/workflow_48Khz.wav";
 	}
-	else {
-		multigen = HilbertGen.hilbertRowOrtho(6, 4, width/6, height/4);
-	}
+	pixmapgen = loadPerformanceGen();
 	// 3) Create a PixelAudioMapper to handle the mapping of pixel colors to audio samples.
-	mapper = new PixelAudioMapper(multigen);
+	mapper = new PixelAudioMapper(pixmapgen);
 	mapSize = mapper.getSize();
   scheduleBuilder = new GestureScheduleBuilder();
   // initialize the boundary policy for keeping points and indices in bounds
@@ -553,8 +570,15 @@ public void setup() {
 	initGUI();                      // set up the G4P control window and widgets
 	resetConfigForMode();           // determine which GestureGranularConfig to use first and load it
 	preloadFiles(daPath, daFile);    // load files - BEWARE system dependent file references!
-	applyColorMap();                // apply spectrum to mapImage and baseImage
 	showHelp();                     // print key commands to console
+}
+
+/** Creates the generator for the current sketch mode. */
+PixelMapGen loadPerformanceGen() {
+  if (isRunWordGame) {
+    return loadWordGen(genWidth / 4, genHeight / 4);
+  }
+  return HilbertGen.hilbertRowOrtho(6, 4, width / 6, height / 4);
 }
 
 /**
@@ -643,16 +667,16 @@ public int[] getColors(int size) {
 }
 
 	/*
-	 * Initializes mapImage with the colors array, copies it to baseImage.
+	 * Initializes a neutral gray source for the path-colored animation base.
 	 * MapImage handles the color data for mapper and also serves as our display image.
 	 * BaseImage is a reference image that typically changes only when you load a new image.
 	 */
 public void initImages() {
   mapImage = createImage(width, height, ARGB);
   mapImage.loadPixels();
-  mapper.plantPixels(colors, mapImage.pixels, 0, mapSize); // load colors to mapImage following signal path
+  Arrays.fill(mapImage.pixels, color(128));
   mapImage.updatePixels();
-  baseImage = mapImage.copy();
+  commitMapImageToBaseImage();
 }
 
 /**
@@ -698,12 +722,6 @@ public void preloadFiles(String path, String fileName) {
   // load the file into audio buffer and Brightness channel of display image (mapImage)
   // if audio is also loaded to the image, will set baseImage to the new image
   fileSelected(audioSource);
-  // overlay colors on mapImage
-  mapImage.loadPixels();
-  applyColor(colors, mapImage.pixels, mapper.getImageToSignalLUT());
-  mapImage.updatePixels();
-  // write mapImage to baseImage
-  commitMapImageToBaseImage();
 }
 
 
@@ -952,17 +970,11 @@ public void parseKey(char key, int keyCode) {
     isBlending = !isBlending;
     println("-- isBlending is "+ isBlending +" (images blend only if chan = ChannelNames.ALL)");
     break;
-  case 'k': // apply the hue and saturation in the colors array to mapImage (not to baseImage)
-    refreshMapImageFromBase();
-    mapImage.loadPixels();
-    applyColorShifted(colors, mapImage.pixels, mapper.getImageToSignalLUT(), totalShift);
-    mapImage.updatePixels();
+  case 'k': // toggle reversible path coloring
+    setColorPath(!colorPath);
     break;
-  case 'K': // apply hue and saturation in colors to baseImage and mapImage
-    baseImage.loadPixels();
-    applyColor(colors, baseImage.pixels, mapper.getImageToSignalLUT());
-    baseImage.updatePixels();
-    refreshMapImageFromBase();
+  case 'W': // write the signal data to sourceImage as transcoded grayscale values
+    commitAudioToSourceImage(PixelAudioMapper.ChannelNames.ALL);
     break;
   case 'l': case 'L': // toggle loading data to both image and audio buffers when you open either an image or an audio file
     isLoadToBoth = !isLoadToBoth;
@@ -1034,8 +1046,8 @@ public void showHelp() {
   println(" * Press 'E' to toggle calculating envelope duration from brush points or setting it to envDurationMs.");
   println(" * Press 'p' to jitter the pitch of granular gestures.");
   println(" * Press 'j' to turn audio and image blending on or off.");
-  println(" * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).");
-  println(" * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.");
+  println(" * Press 'k' to toggle Color Path.");
+  println(" * Press 'W' to write the signal data to sourceImage as transcoded grayscale values.");
   println(" * Press 'l' or'L' to toggle loading data to both image and audio buffers when you open either an image or an audio file.");
   println(" * Press 'f' or 'F' to toggle verbose output to the console.");
   println(" * Press 'o' to open an audio file.");

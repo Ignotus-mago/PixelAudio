@@ -1,15 +1,15 @@
 /*----------------------------------------------------------------*/
-/*                                                                */
-/*                          EXPERIMENTS                           */
-/*                                                                */
+/*  */
+/*                          EXPERIMENTS */
+/*  */
 /*----------------------------------------------------------------*/
 
 
 /**
- 	 * Print suggested values for optimizing grain overlap for a brush.
- 	 *
- 	 * @param alpha
- 	 */
+ * Print suggested values for optimizing grain overlap for a brush.
+ *
+ * @param alpha
+ */
 void printGOptHints(float alpha) {
   if (activeBrush == null) return;
 
@@ -66,10 +66,10 @@ void printGOptHints(float alpha) {
 }
 
 /**
- 	 * Calculate optimal configuration settings for a granular brush.
- 	 *
- 	 * @return optimal number of samples if time duration is kept as is
- 	 */
+ * Calculate optimal configuration settings for a granular brush.
+ *
+ * @return optimal number of samples if time duration is kept as is
+ */
 public int calcGranularOptHints(
   String tag,
   int N, float Tms,

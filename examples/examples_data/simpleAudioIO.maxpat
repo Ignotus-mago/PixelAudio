@@ -4,7 +4,7 @@
         "appversion": {
             "major": 9,
             "minor": 2,
-            "revision": 1,
+            "revision": 2,
             "architecture": "x64",
             "modernui": 1
         },
@@ -177,8 +177,9 @@
                     "numinlets": 1,
                     "numoutlets": 1,
                     "outlettype": [ "bang" ],
+                    "outlinecolor": [ 0.8705882352941177, 0.027450980392156862, 0.027450980392156862, 1.0 ],
                     "parameter_enable": 0,
-                    "patching_rect": [ 364.0, 535.0, 24.0, 24.0 ]
+                    "patching_rect": [ 349.5, 529.0, 38.5, 38.5 ]
                 }
             },
             {
@@ -212,7 +213,7 @@
                     "numoutlets": 1,
                     "outlettype": [ "" ],
                     "patching_rect": [ 394.0, 536.0, 116.0, 22.0 ],
-                    "text": "/sampleHit 1205692"
+                    "text": "/sampleHit 946348"
                 }
             },
             {
@@ -369,7 +370,7 @@
                         "appversion": {
                             "major": 9,
                             "minor": 2,
-                            "revision": 1,
+                            "revision": 2,
                             "architecture": "x64",
                             "modernui": 1
                         },
@@ -481,7 +482,7 @@
                                     "numoutlets": 1,
                                     "outlettype": [ "" ],
                                     "patching_rect": [ 136.0, 91.0, 163.0, 22.0 ],
-                                    "text": "1205692 206 888"
+                                    "text": "946348 941 400"
                                 }
                             },
                             {

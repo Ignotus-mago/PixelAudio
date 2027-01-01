@@ -7,70 +7,78 @@
  * This sketch continues the Tutorial One sequence for the PixelAudio library
  * for Processing. To the previous tools for reading, writing, and transcoding
  * audio and image files, triggering audio events, and animating pixels to change
- * audio sample order, it adds the capability of drawing in the display window to trigger
- * audio events.
+ * audio sample access, it adds the capability of drawing in the display window
+ * to trigger audio events.
  *
- * Lines drawn on the display are captured as arrays of points and times.
- * The data is saved to a PACurveMaker object that can be used to create
- * brushstrokes and event schedules. Brushstrokes can be activated to trigger audio events.
- * In PixelAudio's conceptual framework, points combined with times constitute a gesture.
- * See PAGesture for a formal definition.
- * Mapping of audio samples to pixels is the other core concept of PixelAudio. The drawing
- * and audio synthesis tools built on these core concepts illustrate how they can work together
- * to create a hybrid art form. Curve modeling and scheduling classes emerge from the drawing
- * and audio tools. The WaveSynth and Argosy classes experiment with pattern and audio generation.
- * The example files eventually lead to live performance oriented applications that you can
- * adapt for your own purposes.
+ * Lines drawn on the display are captured as arrays of points and times. The data
+ * is saved to a PACurveMaker object that can be used to create brushstrokes and
+ * event schedules. Brushstrokes can be activated to trigger audio events. In
+ * PixelAudio's conceptual framework, points combined with times constitute a
+ * gesture. See PAGesture for a formal definition.
+ * 
+ * Mapping of audio samples to pixels is the other core concept of PixelAudio. The
+ * drawing and audio synthesis tools built on these core concepts illustrate how
+ * they can work together to create a hybrid art form. Curve modeling and scheduling
+ * classes emerge from the drawing and audio tools. The WaveSynth and Argosy classes
+ * experiment with pattern and audio generation. The example files eventually lead
+ * to live performance oriented applications that you can adapt for your own
+ * purposes.
  *
- * PixelAudio provides two types of audio synthesis: Sampler intruments, introduced in
- * previous sketches, and Granular instruments. This sketch introduces PixelAudio's granular
- * synthesis engine with the PAGranularInstrumentDirector class and provides
- * another class for Sampler instruments, PASamplerInstrumentPool. The Granular
- * instruments and the Sampler instruments both depend on a hierarchy of classes that
- * implement a signal-processing chain. It's unlikely that you will have to deal with the
- * low-level processing. PAGranularInstrumentDirector and PASamplerInstrumentPool provide
- * the control knobs you would want for a virtual electronic instrument while keeping the
- * math and audio engine hooks in the background.
+ * PixelAudio provides two types of audio synthesis: Sampler intruments, introduced
+ * in previous sketches, and Granular instruments. This sketch introduces
+ * PixelAudio's granular synthesis engine with the PAGranularInstrumentDirector
+ * class and provides another class for Sampler instruments,
+ * PASamplerInstrumentPool. The Granular instruments and the Sampler instruments
+ * both depend on a hierarchy of classes that implement a signal-processing chain.
+ * It's unlikely that you will have to deal with the low-level processing.
+ * PAGranularInstrumentDirector and PASamplerInstrumentPool provide the control
+ * knobs you would want for a virtual electronic instrument while keeping the math
+ * and audio engine hooks in the background.
  *
  * QUICK START
  *
  * Sampler Instrument
  * ==================
  *
- * 1. Launch TutorialOne_03_Drawing. The display window opens with a pre-loaded file, "Saucer_mixdown.wav",
- * where audio data is displayed as grayscale values. A spectrum of rainbow colors overlaid on the
- * image follows the Signal Path, the mapping of the audio signal to the image pixels created
- * by the PixelMapGen multigen and managed by the PixelAudioMapper mapper.
- * This particular PixelMapGen plots time from top to bottom, left to right, in eight rows.
+* 1. Launch TutorialOne_03_Drawing. The display window opens with a pre-loaded
+ *   file, "Saucer_mixdown.wav", where audio data is displayed as grayscale values.
+ *   A spectrum of rainbow colors overlaid on the image follows the Signal Path,
+ *   the mapping of the audio signal to the image pixels created by the PixelMapGen
+ *   multigen and managed by the PixelAudioMapper mapper. This particular
+ *   PixelMapGen plots time from top to bottom, left to right, in eight rows.
  *
- * 2. Click on the image or press the spacebar with the cursor over the image to play
- * a Sampler instrument sound.
+ * 2. Click on the image or press the spacebar with the cursor over the image 
+ *    to play a Sampler instrument sound.
  *
- * 3. Press '/' to enable drawing. Drag the mouse to draw a line. Vary the speed of your gesture:
- * it will be recorded to a PACurveMaker instance. When you release the
- * mouse, a brushstroke appears.
+ * 3. Press '/' to enable drawing. Drag the mouse to draw a line. Vary the speed 
+ *    of your gesture: it will be recorded to a PACurveMaker instance. When you 
+ *    release the mouse, a brushstroke appears.
  *
- * 4. Activate the brushstroke with hover-spacebar or a mouse click. The Sampler instrument plays new brushstokes,
- * using the ALL_POINTS representation of the curve. Hover over the brushstroke and press the
- * '1', '2' or '3' key to change the representation of the curve.
+ * 4. Activate the brushstroke with hover-spacebar or a mouse click. The Sampler 
+ *    instrument plays new brushstokes, using the ALL_POINTS representation of the 
+ *    curve. Hover over the brushstroke and press the '1', '2' or '3' key to change 
+ *    the representation of the curve.
  *   -- ALL_POINTS (1) draws every point recorded as you drew the line.
- *   -- REDUCED_POINTS (2) draws a simplified line using the Ramer-Douglas-Peucker (RDP) point reduction algorithm.
- *   -- CURVE_POINTS (3) draws a polygonized Bezier curve, a smooth curve with many more points.
+ *   -- REDUCED_POINTS (2) draws a simplified line using the Ramer-Douglas-Peucker 
+        (RDP) point reduction algorithm.
+ *   -- CURVE_POINTS (3) draws a polygonized Bezier curve, a smooth curve with 
+        many more points.
  *
- * 5. The Sampler instrument usually sounds good with ALL_POINTS or REDUCED_POINTS. It may produce distortion with CURVE_POINTS.
+ * 5. The Sampler instrument usually sounds good with ALL_POINTS or REDUCED_POINTS. It may 
+ *    produce distortion with CURVE_POINTS.
  *   -- Change the 'epsilon' value that controls the number of reduced points with the '<' or '>' keys.
  *   -- Change the number of curve steps with the '[' or ']' keys.
  *
  * 6. Draw a few more brushstrokes to experiment with drawing and the Sampler instrument.
- * Draw fast and slow, right to left or left to right (forwards or backwards in time),
- * vertically, horizontally, or diagonally.
+ *    Draw fast and slow, right to left or left to right (forwards or backwards in time),
+ *    vertically, horizontally, or diagonally.
 
  * 7. Sampler Noise and Distortion: As with any polyphonic instrument, the number of
- * overlapping audio events affects Sampler clipping and noise level. In addition to
- * setting the number of points in a brushstroke, you can adjust the number of instruments
- * and voices. See PASamplerInstrumentPool or Issue #45, "Noise in Sampler Instruments,"
- * for suggested poolSize and maxVoices usage. Downstream processing such as reverb can
- * also create distortion.
+ *    overlapping audio events affects Sampler clipping and noise level. In addition to
+ *    setting the number of points in a brushstroke, you can adjust the number of instruments
+ *    and voices. See PASamplerInstrumentPool or Issue #45, "Noise in Sampler Instruments,"
+ *    for suggested poolSize and maxVoices usage. Downstream processing such as reverb can
+ *    also create distortion.
  *
  * 8. To adjust Sampler audio output:
  *   -- RIGHT ARROW and LEFT ARROW change Sampler gain.
@@ -88,55 +96,60 @@
  * Granular Instrument
  * ===================
  *
- * 1. To make a brushstroke use the Granular instrument, hover over it and press 't'.
- * The representation of the curve will change to CURVE_POINTS, the default for granular synthesis,
- * which works by using many small overlapping windows to sample a signal. Click on the curve to
- * play it. Experiment with the other representations. The curve steps representation
- * of the brushstroke provides enough density to provide a continuous sound for the short
- * envelopes used by grains. The reduced points representation may sound too sparse.
- * Press 't' again to switch the curve back to use the Sampler instrument.
+ * 1. To make a brushstroke use the Granular instrument, hover over it and press
+ *    't'. The representation of the curve will change to CURVE_POINTS, the default
+ *    for granular synthesis, which works by using many small overlapping windows to
+ *    sample a signal. Click on the curve to play it. Experiment with the other
+ *    representations. The curve steps representation of the brushstroke provides
+ *    enough density to provide a continuous sound for the short envelopes used by
+ *    grains. The reduced points representation may sound too sparse. Press 't'
+ *    again to switch the curve back to use the Sampler instrument.
  *
- * 2. When the Granular instrument plays a curve, it steps through the audio buffer in a
- * non-linear way. Rather than advancing steadily through the file, it leaps from one curve
- * point to the next. These points may be closely correlated with the audio buffer, and the sound
- * may be close to linear audio buffer playback. It all depends on the PixelAudioMap you use.
+ * 2. When the Granular instrument plays a curve, it steps through the audio buffer
+ *    in a non-linear way. Rather than advancing steadily through the file, it leaps
+ *    from one curve point to the next. These points may be closely correlated with
+ *    the audio buffer, and the sound may be close to linear audio buffer playback.
+ *    It all depends on the PixelAudioMap you use.
  *
- * 3. Various keys can change the sound of the Granular instrument. The granular instrument
- * is less susceptible to noise than the Sampler, but it can still distort if its gain is too high
- * or if it has too many overlapping steps or simultaneously playing brushstrokes.
- *   -- SHIFT-RIGHT ARROW and SHIFT-LEFT ARROW adjust the gain of a brush you are hovering over.
- *   -- The '[' and ']' keys adjust the number of steps in the CURVE_STEPS representation of the curve.
- *   -- The 'f' and 'g' keys toggle between FIXED and GESTURE playback. FIXED playback ignores
+ * 3. Various keys can change the sound of the Granular instrument. The granular
+ *    instrument is less susceptible to noise than the Sampler, but it can still
+ *    distort if its gain is too high or if it has too many overlapping steps or
+ *    simultaneously playing brushstrokes.
+ *    -- SHIFT-RIGHT ARROW and SHIFT-LEFT ARROW adjust the gain of a brush you are hovering over.
+ *    -- The '[' and ']' keys adjust the number of steps in the CURVE_STEPS representation of the curve.
+ *    -- The 'f' and 'g' keys toggle between FIXED and GESTURE playback. FIXED playback ignores
  *      gesture timing and overlaps each audio sample by the time offset hopSamples.
  *
- * 4. Some adjustments will make the granular samples sound more like the underlying buffer.
- * Longer grains and short grains can sound very different. The Granular instrument can also play
- * linear sequences (bursts) of grains at each buffer index. Long grains with long bursts come
- * closest to reproducing the audio buffer. When you trigger a brushstroke, the bursts extend linearly
- * from each event point. When you trigger a point event, the bursts follow the signal path.
- *   -- 'r' key toggles between long grains (4096 milliseconds) and short grains (512 milliseconds).
- *   -- 'b' key toggles between long bursts (eight grains) and short bursts (one grain).
- *   -- 'y' key toggles between Granular and Sampler instruments for point events.
+ * 4. Some adjustments will make the granular samples sound more like the underlying
+ *    buffer. Longer grains and short grains can sound very different. The Granular
+ *    instrument can also play linear sequences (bursts) of grains at each buffer
+ *    index. Long grains with long bursts come closest to reproducing the audio
+ *    buffer. When you trigger a brushstroke, the bursts extend linearly from each
+ *    event point. When you trigger a point event, the bursts follow the signal path.
+ *    -- 'r' key toggles between long grains (4096 milliseconds) and short grains (512 milliseconds).
+ *    -- 'b' key toggles between long bursts (eight grains) and short bursts (one grain).
+ *    -- 'y' key toggles between Granular and Sampler instruments for point events.
  *
  * See the key commands for various ways to alter the sound of the granular synth
  * and other features. Check out the comments on the various methods for detailed
  * information about the features of TutorialOne_03_Drawing. For a GUI with greater control
- * over drawing, gesture, and audio synthesis, see the GesturePlayground and Bagatelle sketches.
+ * over drawing, gesture, and audio synthesis, see the GesturePlayground, Bagatelle, and 
+ * PerformanceModel sketches.
  *
  *
  * Points + Times = Gestures
  * =========================
  *
- * The drawing tools and commands are a substantial addition. To implement them
- * we call on a whole new package of code, PixelAudio Curves Package. To turn gestures into timing information that can
- * be used to schedule audio events, particularly with granular synthesis, we
- * rely on the PixelAudio Schedule Package.
- * The workhorse of the Curves package is PACurveMaker,
- * which is used to  capture point and time information when you draw. A PACurveMaker
- * instance is intialized with a list of unique points and a list of time offsets where
- * both lists have the same number of elements. Each point is paired to the relative
- * time when it was recorded. Points drawn on the display are stored in
- * PACurveMaker's ALL_POINTS representation of the gesture points.
+ * The drawing tools and commands are a substantial addition. To implement them we
+ * call on a whole new package of code, PixelAudio Curves Package. To turn gestures
+ * into timing information that can be used to schedule audio events, particularly
+ * with granular synthesis, we rely on the PixelAudio Schedule Package. The workhorse
+ * of the Curves package is PACurveMaker, which is used to  capture point and time
+ * information when you draw. A PACurveMaker instance is intialized with a list of
+ * unique points and a list of time offsets where both lists have the same number of
+ * elements. Each point is paired to the relative time when it was recorded. Points
+ * drawn on the display are stored in PACurveMaker's ALL_POINTS representation of
+ * the gesture points.
  *
  * PACurveMaker can also reduce the number of points captured, using the
  * Ramer-Douglas-Peucker (RDP) algorithm, to create the REDUCED_POINTS
@@ -224,15 +237,14 @@
  *   Press 'a' to  start or stop animation (bitmap rotation along the signal path).
  *   Press 'd' to toggle play audio on new brush .
  *   Press 'c' to apply color from image file to display image.
- *   Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).
- *   Press 'K' to apply hue and saturation in colors to baseImage and mapImage.
+ *   Press 'k' to toggle Color Path.
  *   Press 'j' to turn audio and image blending on or off.
  *   Press 'L' or 'l' to determine whether to load a new file to both image and audio or not.
  *   Press 'o' or 'O' to open an audio or image file and load to image or audio buffer or both.
  *   Press 's' to save display image to a PNG file.
  *   Press 'S' to save audio buffer to a .wav file.
  *   Press 'w' to write the image HSB Brightness channel to the audio buffer as transcoded sample values .
- *   Press 'W' to write the audio buffer samples to the image as color values.
+ *   Press 'W' to write the signal data to sourceImage as transcoded grayscale values.
  *   Press 'x' to delete the current active brush shape or the oldest brush shape.
  *   Press 'X' to delete the most recent brush shape.
  *   Press 'u' to mute audio.
@@ -280,8 +292,10 @@ int genWidth = 512;        // width of multigen PixelMapGens
 int genHeight = 512;       // height of  multigen PixelMapGens
 PixelAudioMapper mapper;   // object for reading, writing, and transcoding audio and image data
 int mapSize;               // size of the display bitmap, audio signal, wavesynth pixel array, mapper arrays, etc.
-// baseImage is a reference image that generally should not be changed except when you load a new file
-PImage baseImage;          // unchanging source image
+// sourceImage is a reference image set when you load a new file or visualize the audio signal
+private PImage sourceImage; // cached zero-shift image before path coloring
+PImage baseImage;          // animation base derived from sourceImage
+private boolean colorPath = true;
 // mapImage can change, and often does so with reference to the stable baseImage, for example when animating
 PImage mapImage;           // image for display, may be animated
 PixelAudioMapper.ChannelNames chan = ChannelNames.ALL;    // also try ChannelNames.L (HSB brightness channel)
@@ -360,7 +374,7 @@ float samplerPointGain = 0.75f; // linear gain for point events with the Sampler
 boolean isMuted = false;
 PASamplerInstrumentPool pool;   // an allocation pool of PASamplerInstruments
 int poolSize = 8;               // number of sampler instruments for polyphony
-int samplerMaxVoices = 128;     // number of voices for each sampler instrument
+int samplerMaxVoices = 64;      // number of voices for each sampler instrument
 
 // ADSR and its parameters
 float maxAmplitude = 1.0f;          // set envelopes to 1.0f amplitude, then scale later with audio instrument gain
@@ -663,16 +677,16 @@ public int[] getColors(int size) {
 }
 
 /**
- * Initializes mapImage with the colors array.
+ * Initializes a neutral gray source for the path-colored animation base.
  * MapImage handles the color data for mapper and also serves as our display image.
  * BaseImage is intended as a reference image that typically only changes when you load a new image.
  */
 public void initImages() {
   mapImage = createImage(width, height, ARGB);
   mapImage.loadPixels();
-  mapper.plantPixels(spectrum, mapImage.pixels, 0, mapSize); // load colors to mapImage following signal path
+  Arrays.fill(mapImage.pixels, color(128));
   mapImage.updatePixels();
-  baseImage = mapImage.copy();
+  commitMapImageToBaseImage();
 }
 
 /**
@@ -697,12 +711,6 @@ public void preloadFiles(String path, String filename) {
   // load the file into audio buffer and Brightness channel of display image (mapImage)
   // if audio is also loaded to the image, will set baseImage to the new image
   fileSelected(audioSource);
-  // overlay colors on mapImage
-  mapImage.loadPixels();
-  applyColor(spectrum, mapImage.pixels, mapper.getImageToSignalLUT());
-  mapImage.updatePixels();
-  // write mapImage to baseImage
-  commitMapImageToBaseImage();
 }
 
 public void draw() {
@@ -1103,11 +1111,8 @@ public void parseKey(char key, int keyCode) {
   case 'c': // apply color from image file to display image
     chooseColorImage();
     break;
-  case 'k': // apply the hue and saturation in the colors array to mapImage (not to baseImage)
-    applyColorMapToDisplay(false);
-    break;
-  case 'K': // apply hue and saturation in colors to baseImage and mapImage
-    applyColorMapToDisplay(true);
+  case 'k': // toggle reversible path coloring
+    setColorPath(!colorPath);
     break;
   case 'j': // turn audio and image blending on or off
     isBlending = !isBlending;
@@ -1130,11 +1135,12 @@ public void parseKey(char key, int keyCode) {
     saveToAudio();
     break;
   case 'w': // write the image HSB Brightness channel to the audio buffer as transcoded sample values
+    copyShiftedToDisplay(sourceImage);
     commitMapImageToAudio();
     println("--->> Wrote image to audio as audio data.");
     break;
-  case 'W': // write the audio buffer samples to the image as color values
-    renderAudioToMapImage(chan, totalShift);
+  case 'W': // write the signal data to sourceImage as transcoded grayscale values
+    commitAudioToSourceImage(PixelAudioMapper.ChannelNames.ALL);
     println("--->> Wrote audio to image as pixel data.");
     break;
   case 'x': // delete the current active brush shape or the oldest brush shape
@@ -1210,15 +1216,14 @@ public void showHelp() {
   println(" * Press 'a' to  start or stop animation (bitmap rotation along the signal path).");
   println(" * Press 'd' to toggle play audio on new brush .");
   println(" * Press 'c' to apply color from image file to display image.");
-  println(" * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).");
-  println(" * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.");
+  println(" * Press 'k' to toggle Color Path.");
   println(" * Press 'j' to turn audio and image blending on or off.");
   println(" * Press 'L' or 'l' to determine whether to load a new file to both image and audio or not.");
   println(" * Press 'o' or 'O' to open an audio or image file and load to image or audio buffer or both.");
   println(" * Press 's' to save display image to a PNG file.");
   println(" * Press 'S' to save audio buffer to a .wav file.");
   println(" * Press 'w' to write the image HSB Brightness channel to the audio buffer as transcoded sample values .");
-  println(" * Press 'W' to write the audio buffer samples to the image as color values.");
+  println(" * Press 'W' to write the signal data to sourceImage as transcoded grayscale values.");
   println(" * Press 'x' to delete the current active brush shape or the oldest brush shape.");
   println(" * Press 'X' to delete the most recent brush shape.");
   println(" * Press 'u' to mute audio.");
@@ -1310,14 +1315,33 @@ public int[] applyColorShifted(int[] colorSource, int[] graySource, int[] lut, i
  */
 public void applyColorMapToDisplay(boolean updateBaseImage) {
   if (updateBaseImage) {
-    baseImage.loadPixels();
-    applyColor(spectrum, baseImage.pixels, mapper.getImageToSignalLUT());
-    baseImage.updatePixels();
-    refreshMapImageFromBase();
+    setColorPath(true);
   } else {
     refreshMapImageFromBase();
     mapImage.loadPixels();
     applyColorShifted(spectrum, mapImage.pixels, mapper.getImageToSignalLUT(), totalShift);
     mapImage.updatePixels();
   }
+}
+
+public void setColorPath(boolean enabled) {
+  colorPath = enabled;
+  if (sourceImage != null) refreshColorPath();
+}
+
+private void refreshColorPath() {
+  if (colorPath) {
+    if (baseImage == null || baseImage == sourceImage
+        || baseImage.width != sourceImage.width || baseImage.height != sourceImage.height) {
+      baseImage = createImage(sourceImage.width, sourceImage.height, sourceImage.format);
+    }
+    sourceImage.loadPixels();
+    baseImage.loadPixels();
+    System.arraycopy(sourceImage.pixels, 0, baseImage.pixels, 0, sourceImage.pixels.length);
+    applyColor(spectrum, baseImage.pixels, mapper.getImageToSignalLUT());
+    baseImage.updatePixels();
+  } else {
+    baseImage = sourceImage;
+  }
+  refreshMapImageFromBase();
 }

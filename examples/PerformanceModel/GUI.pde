@@ -181,7 +181,7 @@ GCheckbox pixelShiftCheck;
 GLabel fileHandlingLabel;
 GCheckbox loadToBothCheck;
 GCheckbox blendNewFilesCheck;
-GCheckbox colorPathOnLoadCheck;
+GCheckbox colorPathCheck;
 GCheckbox replaceBrushesOnLoadCheck;
 GCheckbox saveSessionCheck;
 GLabel displayLabel;
@@ -190,6 +190,7 @@ GButton propagateBrushConfigButton;
 GButton restoreDefaultsButton;
 GButton stopAudioButton;
 GButton playBrushesButton;
+GCheckbox withGapCheck;
 GLabel playbackGapField;
 
 int guiW = 750;
@@ -702,9 +703,9 @@ public void createPerformanceControls() {
   blendNewFilesCheck.setVisible(true);   // visible
   blendNewFilesCheck.addEventHandler(this, "blendNewFiles_clicked");
   yPos += yInc;
-  colorPathOnLoadCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Color path on load (*)");
-  colorPathOnLoadCheck.setVisible(true);   // visible
-  colorPathOnLoadCheck.addEventHandler(this, "colorOnLoad_clicked");
+  colorPathCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Color Path (k)");
+  colorPathCheck.setVisible(true);   // visible
+  colorPathCheck.addEventHandler(this, "colorPath_clicked");
   yPos += yInc;
   replaceBrushesOnLoadCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Replace brushes on load");
   replaceBrushesOnLoadCheck.setVisible(true);   // visible
@@ -721,6 +722,10 @@ public void createPerformanceControls() {
   playBrushesButton.setVisible(true);
   playBrushesButton.addEventHandler(this, "handleButtonEvents");
   playBrushesButton.setLocalColor(4, buttonColor);
+  yPos += yInc + yInc/2;
+  withGapCheck = new GCheckbox(controlWindow, checkLeft, yPos, buttonW, 28, "Play Brushes with Gap:");
+  withGapCheck.setVisible(true);
+  withGapCheck.addEventHandler(this, "withGap_clicked");
   int gapLeft = checkLeft + buttonW + 8;
   playbackGapField = new GLabel(controlWindow, gapLeft, yPos + 2, 62, 24,
     Integer.toString(playbackGapTime));
@@ -753,10 +758,11 @@ public void addControlsToPerformancePanel() {
   performancePanel.addControl(fileHandlingLabel);
   performancePanel.addControl(loadToBothCheck);
   performancePanel.addControl(blendNewFilesCheck);
-  performancePanel.addControl(colorPathOnLoadCheck);
+  performancePanel.addControl(colorPathCheck);
   performancePanel.addControl(replaceBrushesOnLoadCheck);
   performancePanel.addControl(restoreDefaultsButton);
   performancePanel.addControl(playBrushesButton);
+  performancePanel.addControl(withGapCheck);
   performancePanel.addControl(playbackGapField);
   performancePanel.addControl(stopAudioButton);
 }

@@ -24,18 +24,18 @@
  * NEW FEATURES
  *
  * This sketch adds a windowed audio buffer to the drawing, interaction and audio
- * synthesis tools of TutorialOne_03_Drawing. A windowed audio buffer combines an audio buffer
- * with a method that positions a "window" within a larger source or "backing"
- * buffer and reads data from it to a separate data structure.
+ * synthesis tools of TutorialOne_03_Drawing. A windowed audio buffer combines an
+ * audio buffer with a method that positions a "window" within a larger source or
+ * "backing" buffer and reads data from it to a separate data structure.
  * TutorialOne_06_WindowBuffer uses PixelAudio's WindowedBuffer class to store a
- * backing buffer read from an audio file. It uses the backing buffer as the
- * source array for the smaller audio buffers audioSignal and playBuffer. We can
- * use the window function to select which portion of the backing buffer we want
- * to see and interact with. Data in audioSignal is transcoded as pixel values
- * in mapImage, an image used in this sketch to provide a visual representation
- * of the data in the audio buffer. A PixelAudioMapper instance, mapper, handles
- * the mapping of data between image and audio structures, and also maps mouse
- * interactions on the display image to sample indices in the audio buffer.
+ * backing buffer read from an audio file. It uses the backing buffer as the source
+ * array for the smaller audio buffers audioSignal and playBuffer. We can use the
+ * window function to select which portion of the backing buffer we want to see and
+ * interact with. Data in audioSignal is transcoded as pixel values in mapImage, an
+ * image used in this sketch to provide a visual representation of the data in the
+ * audio buffer. A PixelAudioMapper instance, mapper, handles the mapping of data
+ * between image and audio structures, and also maps mouse interactions on the
+ * display image to sample indices in the audio buffer.
  *
  * The Granular and Sampler instruments both use the backing audio buffer directly
  * as their audio source, though they can also use the smaller audio buffers derived
@@ -107,15 +107,14 @@
  * Press 'a' to  start or stop animation (bitmap rotation along the signal path).
  * Press 'd' to toggle play audio on new brush .
  * Press 'c' to apply color from image file to display image.
- * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).
- * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.
+ * Press 'k' to toggle Color Path.
  * Press 'j' to turn audio and image blending on or off.
  * Press 'L' or 'l' to determine whether to load a new file to both image and audio or not.
  * Press 'o' or 'O' to open an audio or image file and load to image or audio buffer or both.
  * Press 's' to save display image to a PNG file.
  * Press 'S' to save audio buffer to a .wav file.
  * Press 'w' to write the image HSB Brightness channel to the audio buffer as transcoded sample values .
- * Press 'W' to write the audio buffer samples to the image as color values.
+ * Press 'W' to write the signal data to sourceImage as transcoded grayscale values.
  * Press 'x' to delete the current active brush shape or the oldest brush shape.
  * Press 'X' to delete the most recent brush shape.
  * Press 'u' to mute audio.
@@ -171,8 +170,10 @@ int genWidth = 512;        // width of multigen PixelMapGens
 int genHeight = 512;       // height of  multigen PixelMapGens
 PixelAudioMapper mapper;   // object for reading, writing, and transcoding audio and image data
 int mapSize;               // size of the display bitmap, audio signal, wavesynth pixel array, mapper arrays, etc.
-// baseImage is a reference image that generally should not be changed except when you load a new file
-PImage baseImage;          // unchanging source image
+// sourceImage is a reference image set when you load a new file or visualize the audio signal
+private PImage sourceImage; // cached zero-shift image before path coloring
+PImage baseImage;          // animation base derived from sourceImage
+private boolean colorPath = true;
 // mapImage can change, and often does so with reference to the stable baseImage, for example when animating
 PImage mapImage;           // image for display, may be animated
 PixelAudioMapper.ChannelNames chan = ChannelNames.ALL;    // also try ChannelNames.L (HSB brightness channel)
@@ -317,7 +318,7 @@ VideoExport videx;                   // hamoid library class for video export (r
 /* ------------------------------------------------------------------ */
 
 /*
-    * Drawing uses classes in the package net.paulhertz.pixelaudio.curves to store gesture data
+ * Drawing uses classes in the package net.paulhertz.pixelaudio.curves to store gesture data
  * and draw Bezier curves and lines. It also provides very basic brushstroke modeling code.
  * Unlike most of the code in PixelAudio, which avoids dependencies on Processing, the
  * curves.* classes interface with Processing to draw to PApplets and PGraphics instances.
@@ -590,16 +591,16 @@ public int[] getColors(int size) {
 }
 
 /**
- * Initializes mapImage with the colors array.
+ * Initializes a neutral gray source for the path-colored animation base.
  * MapImage handles the color data for mapper and also serves as our display image.
  * BaseImage is intended as a reference image that typically only changes when you load a new image.
  */
 public void initImages() {
   mapImage = createImage(width, height, ARGB);
   mapImage.loadPixels();
-  mapper.plantPixels(spectrum, mapImage.pixels, 0, mapSize); // load colors to mapImage following signal path
+  Arrays.fill(mapImage.pixels, color(128));
   mapImage.updatePixels();
-  baseImage = mapImage.copy();
+  commitMapImageToBaseImage();
 }
 
 /**
@@ -624,20 +625,11 @@ public void preloadFiles(String path, String filename) {
   // load the file into audio buffer and Brightness channel of display image (mapImage)
   // if audio is also loaded to the image, will set baseImage to the new image
   fileSelected(audioSource);
-  // overlay colors on mapImage
-  mapImage.loadPixels();
-  applyColor(spectrum, mapImage.pixels, mapper.getImageToSignalLUT());
-  mapImage.updatePixels();
-  // write mapImage to baseImage
-  commitMapImageToBaseImage();
 }
 
 public void draw() {
   if (isWindowing && windowBuff != null) {
     refreshWindowFromBacking(true);
-    mapImage.loadPixels();
-    applyColor(spectrum, mapImage.pixels, mapper.getImageToSignalLUT());
-    mapImage.updatePixels();
     if (isRaining) raindrops(3);
   }
   image(mapImage, 0, 0);    // draw mapImage to the display window
@@ -1063,11 +1055,8 @@ public void parseKey(char key, int keyCode) {
   case 'c': // apply color from image file to display image
     chooseColorImage();
     break;
-  case 'k': // apply the hue and saturation in the colors array to mapImage (not to baseImage)
-    applyColorMapToDisplay(false);
-    break;
-  case 'K': // apply hue and saturation in colors to baseImage and mapImage
-    applyColorMapToDisplay(true);
+  case 'k': // toggle reversible path coloring
+    setColorPath(!colorPath);
     break;
   case 'j': // turn audio and image blending on or off
     isBlending = !isBlending;
@@ -1090,11 +1079,12 @@ public void parseKey(char key, int keyCode) {
     saveToAudio();
     break;
   case 'w': // write the image HSB Brightness channel to the audio buffer as transcoded sample values
+    copyShiftedToDisplay(sourceImage);
     commitMapImageToAudio();
     println("--->> Wrote image to audio as audio data.");
     break;
-  case 'W': // write the audio buffer samples to the image as color values
-    renderAudioToMapImage(chan, totalShift);
+  case 'W': // write the signal data to sourceImage as transcoded grayscale values
+    commitAudioToSourceImage(PixelAudioMapper.ChannelNames.ALL);
     println("--->> Wrote audio to image as pixel data.");
     break;
   case 'x': // delete the current active brush shape or the oldest brush shape
@@ -1203,15 +1193,14 @@ public void showHelp() {
   println(" * Press 'a' to  start or stop animation (bitmap rotation along the signal path).");
   println(" * Press 'd' to toggle play audio on new brush .");
   println(" * Press 'c' to apply color from image file to display image.");
-  println(" * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).");
-  println(" * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.");
+  println(" * Press 'k' to toggle Color Path.");
   println(" * Press 'j' to turn audio and image blending on or off.");
   println(" * Press 'L' or 'l' to determine whether to load a new file to both image and audio or not.");
   println(" * Press 'o' or 'O' to open an audio or image file and load to image or audio buffer or both.");
   println(" * Press 's' to save display image to a PNG file.");
   println(" * Press 'S' to save audio buffer to a .wav file.");
   println(" * Press 'w' to write the image HSB Brightness channel to the audio buffer as transcoded sample values .");
-  println(" * Press 'W' to write the audio buffer samples to the image as color values.");
+  println(" * Press 'W' to write the signal data to sourceImage as transcoded grayscale values.");
   println(" * Press 'x' to delete the current active brush shape or the oldest brush shape.");
   println(" * Press 'X' to delete the most recent brush shape.");
   println(" * Press 'u' to mute audio.");
@@ -1309,17 +1298,35 @@ public int[] applyColorShifted(int[] colorSource, int[] graySource, int[] lut, i
  */
 public void applyColorMapToDisplay(boolean updateBaseImage) {
   if (updateBaseImage) {
-    baseImage.loadPixels();
-    applyColor(spectrum, baseImage.pixels, mapper.getImageToSignalLUT());
-    baseImage.updatePixels();
-    refreshMapImageFromBase();
-  } 
-  else {
+    setColorPath(true);
+  } else {
     refreshMapImageFromBase();
     mapImage.loadPixels();
     applyColorShifted(spectrum, mapImage.pixels, mapper.getImageToSignalLUT(), totalShift);
     mapImage.updatePixels();
   }
+}
+
+public void setColorPath(boolean enabled) {
+  colorPath = enabled;
+  if (sourceImage != null) refreshColorPath();
+}
+
+private void refreshColorPath() {
+  if (colorPath) {
+    if (baseImage == null || baseImage == sourceImage
+        || baseImage.width != sourceImage.width || baseImage.height != sourceImage.height) {
+      baseImage = createImage(sourceImage.width, sourceImage.height, sourceImage.format);
+    }
+    sourceImage.loadPixels();
+    baseImage.loadPixels();
+    System.arraycopy(sourceImage.pixels, 0, baseImage.pixels, 0, sourceImage.pixels.length);
+    applyColor(spectrum, baseImage.pixels, mapper.getImageToSignalLUT());
+    baseImage.updatePixels();
+  } else {
+    baseImage = sourceImage;
+  }
+  refreshMapImageFromBase();
 }
 
 // *** WindowedBuffer support *** //

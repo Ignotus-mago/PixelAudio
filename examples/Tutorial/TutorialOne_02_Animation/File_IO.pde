@@ -53,8 +53,13 @@ public void colorFileSelected(File selectedFile) {
 }
 
 public void colorFileSelectedToStore(File selectedFile) {
-  colorFileSelected(selectedFile);
-  baseImage = mapImage.copy();
+  if (selectedFile == null) return;
+  PImage imageSource = sourceImage.copy();
+  if (applyImageColorFile(selectedFile, imageSource)) {
+    colorPath = false;
+    sourceImage = imageSource;
+    refreshColorPath();
+  }
 }
 
 
@@ -64,16 +69,21 @@ public void colorFileSelectedToStore(File selectedFile) {
  * @param targetImage    target image where brightness will remain unchanged
  */
 public void applyImageColor(File imgFile, PImage targetImage) {
+  applyImageColorFile(imgFile, targetImage);
+}
+
+private boolean applyImageColorFile(File imgFile, PImage targetImage) {
   PImage colorImage = loadImage(imgFile.getAbsolutePath());
-  int w = colorImage.width > mapImage.width ? targetImage.width : colorImage.width;
-  int h = colorImage.height > targetImage.height ? targetImage.height : colorImage.height;
+  if (colorImage == null || colorImage.width <= 0 || colorImage.height <= 0) return false;
+  int w = min(colorImage.width, targetImage.width);
+  int h = min(colorImage.height, targetImage.height);
   float[] hsbPixel = new float[3];
   colorImage.loadPixels();
   int[] colorSource = colorImage.pixels;
   targetImage.loadPixels();
   int[] graySource = targetImage.pixels;
   for (int y = 0; y < h; y++) {
-    int rowStart = y * w;
+    int rowStart = y * colorImage.width;
     for (int x = 0; x < w; x++) {
       int cPos = rowStart + x;
       int gPos = y * targetImage.width + x;
@@ -81,6 +91,7 @@ public void applyImageColor(File imgFile, PImage targetImage) {
     }
   }
   targetImage.updatePixels();
+  return true;
 }
 
 // -------- END FILE I/O FOR APPLYING COLOR --------- //
@@ -171,8 +182,7 @@ public void loadAudioFile(File audFile) {
   // update dependent audio sources
   updateAudioChain(sig, bufferSampleRate);
   // automatically write the signal to mapImage -- this will change in later tutorials
-  renderAudioToMapImage(chan, 0);
-  commitMapImageToBaseImage();
+  commitAudioToSourceImage(chan);
 }
 
 /**
@@ -217,6 +227,7 @@ public void loadImageFile(File imgFile) {
     println("-- Unable to load image: " + imgFile.getName());
     return;
   }
+  copyShiftedToDisplay(sourceImage);
   // stash information about the image in imgFileWidth, imageFileHeight for future use
   imageFileWidth = img.width;
   imageFileHeight = img.height;
@@ -238,8 +249,6 @@ public void loadImageFile(File imgFile) {
     mapImage.copy(mixImage, 0, 0, w, h, 0, 0, w, h);
   }
   commitMapImageToAudio();
-  // uncomment next line to get automatic color overlay update on image file load
-  // applyColorMapToDisplay(true);
 }
 
 
@@ -278,31 +287,45 @@ public void commitMapImageToAudio() {
   commitMapImageToBaseImage();
 }
 
-	/**
-	 * Writes the mapImage, which may change with animation, to the baseImage, a reference image
-	 * that usually only changes when a new file is loaded.
-	 */
+/**
+ * Caches the current image as the source and rebuilds the animation base.
+ */
 public void commitMapImageToBaseImage() {
-  baseImage = mapImage.copy();
-  totalShift = 0;
+  installSourceImage(mapImage.copy());
 }
 
-	/**
-	 * Copies the supplied PImage to mapImage and baseImage, sets totalShift to 0 (the images are identical).
-	 * @param img
-	 */
+private void installSourceImage(PImage imageSource) {
+  sourceImage = imageSource;
+  totalShift = 0;
+  refreshColorPath();
+}
+
+private void commitAudioToSourceImage(PixelAudioMapper.ChannelNames channel) {
+  writeAudioToImage(audioSignal, mapper, sourceImage, channel, 0);
+  totalShift = 0;
+  refreshColorPath();
+}
+
+/**
+ * Installs the supplied image as the cached source and resets the shift.
+ * @param img    image to cache
+ */
 public void commitNewBaseImage(PImage img) {
-  baseImage = img.copy();
   mapImage = img.copy();
-  totalShift = 0;
+  installSourceImage(img.copy());
 }
 
-	/**
-	 * Writes baseImage to mapImage with an index position offset of totalShift.
-	 */
+/**
+ * Writes baseImage to mapImage with an index position offset of totalShift.
+ */
 public void refreshMapImageFromBase() {
+  copyShiftedToDisplay(baseImage);
+}
+
+private void copyShiftedToDisplay(PImage imageSource) {
+  imageSource.loadPixels();
   mapImage.loadPixels();
-  mapper.copyPixelsAlongPathShifted(baseImage.pixels, mapImage.pixels, totalShift);
+  mapper.copyPixelsAlongPathShifted(imageSource.pixels, mapImage.pixels, totalShift);
   mapImage.updatePixels();
 }
 

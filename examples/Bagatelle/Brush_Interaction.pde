@@ -1,7 +1,7 @@
 /*----------------------------------------------------------------*/
-/*                                                                */
-/*                   BRUSH INTERACTION METHODS                    */
-/*                                                                */
+/*  */
+/*                   BRUSH INTERACTION METHODS  */
+/*  */
 /*----------------------------------------------------------------*/
 
 //------------- REMOVE BRUSHES -------------//
@@ -9,9 +9,9 @@
 // TODO verify correct action -- active brush is not always getting set
 
 /**
- 	 * Removes the current active PACurveMaker instance, flagged by a highlighted brush stroke,
- 	 * from brushShapesList, if there is one.
- 	 */
+ * Removes the current active PACurveMaker instance, flagged by a highlighted brush stroke,
+ * from brushShapesList, if there is one.
+ */
 public void removeActiveBrush() {
   if (drawingMode == DrawingMode.DRAW_EDIT_SAMPLER) {
     if (activeBrush instanceof SamplerBrush) removeSamplerBrush(activeBrush, activeSamplerIndex);
@@ -23,9 +23,9 @@ public void removeActiveBrush() {
 }
 
 /**
- 	 * Removes the current active PACurveMaker instance, flagged by a highlighted brush stroke,
- 	 * from brushShapesList, if there is one.
- 	 */
+ * Removes the current active PACurveMaker instance, flagged by a highlighted brush stroke,
+ * from brushShapesList, if there is one.
+ */
 public void removeHoverBrush() {
   if (drawingMode == DrawingMode.DRAW_EDIT_SAMPLER) {
     if (hoverBrush instanceof SamplerBrush) removeSamplerBrush(hoverBrush, activeSamplerIndex);
@@ -37,9 +37,9 @@ public void removeHoverBrush() {
 }
 
 /**
- 	 * Removes the newest PACurveMaker instance, shown as a brush stroke
- 	 * in the display, from brushShapesList.
- 	 */
+ * Removes the newest PACurveMaker instance, shown as a brush stroke
+ * in the display, from brushShapesList.
+ */
 public void removeNewestBrush() {
   if (drawingMode == DrawingMode.DRAW_EDIT_SAMPLER) {
     if (samplerBrushes != null && !samplerBrushes.isEmpty()) {
@@ -60,8 +60,8 @@ public void removeNewestBrush() {
 }
 
 /**
- 	 * Removes the oldest brush in brushShapesList.
- 	 */
+ * Removes the oldest brush in brushShapesList.
+ */
 public void removeOldestBrush() {
   if (drawingMode == DrawingMode.DRAW_EDIT_SAMPLER) {
     if (samplerBrushes != null && !samplerBrushes.isEmpty()) {
@@ -83,14 +83,14 @@ public void removeOldestBrush() {
 // -------------- CONVERT BRUSH TYPES ------------- //
 
 /**
- 	 * Convert a brush to the opposite type, reusing the same PACurveMaker
- 	 * and the same GestureGranularConfig.Builder instance.
- 	 *
- 	 * This is a replacement operation: the old brush should be removed
- 	 * from its list immediately after conversion.
- 	 *
- 	 * @param brush    AudioBrush to convert, GranularBrush to/from SamplerBrush
- 	 */
+ * Convert a brush to the opposite type, reusing the same PACurveMaker
+ * and the same GestureGranularConfig.Builder instance.
+ *
+ * This is a replacement operation: the old brush should be removed
+ * from its list immediately after conversion.
+ *
+ * @param brush    AudioBrush to convert, GranularBrush to/from SamplerBrush
+ */
 AudioBrush toggleBrushType(AudioBrush brush) {
   if (brush == null) return null;
 
@@ -109,10 +109,10 @@ AudioBrush toggleBrushType(AudioBrush brush) {
 }
 
 /**
- 	 * Convert a brush explicitly to SamplerBrush.
- 	 * @param brush   an AudioBrush instance
- 	 * @return the brush reconfigured as a SamplerBrush
- 	 */
+ * Convert a brush explicitly to SamplerBrush.
+ * @param brush   an AudioBrush instance
+ * @return the brush reconfigured as a SamplerBrush
+ */
 SamplerBrush toSamplerBrush(AudioBrush brush) {
   if (brush == null) return null;
   if (brush instanceof SamplerBrush) return (SamplerBrush) brush;
@@ -123,10 +123,10 @@ SamplerBrush toSamplerBrush(AudioBrush brush) {
 }
 
 /**
- 	 * Convert a brush explicitly to GranularBrush.
- 	 * @param brush   an AudioBrush instance
- 	 * @return the brush reconfigured as a GranularBrush
- 	 */
+ * Convert a brush explicitly to GranularBrush.
+ * @param brush   an AudioBrush instance
+ * @return the brush reconfigured as a GranularBrush
+ */
 GranularBrush toGranularBrush(AudioBrush brush) {
   if (brush == null) return null;
   if (brush instanceof GranularBrush) return (GranularBrush) brush;
@@ -137,11 +137,11 @@ GranularBrush toGranularBrush(AudioBrush brush) {
 }
 
 /**
- 	 * Remove oldBrush from its current typed list, insert newBrush into
- 	 * the opposite typed list, and preserve hover/active state.
- 	 *
- 	 * oldIndex should be the index in the old brush's own list.
- 	 */
+ * Remove oldBrush from its current typed list, insert newBrush into
+ * the opposite typed list, and preserve hover/active state.
+ *
+ * oldIndex should be the index in the old brush's own list.
+ */
 void replaceBrush(AudioBrush oldBrush, AudioBrush newBrush, int oldIndex) {
   if (oldBrush == null || newBrush == null || oldBrush == newBrush) return;
   boolean wasHover  = (hoverBrush == oldBrush);
@@ -182,10 +182,10 @@ void replaceBrush(AudioBrush oldBrush, AudioBrush newBrush, int oldIndex) {
 }
 
 /*
- 	 * Append a granular brush and return its new index.
-   * gb: a GranularBrush instance
-   * Returns the index of the brush in the granularBrushes list
- 	 */
+ * Append a granular brush and return its new index.
+ * gb: a GranularBrush instance
+ * Returns the index of the brush in the granularBrushes list
+ */
 int appendGranularBrush(GranularBrush gb) {
   if (gb == null) return -1;
   granularBrushes.add(gb);
@@ -193,10 +193,10 @@ int appendGranularBrush(GranularBrush gb) {
 }
 
 /*
- 	 * Append a sampler brush and return its new index.
-   * sb: a SamplerBrush instance
-   * Returns the index of the brush in the samplerBrushes list
- 	 */
+ * Append a sampler brush and return its new index.
+ * sb: a SamplerBrush instance
+ * Returns the index of the brush in the samplerBrushes list
+ */
 int appendSamplerBrush(SamplerBrush sb) {
   if (sb == null) return -1;
   samplerBrushes.add(sb);
@@ -204,10 +204,10 @@ int appendSamplerBrush(SamplerBrush sb) {
 }
 
 /**
- 	 * Remove a granular brush using index when reliable, else by object.
- 	 * @param gb    an AudioBrush expected to be a GranularBrush
- 	 * @param idx   index in the granular brush list, or a negative value when unknown
- 	 */
+ * Remove a granular brush using index when reliable, else by object.
+ * @param gb    an AudioBrush expected to be a GranularBrush
+ * @param idx   index in the granular brush list, or a negative value when unknown
+ */
 void removeGranularBrush(AudioBrush gb, int idx) {
   if (gb instanceof SamplerBrush) return;
   if (gb == null || granularBrushes == null || granularBrushes.isEmpty()) return;
@@ -226,10 +226,10 @@ void removeGranularBrush(AudioBrush gb, int idx) {
 }
 
 /**
- 	 * Remove a sampler brush using index when reliable, else by object.
- 	 * @param sb    an AudioBrush expected to be a SamplerBrush
- 	 * @param idx   index in the sampler brush list, or a negative value when unknown
- 	 */
+ * Remove a sampler brush using index when reliable, else by object.
+ * @param sb    an AudioBrush expected to be a SamplerBrush
+ * @param idx   index in the sampler brush list, or a negative value when unknown
+ */
 void removeSamplerBrush(AudioBrush sb, int idx) {
   if (sb instanceof GranularBrush) return;
   if (sb == null || samplerBrushes == null || samplerBrushes.isEmpty()) return;
@@ -248,9 +248,9 @@ void removeSamplerBrush(AudioBrush sb, int idx) {
 }
 
 /**
- 	 * Normalize config values when converting to SamplerBrush. Keep most gesture/path information intact.
- 	 * @param cfg   a GestureGranularConfig.Builder instance
- 	 */
+ * Normalize config values when converting to SamplerBrush. Keep most gesture/path information intact.
+ * @param cfg   a GestureGranularConfig.Builder instance
+ */
 void normalizeConfigForSampler(GestureGranularConfig.Builder cfg) {
   if (cfg == null) return;
   // Sampler is point-oriented; FIXED hop is not very meaningful there.
@@ -264,10 +264,10 @@ void normalizeConfigForSampler(GestureGranularConfig.Builder cfg) {
 }
 
 /**
- 	 * Normalize config values when converting to GranularBrush.
- 	 * Keep most gesture/path information intact, but make a few granular-friendly adjustments.
- 	 * @param cfg   a GestureGranularConfig.Builder instance
- 	 */
+ * Normalize config values when converting to GranularBrush.
+ * Keep most gesture/path information intact, but make a few granular-friendly adjustments.
+ * @param cfg   a GestureGranularConfig.Builder instance
+ */
 void normalizeConfigForGranular(GestureGranularConfig.Builder cfg) {
   if (cfg == null) return;
   // Granular can use either hop mode, so keep current hopMode.
@@ -285,8 +285,8 @@ void normalizeConfigForGranular(GestureGranularConfig.Builder cfg) {
 }
 
 /**
- 	 * Toggle the currently hovered brush between SamplerBrush and GranularBrush.
- 	 */
+ * Toggle the currently hovered brush between SamplerBrush and GranularBrush.
+ */
 AudioBrush toggleHoveredBrushType() {
   if (hoverBrush == null) return null;
   AudioBrush oldBrush = hoverBrush;
@@ -296,8 +296,8 @@ AudioBrush toggleHoveredBrushType() {
 }
 
 /**
- 	 * Toggle the currently active brush between SamplerBrush and GranularBrush.
- 	 */
+ * Toggle the currently active brush between SamplerBrush and GranularBrush.
+ */
 AudioBrush toggleActiveBrushType() {
   if (activeBrush == null) return null;
   AudioBrush oldBrush = activeBrush;
@@ -308,10 +308,10 @@ AudioBrush toggleActiveBrushType() {
 }
 
 /**
- 	 * Change the current DrawingMode to suit the brush passed as an argument.
- 	 *
- 	 * @param brush    an AudioBrush instance
- 	 */
+ * Change the current DrawingMode to suit the brush passed as an argument.
+ *
+ * @param brush    an AudioBrush instance
+ */
 void syncDrawingModeToBrush(AudioBrush brush) {
   if (brush instanceof GranularBrush) {
     setMode(DrawingMode.DRAW_EDIT_GRANULAR);
@@ -323,4 +323,4 @@ void syncDrawingModeToBrush(AudioBrush brush) {
 }
 
 /*----------------------------------------------------------------*/
-/*                                                                */
+/*  */

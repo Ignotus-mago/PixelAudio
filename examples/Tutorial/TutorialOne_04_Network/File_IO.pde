@@ -169,8 +169,8 @@ public void loadAudioFile(File audFile) {
   }
   // if loadToBoth is true, transcode the audio to RGB pixel data and write it to mapImage
   if (isLoadToBoth) {
-    renderAudioToMapImage(chan, 0);
-    commitMapImageToBaseImage();
+    if (isVerbose) println("-- loading transcoded audio to display image\n");
+    commitAudioToSourceImage(chan);
   }
   totalShift = 0;
 }
@@ -260,6 +260,7 @@ public void loadImageFile(File imgFile) {
     println("-- Unable to load image: " + imgFile.getName());
     return;
   }
+  copyShiftedToDisplay(sourceImage);
   // stash information about the image in imgFileWidth, imageFileHeight for future use
   imageFileWidth = img.width;
   imageFileHeight = img.height;
@@ -361,30 +362,44 @@ public void commitMapImageToAudio() {
 }
 
 /**
- * Writes the mapImage, which may change with animation, to the baseImage, a reference image
- * that usually only changes when a new file is loaded.
+ * Caches the current image as the source and rebuilds the animation base.
  */
 public void commitMapImageToBaseImage() {
-  baseImage = mapImage.copy();
+  installSourceImage(mapImage.copy());
+}
+
+private void installSourceImage(PImage imageSource) {
+  sourceImage = imageSource;
   totalShift = 0;
+  refreshColorPath();
+}
+
+private void commitAudioToSourceImage(PixelAudioMapper.ChannelNames channel) {
+  writeAudioToImage(audioSignal, mapper, sourceImage, channel, 0);
+  totalShift = 0;
+  refreshColorPath();
 }
 
 /**
- * Copies the supplied PImage to mapImage and baseImage, sets totalShift to 0 (the images are identical).
+ * Installs the supplied image as the cached source and resets the shift.
  * @param img
  */
 public void commitNewBaseImage(PImage img) {
-  baseImage = img.copy();
   mapImage = img.copy();
-  totalShift = 0;
+  installSourceImage(img.copy());
 }
 
 /**
  * Writes baseImage to mapImage with an index position offset of totalShift.
  */
 public void refreshMapImageFromBase() {
+  copyShiftedToDisplay(baseImage);
+}
+
+private void copyShiftedToDisplay(PImage imageSource) {
+  imageSource.loadPixels();
   mapImage.loadPixels();
-  mapper.copyPixelsAlongPathShifted(baseImage.pixels, mapImage.pixels, totalShift);
+  mapper.copyPixelsAlongPathShifted(imageSource.pixels, mapImage.pixels, totalShift);
   mapImage.updatePixels();
 }
 

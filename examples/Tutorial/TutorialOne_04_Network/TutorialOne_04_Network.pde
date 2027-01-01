@@ -3,7 +3,7 @@
  *
  * TutorialOne_04_Network is a copy of TutorialOne_03_Drawing with networking features added.
  * Refer to the notes for TutorialOne_03_Drawing for information about drawing and audio synthesis
- * in TutorialOne_04_Network. Here, we're going to explain just the networking features.
+ * in TutorialOne_04_Network. Here, we're just going to explain the networking features.
  *
  * TutorialOne_04_Network is designed to work with a Max patch, simpleAudioIO.maxpat, which is
  * included in the example code for PixelAudio. The simpleAudioIO patch is designed to process
@@ -34,20 +34,24 @@
  * UDP: User Datagram Protocol
  * ===========================
  *
- * UDP (User Datagram Protocol) is a network communications protocol that is apt for
- * sending relatively short, real-time messages over a network. In Processing, it is implemented
- * with external libraries. I'm using the oscP5 library by Andreas Schlegel, which is included
- * in Processing's Contributed Libraries. You can install it with the Sketch -> Import Library...
- * -> Manage Libraries... menu command in Processing. UDP requires an IP address and a port
- * number to enable communications. In this example, we use 127.0.0.1 as the IP address.
- * The address 127.0.0.1 is the standard address for IPv4 loopback traffic, i.e., for services
- * running on the host computer. If you are communicating with a remote computer, you will need
- * the IP address for that computer and your own, either on the local area network or on the
- * internet, if the addresses are static. We're using ports 7400 and 7401. TutorialOne_04_Network
- * sends messages out on port 7400. The Max application simpleAudioIO receives messages on 7400,
- * using the udpreceive objects. It sends messages to TutorialOne_04_Network via IP address
- * 127.0.0.1 on port 7401 using the udpsend object. TutorialOne_04_Network receives messages
- * over port 7401. See the examples for oscP5 in Processing for more information.
+ * UDP (User Datagram Protocol) is a network communications protocol that is apt
+ * fo sending relatively short, real-time messages over a network. In Processing, 
+ * it is himplemented with external libraries. I'm using the oscP5 library by Andreas
+ * Schlegel, which is included in Processing's Contributed Libraries. You can
+ * install it with the Sketch -> Import Library... -> Manage Libraries... menu
+ * command in Processing. UDP requires an IP address and a port number to enable
+ * communications. In this example, we use 127.0.0.1 as the IP address. The address
+ * 127.0.0.1 is the standard address for IPv4 loopback traffic, i.e., for services
+ * running on the host computer. 
+ * 
+ * If you are communicating with a remote computer, you will need the IP address for
+ * that computer and your own, either on the local area network or on the internet,
+ * if the addresses are static. We're using ports 7400 and 7401.
+ * TutorialOne_04_Network sends messages out on port 7400. The Max application
+ * simpleAudioIO receives messages on 7400, using the udpreceive objects. It sends
+ * messages to TutorialOne_04_Network via IP address 127.0.0.1 on port 7401 using
+ * the udpsend object. TutorialOne_04_Network receives messages over port 7401. See
+ * the examples for oscP5 in Processing for more information.
  *
  * PANetworkClientINF and NetworkDelegate
  * ======================================
@@ -127,15 +131,14 @@
  * Press 'a' to  start or stop animation (bitmap rotation along the signal path).
  * Press 'd' to toggle play audio on new brush .
  * Press 'c' to apply color from image file to display image.
- * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).
- * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.
+ * Press 'k' to toggle Color Path.
  * Press 'j' to turn audio and image blending on or off.
  * Press 'L' or 'l' to determine whether to load a new file to both image and audio or not.
  * Press 'o' or 'O' to open an audio or image file and load to image or audio buffer or both.
  * Press 's' to save display image to a PNG file.
  * Press 'S' to save audio buffer to a .wav file.
  * Press 'w' to write the image HSB Brightness channel to the audio buffer as transcoded sample values .
- * Press 'W' to write the audio buffer samples to the image as color values.
+ * Press 'W' to write the signal data to sourceImage as transcoded grayscale values.
  * Press 'x' to delete the current active brush shape or the oldest brush shape.
  * Press 'X' to delete the most recent brush shape.
  * Press 'u' to mute audio.
@@ -194,8 +197,10 @@ int genWidth = 512;        // width of multigen PixelMapGens
 int genHeight = 512;       // height of  multigen PixelMapGens
 PixelAudioMapper mapper;   // object for reading, writing, and transcoding audio and image data
 int mapSize;               // size of the display bitmap, audio signal, wavesynth pixel array, mapper arrays, etc.
-// baseImage is a reference image that generally should not be changed except when you load a new file
-PImage baseImage;          // unchanging source image
+// sourceImage is a reference image set when you load a new file or visualize the audio signal
+private PImage sourceImage; // cached zero-shift image before path coloring
+PImage baseImage;          // animation base derived from sourceImage
+private boolean colorPath = true;
 // mapImage can change, and often does so with reference to the stable baseImage, for example when animating
 PImage mapImage;           // image for display, may be animated
 PixelAudioMapper.ChannelNames chan = ChannelNames.ALL;    // also try ChannelNames.L (HSB brightness channel)
@@ -280,7 +285,7 @@ float samplerPointGain = 0.75f; // linear gain for point events with the Sampler
 boolean isMuted = false;
 PASamplerInstrumentPool pool;   // an allocation pool of PASamplerInstruments
 int poolSize = 8;               // number of sampler instruments for polyphony
-int samplerMaxVoices = 256;     // number of voices for each sampler instrument
+int samplerMaxVoices = 64;      // number of voices for each sampler instrument
 
 // ADSR and its parameters
 float maxAmplitude = 1.0f;          // set envelopes to 1.0f amplitude, then scale later with audio instrument gain
@@ -586,16 +591,16 @@ public int[] getColors(int size) {
 }
 
 /**
- * Initializes mapImage with the colors array.
+ * Initializes a neutral gray source for the path-colored animation base.
  * MapImage handles the color data for mapper and also serves as our display image.
  * BaseImage is intended as a reference image that typically only changes when you load a new image.
  */
 public void initImages() {
   mapImage = createImage(width, height, ARGB);
   mapImage.loadPixels();
-  mapper.plantPixels(spectrum, mapImage.pixels, 0, mapSize); // load colors to mapImage following signal path
+  Arrays.fill(mapImage.pixels, color(128));
   mapImage.updatePixels();
-  baseImage = mapImage.copy();
+  commitMapImageToBaseImage();
 }
 
 /**
@@ -633,12 +638,6 @@ public void preloadFiles(String path, String filename) {
   // load the file into audio buffer and Brightness channel of display image (mapImage)
   // if audio is also loaded to the image, will set baseImage to the new image
   fileSelected(audioSource);
-  // overlay colors on mapImage
-  mapImage.loadPixels();
-  applyColor(spectrum, mapImage.pixels, mapper.getImageToSignalLUT());
-  mapImage.updatePixels();
-  // write mapImage to baseImage
-  commitMapImageToBaseImage();
 }
 
 public void draw() {
@@ -1052,11 +1051,8 @@ public void parseKey(char key, int keyCode) {
   case 'c': // apply color from image file to display image
     chooseColorImage();
     break;
-  case 'k': // apply the hue and saturation in the colors array to mapImage (not to baseImage)
-    applyColorMapToDisplay(false);
-    break;
-  case 'K': // apply hue and saturation in colors to baseImage and mapImage
-    applyColorMapToDisplay(true);
+  case 'k': // toggle reversible path coloring
+    setColorPath(!colorPath);
     break;
   case 'j': // turn audio and image blending on or off
     isBlending = !isBlending;
@@ -1079,11 +1075,12 @@ public void parseKey(char key, int keyCode) {
     saveToAudio();
     break;
   case 'w': // write the image HSB Brightness channel to the audio buffer as transcoded sample values
+    copyShiftedToDisplay(sourceImage);
     commitMapImageToAudio();
     println("--->> Wrote image to audio as audio data.");
     break;
-  case 'W': // write the audio buffer samples to the image as color values
-    renderAudioToMapImage(chan, totalShift);
+  case 'W': // write the signal data to sourceImage as transcoded grayscale values
+    commitAudioToSourceImage(PixelAudioMapper.ChannelNames.ALL);
     println("--->> Wrote audio to image as pixel data.");
     break;
   case 'x': // delete the current active brush shape or the oldest brush shape
@@ -1188,15 +1185,14 @@ public void showHelp() {
   println(" * Press 'a' to  start or stop animation (bitmap rotation along the signal path).");
   println(" * Press 'd' to toggle play audio on new brush .");
   println(" * Press 'c' to apply color from image file to display image.");
-  println(" * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).");
-  println(" * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.");
+  println(" * Press 'k' to toggle Color Path.");
   println(" * Press 'j' to turn audio and image blending on or off.");
   println(" * Press 'L' or 'l' to determine whether to load a new file to both image and audio or not.");
   println(" * Press 'o' or 'O' to open an audio or image file and load to image or audio buffer or both.");
   println(" * Press 's' to save display image to a PNG file.");
   println(" * Press 'S' to save audio buffer to a .wav file.");
   println(" * Press 'w' to write the image HSB Brightness channel to the audio buffer as transcoded sample values .");
-  println(" * Press 'W' to write the audio buffer samples to the image as color values.");
+  println(" * Press 'W' to write the signal data to sourceImage as transcoded grayscale values.");
   println(" * Press 'x' to delete the current active brush shape or the oldest brush shape.");
   println(" * Press 'X' to delete the most recent brush shape.");
   println(" * Press 'u' to mute audio.");
@@ -1294,14 +1290,33 @@ public int[] applyColorShifted(int[] colorSource, int[] graySource, int[] lut, i
  */
 public void applyColorMapToDisplay(boolean updateBaseImage) {
   if (updateBaseImage) {
-    baseImage.loadPixels();
-    applyColor(spectrum, baseImage.pixels, mapper.getImageToSignalLUT());
-    baseImage.updatePixels();
-    refreshMapImageFromBase();
+    setColorPath(true);
   } else {
     refreshMapImageFromBase();
     mapImage.loadPixels();
     applyColorShifted(spectrum, mapImage.pixels, mapper.getImageToSignalLUT(), totalShift);
     mapImage.updatePixels();
   }
+}
+
+public void setColorPath(boolean enabled) {
+  colorPath = enabled;
+  if (sourceImage != null) refreshColorPath();
+}
+
+private void refreshColorPath() {
+  if (colorPath) {
+    if (baseImage == null || baseImage == sourceImage
+        || baseImage.width != sourceImage.width || baseImage.height != sourceImage.height) {
+      baseImage = createImage(sourceImage.width, sourceImage.height, sourceImage.format);
+    }
+    sourceImage.loadPixels();
+    baseImage.loadPixels();
+    System.arraycopy(sourceImage.pixels, 0, baseImage.pixels, 0, sourceImage.pixels.length);
+    applyColor(spectrum, baseImage.pixels, mapper.getImageToSignalLUT());
+    baseImage.updatePixels();
+  } else {
+    baseImage = sourceImage;
+  }
+  refreshMapImageFromBase();
 }

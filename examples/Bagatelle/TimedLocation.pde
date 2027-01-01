@@ -1,3 +1,5 @@
+/*----------------------------------------------------------------*/
+/*                                                                */
 /*                 TIME/LOCATION/ACTION METHODS                   */
 /*                                                                */
 /*----------------------------------------------------------------*/
@@ -6,22 +8,22 @@
 // ------------- STANDARD SAMPLER AND GRANULAR BRUSH SCHEDULING ------------- //
 
 /**
- 	 * Schedule a simple animation to mark the activation of Sampler audio events at display locations.
- 	 * @param sb       a SamplerBrush instance
- 	 * @param clickX   x-coordinate
- 	 * @param clickY   y-coordinate
- 	 */
+ * Schedule a simple animation to mark the activation of Sampler audio events at display locations.
+ * @param sb       a SamplerBrush instance
+ * @param clickX   x-coordinate
+ * @param clickY   y-coordinate
+ */
 void scheduleSamplerBrushClick(SamplerBrush sb, int clickX, int clickY) {
   scheduleSamplerBrushClick(sb, clickX, clickY, null);
 }
 
 /**
- 	 * Schedule a simple animation to mark the activation of Sampler audio events at a display locations.
- 	 * @param sb          a SamplerBrush instance
- 	 * @param clickX      x-coordinate
- 	 * @param clickY      y-coordinate
- 	 * @param gainCurve   PAControlCurve for gain dynamics
- 	 */
+ * Schedule a simple animation to mark the activation of Sampler audio events at a display locations.
+ * @param sb          a SamplerBrush instance
+ * @param clickX      x-coordinate
+ * @param clickY      y-coordinate
+ * @param gainCurve   PAControlCurve for gain dynamics
+ */
 void scheduleSamplerBrushClick(SamplerBrush sb, int clickX, int clickY, PAControlCurve gainCurve) {
   if (sb == null) return;
   ArrayList<PVector> pts = getPathPoints(sb);
@@ -44,12 +46,12 @@ void scheduleSamplerBrushClick(SamplerBrush sb, int clickX, int clickY, PAContro
 }
 
 /*
-   * Adds audio/animation events to samplerBrushEvents
-   * sched: schedule of audio/animation events
-   * snap: snapshot of audio and curve configuration settings
-   * startTime: time to start events, milliseconds
-   * gainCurve: optional control curve for gain dynamics
- 	 */
+ * Adds audio/animation events to samplerBrushEvents
+ * sched: schedule of audio/animation events
+ * snap: snapshot of audio and curve configuration settings
+ * startTime: time to start events, milliseconds
+ * gainCurve: optional control curve for gain dynamics
+ */
 public void storeSamplerBrushEvents(GestureSchedule sched, GestureGranularConfig snap, int startTime, PAControlCurve gainCurve) {
   if (sched == null || sched.points == null || sched.timesMs == null) return;
   if (samplerBrushEvents == null) samplerBrushEvents = new ArrayList<>();
@@ -93,8 +95,8 @@ public void storeSamplerBrushEvents(GestureSchedule sched, GestureGranularConfig
 }
 
 /**
- 	 * Runs sampler brush events in the samplerTimeLocs list.
- 	 */
+ * Runs sampler brush events in the samplerTimeLocs list.
+ */
 public void runSamplerBrushEvents() {
   if (samplerBrushEvents == null || samplerBrushEvents.isEmpty()) return;
   int currentTime = millis();
@@ -116,25 +118,25 @@ public void runSamplerBrushEvents() {
 }
 
 /**
- 	 * Convenience method when gain dynamics are not applied to a brush.
- 	 *
- 	 * @param gb        a GranularBrush
- 	 * @param clickX    x-coordinate of point of activation
- 	 * @param clickY    y-coordinate of point of activation
- 	 */
+ * Convenience method when gain dynamics are not applied to a brush.
+ *
+ * @param gb        a GranularBrush
+ * @param clickX    x-coordinate of point of activation
+ * @param clickY    y-coordinate of point of activation
+ */
 public void scheduleGranularBrushClick(GranularBrush gb, int clickX, int clickY) {
   scheduleGranularBrushClick(gb, clickX, clickY, null);
 }
 
 
 /**
- 	 * Schedules a response to a mouse click or hover + spacebar on a granular brush.
- 	 *
- 	 * @param gb          a GranularBrush
- 	 * @param clickX      x-coordinate of point of activation
- 	 * @param clickY      y-coordinate of point of activation
- 	 * @param gainCurve   a control curve for gain dynamics
- 	 */
+ * Schedules a response to a mouse click or hover + spacebar on a granular brush.
+ *
+ * @param gb          a GranularBrush
+ * @param clickX      x-coordinate of point of activation
+ * @param clickY      y-coordinate of point of activation
+ * @param gainCurve   a control curve for gain dynamics
+ */
 public void scheduleGranularBrushClick(GranularBrush gb, int clickX, int clickY, PAControlCurve gainCurve) {
   if (gb == null) return;
   ArrayList<PVector> pts = getPathPoints(gb);
@@ -177,12 +179,12 @@ public void scheduleGranularBrushClick(GranularBrush gb, int clickX, int clickY,
 }
 
 /**
- 	 * Stores granular gesture time/location events in grainTimeLocs.
- 	 *
- 	 * @param sched        a GestureSchedule, the times when things happen and where they happen
- 	 * @param startTime    time when a gesture starts
- 	 * @param isGesture    is the timing gesture-based or fixed? ignored, for now
- 	 */
+ * Stores granular gesture time/location events in grainTimeLocs.
+ *
+ * @param sched        a GestureSchedule, the times when things happen and where they happen
+ * @param startTime    time when a gesture starts
+ * @param isGesture    is the timing gesture-based or fixed? ignored, for now
+ */
 public void storeGranularCurveTL(GestureSchedule sched, int startTime, boolean isGesture) {
   if (sched == null || sched.points == null || sched.timesMs == null) return;
   if (this.grainTimeLocs == null) grainTimeLocs = new ArrayList<>();
@@ -208,9 +210,9 @@ public void storeGranularCurveTL(GestureSchedule sched, int startTime, boolean i
 }
 
 /**
- 	 * Tracks and runs TimedLocation events in the grainLocsArray list, which is
- 	 * associated with granular synthesis gestures.
- 	 */
+ * Tracks and runs TimedLocation events in the grainLocsArray list, which is
+ * associated with granular synthesis gestures.
+ */
 public void runGrainEvents() {
   if (grainTimeLocs == null || grainTimeLocs.isEmpty()) return;
   int t = millis();
@@ -236,9 +238,9 @@ public void runGrainEvents() {
 }
 
 /**
- 	 * Tracks and runs TimedLocation events in the timeLocsArray list, which is
- 	 * associated with mouse clicks that trigger audio a the click point.
- 	 */
+ * Tracks and runs TimedLocation events in the timeLocsArray list, which is
+ * associated with mouse clicks that trigger audio a the click point.
+ */
 public void runPointEvents() {
   int currentTime = millis();
   synchronized (pointTimeLocsLock) {
@@ -254,9 +256,9 @@ public void runPointEvents() {
 }
 
 /**
- 	 * Adds a TimedLocation to the pointTimeLocs list.
- 	 * @param tl    a TimedLocation
- 	 */
+ * Adds a TimedLocation to the pointTimeLocs list.
+ * @param tl    a TimedLocation
+ */
 public void pointTimeLocsAddPoint(TimedLocation tl) {
   synchronized (pointTimeLocsLock) {
     if (pointTimeLocs == null) pointTimeLocs = new ArrayList<>();
@@ -265,10 +267,10 @@ public void pointTimeLocsAddPoint(TimedLocation tl) {
 }
 
 /**
- 	 * Draws a circle at the location of an audio trigger (mouseDown event).
- 	 * @param x		x coordinate of circle
- 	 * @param y		y coordinate of circle
- 	 */
+ * Draws a circle at the location of an audio trigger (mouseDown event).
+ * @param x		x coordinate of circle
+ * @param y		y coordinate of circle
+ */
 public void drawCircle(int x, int y) {
   //float size = isRaining? random(10, 30) : 60;
   fill(circleColor);
@@ -279,21 +281,21 @@ public void drawCircle(int x, int y) {
 // ------------- PLAYBACK CURRENT BRUSHES IN CREATION ORDER AND TIME ------------- //
 
 /*
-	 * TODO Future development: Treat brush playback timing as editable musical data.
- 	 * A generated playback schedule could optionally be written back to each brush's
- 	 * timestamp and saved. Longer term, brushes could be organized into independent
- 	 * "flocks," each with its own local timing/rhythm, launch time, and potentially
- 	 * migratory behavior.
- 	 */
+ * TODO Future development: Treat brush playback timing as editable musical data.
+ * A generated playback schedule could optionally be written back to each brush's
+ * timestamp and saved. Longer term, brushes could be organized into independent
+ * "flocks," each with its own local timing/rhythm, launch time, and potentially
+ * migratory behavior.
+ */
 
 /*
- 	 * Replays brushstrokes in creation order, preserving the relative delay
-   * between their PACurveMaker.timeStamp values. Calling this method
- 	 * replaces any brush timeline replay already in progress; audio events that
- 	 * have already been emitted by a brush are not cancelled.
- 	 *
-   * mode: which brush instruments to include
- 	 */
+ * Replays brushstrokes in creation order, preserving the relative delay
+ * between their PACurveMaker.timeStamp values. Calling this method
+ * replaces any brush timeline replay already in progress; audio events that
+ * have already been emitted by a brush are not cancelled.
+ *
+ * mode: which brush instruments to include
+ */
 public void playBrushstrokes(BrushPlaybackMode mode) {
   if (mode == null) throw new IllegalArgumentException("mode must not be null");
   // get the brushes and sort them by time stamp
@@ -320,16 +322,16 @@ public void playBrushstrokes(BrushPlaybackMode mode) {
 }
 
 /**
- 	 * Replays brushstrokes in creation order, spacing each brush relative to the
- 	 * end of the previous brush.
- 	 * A zero offset starts each brush when the previous brush ends. A positive
- 	 * offset adds silence between brushes. A negative offset overlaps brushes,
- 	 * but never schedules a brush before the preceding brush's start time.
- 	 *
- 	 * @param mode        which brush instruments to include
- 	 * @param offsetMs    milliseconds between the end of one brush and the start of the next
- 	 * @param rewriteTiming
- 	 */
+ * Replays brushstrokes in creation order, spacing each brush relative to the
+ * end of the previous brush.
+ * A zero offset starts each brush when the previous brush ends. A positive
+ * offset adds silence between brushes. A negative offset overlaps brushes,
+ * but never schedules a brush before the preceding brush's start time.
+ *
+ * @param mode        which brush instruments to include
+ * @param offsetMs    milliseconds between the end of one brush and the start of the next
+ * @param rewriteTiming
+ */
 public void playBrushstrokes(BrushPlaybackMode mode, int offsetMs, boolean rewriteTiming) {
   if (mode == null) throw new IllegalArgumentException("mode must not be null");
   // get the brushes and sort them by time stamp

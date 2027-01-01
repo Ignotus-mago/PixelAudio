@@ -53,13 +53,18 @@
  * saturation from a color image to another color image or to a grayscale image, 
  * maintaining the brightness channel of the target image, with the 'c' command key.
  *
- * Press 'm' to stretch the observed RGB component range to 0–255, using the
+ * Image and audio data admit similar operations. Compare audio normalization
+ * ('n') with histogram stretching ('m'). Normalization uses a peak of 0 dBFS
+ * by default. The stretch maps the observed RGB component range to 0–255, using the
  * same endpoints for all three channels. For headroom, a custom stretch could
  * use a narrower range centered at 127.5. In grayscale, 64–191 is roughly
  * equivalent to a -6 dBFS peak, and 37–218 to a -3 dBFS peak. With a color
  * image, the actual peak after 'w' depends on the readback mode and pixel colors.
  * You can make the image brighter ('=' and '+' keys) or darker ('-' or '_' key)
  * using a gamma function, a non-linear adjustment.
+ *
+ * Compare sharpening an image ('f') with high-pass filtering the audio ('F').
+ * Press 'w' to hear the sharpened image or 'W' to see the filtered audio.
  * Repeated 'F' passes can boost a few audio peaks enough that peak protection
  * turns down the whole signal. After 'W', samples closer to zero map to
  * mid-brightness, so the image can look grayer even while those peaks stand out.
@@ -404,7 +409,7 @@ public void showHelp() {
   println(" * Press 's' to save the image to a PNG file.");
   println(" * Press 'f' to sharpen the image with a Laplacian. Press 'w' to hear it.");
   println(" * Press 'F' to boost audio highs with a second-difference filter. Press 'W' to see it.");
-  println(" * Press 'n' to normalize audio to a peak of -6 dBFS. Press 'W' to write the result to the image.");
+  println(" * Press 'n' to normalize audio to a peak of " + peak + " dBFS. Press 'W' to write the result to the image.");
   println(" * Press 'a' to toggle image readback between HSB brightness (default) and RGB luminosity.");
   println(" * Press 'w' to transcode the image using the selected readback mode and write it to the audio signal.");
   println(" * Press 'W' to transcode the audio signal and write it to the image.");

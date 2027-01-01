@@ -89,8 +89,10 @@ public float[] filterAudio(float[] signal) {
     filtered[i] = signal[i] + response;
   }
   float peakProtectionGain = AudioUtility.protectPeak(filtered, 1.0f);
-  float rms = AudioUtility.computeRMS(filtered);
-  println("Audio filter | peak protection gain:", peakProtectionGain, "| output RMS:", rms);
+  if (isDebugging) {
+    float rms = AudioUtility.computeRMS(filtered);
+    println("Audio filter | peak protection gain:", peakProtectionGain, "| output RMS:", rms);
+  }
   return filtered;
 }
 

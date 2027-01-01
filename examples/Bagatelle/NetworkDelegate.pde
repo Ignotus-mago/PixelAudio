@@ -1,16 +1,16 @@
 /*----------------------------------------------------------------*/
-/*                                                                */
-/*                       NETWORK DELEGATE                         */
-/*                                                                */
+/*  */
+/*                       NETWORK DELEGATE */
+/*  */
 /*----------------------------------------------------------------*/
 
 
 /**
- 	 * A class to handle network connections over UDP, for example, with a Max or Pd patch.
- 	 * Used by applications that implement the PANetworkClientINF.
- 	 *
- 	 * @see PANetworkClientINF
- 	 */
+ * A class to handle network connections over UDP, for example, with a Max or Pd patch.
+ * Used by applications that implement the PANetworkClientINF.
+ *
+ * @see PANetworkClientINF
+ */
 public class NetworkDelegate {
   private PApplet parent;
   private Bagatelle app;
@@ -61,9 +61,9 @@ public class NetworkDelegate {
   }
 
   /*----------------------------------------------------------------*/
-  /*                                                                */
-  /*                      GETTERS AND SETTERS                       */
-  /*                                                                */
+  /*  */
+  /*                      GETTERS AND SETTERS */
+  /*  */
   /*----------------------------------------------------------------*/
 
   public int getInPort() {
@@ -107,9 +107,9 @@ public class NetworkDelegate {
   }
 
   /*----------------------------------------------------------------*/
-  /*                                                                */
-  /*                  OscP5 PLUG & MESSAGE SETUP                    */
-  /*                                                                */
+  /*  */
+  /*                  OscP5 PLUG & MESSAGE SETUP  */
+  /*  */
   /*----------------------------------------------------------------*/
 
   /**
@@ -139,9 +139,9 @@ public class NetworkDelegate {
 
 
   /*----------------------------------------------------------------*/
-  /*                                                                */
-  /*                   OUTGOING MESSAGE METHODS                     */
-  /*                                                                */
+  /*  */
+  /*                   OUTGOING MESSAGE METHODS */
+  /*  */
   /*----------------------------------------------------------------*/
 
   /**
@@ -278,9 +278,9 @@ public class NetworkDelegate {
   }
 
   /*----------------------------------------------------------------*/
-  /*                                                                */
-  /*                      OscP5 PLUG METHODS                        */
-  /*                                                                */
+  /*  */
+  /*                      OscP5 PLUG METHODS  */
+  /*  */
   /*----------------------------------------------------------------*/
 
 
@@ -331,7 +331,7 @@ public class NetworkDelegate {
   }
 
   /*
-     * Interprets a received value as a char and uses it as an argument to parseKey().
+ * Interprets a received value as a char and uses it as an argument to parseKey().
    		 * @param arg
    		 */
   public void parseKey(int arg) {

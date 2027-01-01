@@ -104,9 +104,7 @@ void refreshWindowFromBacking(boolean advance) {
 
   playBuffer.setChannel(0, audioSignal);
 
-  totalShift = 0;
-  renderAudioToMapImage(chan, 0);
-  commitMapImageToBaseImage();
+  commitAudioToSourceImage(chan);
 }
 
 // *** WindowedBuffer support *** //

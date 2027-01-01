@@ -59,12 +59,29 @@ public int[] applyColorShifted(int[] colorSource, int[] graySource, int[] lut, i
  	 * Applies the Hue and Saturation of pixel values in the colors[] array to mapImage and baseImage.
  	 */
 public void applyColorMap() {
-  mapImage.loadPixels();
-  applyColorShifted(colors, mapImage.pixels, mapper.getImageToSignalLUT(), totalShift);
-  mapImage.updatePixels();
-  baseImage.loadPixels();
-  applyColor(colors, baseImage.pixels, mapper.getImageToSignalLUT());
-  baseImage.updatePixels();
+  setColorPath(true);
+}
+
+public void setColorPath(boolean enabled) {
+  colorPath = enabled;
+  if (sourceImage != null) refreshColorPath();
+}
+
+private void refreshColorPath() {
+  if (colorPath) {
+    if (baseImage == null || baseImage == sourceImage
+        || baseImage.width != sourceImage.width || baseImage.height != sourceImage.height) {
+      baseImage = createImage(sourceImage.width, sourceImage.height, sourceImage.format);
+    }
+    sourceImage.loadPixels();
+    baseImage.loadPixels();
+    System.arraycopy(sourceImage.pixels, 0, baseImage.pixels, 0, sourceImage.pixels.length);
+    applyColor(colors, baseImage.pixels, mapper.getImageToSignalLUT());
+    baseImage.updatePixels();
+  } else {
+    baseImage = sourceImage;
+  }
+  refreshMapImageFromBase();
 }
 
 /**

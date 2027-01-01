@@ -1,23 +1,9 @@
-import processing.event.MouseEvent;
-
 /*
- *  Copyright (c) 2024 - 2025 by Paul Hertz <ignotus@gmail.com>
- *
- *   This program is free software; you can redistribute it and/or modify
- *   it under the terms of the GNU Library General Public License as published
- *   by the Free Software Foundation; either version 3 of the License, or
- *   (at your option) any later version.
- *
- *   This program is distributed in the hope that it will be useful,
- *   but WITHOUT ANY WARRANTY; without even the implied warranty of
- *   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *   GNU Library General Public License for more details.
- *
- *   You should have received a copy of the GNU Library General Public
- *   License along with this program; if not, write to the Free Software
- *   Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+ * Copyright (c) 2024 - 2027 by Paul Hertz <ignotus@gmail.com>
+ * SPDX-License-Identifier: LGPL-3.0-or-later
  */
 
+import processing.event.MouseEvent;
 
 import java.io.File;
 import java.io.IOException;
@@ -60,7 +46,7 @@ import net.paulhertz.pixelaudio.sampler.*;
 
 
 /* ------------------------------------------------------------------ */
-/*                       PIXELAUDIO VARIABLES                         */
+/*                       PIXELAUDIO VARIABLES */
 /* ------------------------------------------------------------------ */
 
 PixelAudio pixelaudio;     // our shiny new library
@@ -69,15 +55,16 @@ int genWidth = 512;        // width of multigen PixelMapGens
 int genHeight = 512;       // height of  multigen PixelMapGens
 PixelAudioMapper mapper;   // object for reading, writing, and transcoding audio and image data
 int mapSize;               // size of the display bitmap, audio signal, wavesynth pixel array, mapper arrays, etc.
-// baseImage is a reference image that generally should not be changed except when you load a new file
-PImage baseImage;          // unchanging source image
+// sourceImage is a reference image set when you load a new file or visualize the audio signal
+private PImage sourceImage; // cached zero-shift image before path coloring
+PImage baseImage;          // animation base derived from sourceImage
 // mapImage can change, and often does so with reference to the stable baseImage, for example when animating
 PImage mapImage;           // image for display, may be animated
 PixelAudioMapper.ChannelNames chan = ChannelNames.ALL;    // also try ChannelNames.L (HSB brightness channel)
 int[] colors;              // array of spectral colors
 
 /* ------------------------------------------------------------------ */
-/*                        FILE I/O VARIABLES                          */
+/*                        FILE I/O VARIABLES  */
 /* ------------------------------------------------------------------ */
 
 // audio file
@@ -100,7 +87,7 @@ boolean isBlending = false;
 
 
 /* ------------------------------------------------------------------ */
-/*                          AUDIO VARIABLES                           */
+/*                          AUDIO VARIABLES */
 /* ------------------------------------------------------------------ */
 
 /** Minim audio library */
@@ -167,7 +154,7 @@ int granPointDurationMs = noteDuration;     // granular point event duration
 
 
 /* ------------------------------------------------------------------ */
-/*                   ANIMATION AND VIDEO VARIABLES                    */
+/*                   ANIMATION AND VIDEO VARIABLES  */
 /* ------------------------------------------------------------------ */
 
 // This example concentrates on audio synthesis, we don't do pixel-shift
@@ -190,7 +177,7 @@ VideoExport videx;                   // hamoid library class for video export (r
 
 
 /* ------------------------------------------------------------------ */
-/*                         DRAWING VARIABLES                          */
+/*                         DRAWING VARIABLES  */
 /* ------------------------------------------------------------------ */
 
 /*
@@ -239,7 +226,7 @@ boolean isIgnoreOutsideBounds = true;               // when drawing, clip or ign
 
 
 /* ------------------------------------------------------------------ */
-/*                        INTERACTION VARIABLES                       */
+/*                        INTERACTION VARIABLES */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -309,7 +296,7 @@ boolean pointEventUseSampler = true;
 boolean runningFadeOut = true;
 
 /* ------------------------------------------------------------------ */
-/*                  GRAPHIC USER INTERFACE VARIABLES                  */
+/*                  GRAPHIC USER INTERFACE VARIABLES  */
 /* ------------------------------------------------------------------ */
 
 // configuration for the GUI to control, also part of the audio synthesis chain
@@ -335,7 +322,7 @@ static final int CURVE_STEPS_FLOOR = 4;        // don’t go too low
 
 
 /* ------------------------------------------------------------------ */
-/*                    TIME/LOCATION/ACTION VARIABLES                  */
+/*                    TIME/LOCATION/ACTION VARIABLES  */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -358,13 +345,13 @@ int optGrainCount = 2;
 int eventStep = 90;    // milliseconds between events, formerly used by Sampler instrument
 
 /* ------------------------------------------------------------------ */
-/*                              JSON FILE IO                          */
+/*                              JSON FILE IO  */
 /* ------------------------------------------------------------------ */
 
 boolean isSaveConfig = true;
 
 /* ------------------------------------------------------------------ */
-/*                           PLAY WHILE DRAWING                       */
+/*                           PLAY WHILE DRAWING */
 /* ------------------------------------------------------------------ */
 
 // ----- lightweight audio buffer "tasting" while drawing -----
@@ -380,7 +367,7 @@ PVector lastDrawTastePoint = null;    // last point where we tasted a sample
 
 
 /* ------------------------------------------------------------------ */
-/*                                LOOPING                             */
+/*                                LOOPING */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -422,7 +409,7 @@ static class InstrumentLoop {
 final ArrayList<InstrumentLoop> activeLoops = new ArrayList<>();
 
 /* ------------------------------------------------------------------ */
-/*                    ABSTRACT JAILBREAK PRESET LIST                  */
+/*                    ABSTRACT JAILBREAK PRESET LIST  */
 /* ------------------------------------------------------------------ */
 
 /* Presets for Bagatelle "Abstract Jailbreak"
@@ -570,14 +557,14 @@ enum AJ_PerformancePreset {
   }
 
   /**
-   * Abstract method for concrete apply() methods implemented by each enum constant. In the preset
-   * logic, each constant is in effect its own function, which can be invoked by reference.
-   *
-   * @param cfg      configuration parameters for GestureGranularConfig, used to modify audio synthesis
-   * @param curve    a PACurveMaker gesture, which can be modifed by the concrete apply() method
-   * @param app      a reference to the host application, use with caution
-   * @return         a reference to the concrete apply() method for an enum constant
-   */
+ * Abstract method for concrete apply() methods implemented by each enum constant. In the preset
+ * logic, each constant is in effect its own function, which can be invoked by reference.
+ *
+ * @param cfg      configuration parameters for GestureGranularConfig, used to modify audio synthesis
+ * @param curve    a PACurveMaker gesture, which can be modifed by the concrete apply() method
+ * @param app      a reference to the host application, use with caution
+ * @return         a reference to the concrete apply() method for an enum constant
+ */
   abstract CueResult apply(GestureGranularConfig.Builder cfg, PACurveMaker curve, Bagatelle app);
 }
 
@@ -585,7 +572,7 @@ ArrayList<AJ_PerformancePreset> aj_presetStack = new ArrayList<>();
 
 
 /* ------------------------------------------------------------------ */
-/*                   DEADBODYWORKFLOW PRESET LIST                     */
+/*                   DEADBODYWORKFLOW PRESET LIST */
 /* ------------------------------------------------------------------ */
 
 /* Presets for DeadBodyWorkFlow
@@ -687,14 +674,14 @@ enum DBWF_PerformancePreset {
   }
 
   /**
-   * Abstract method for concrete apply() methods implemented by each enum constant. In the preset
-   * logic, each constant is in effect its own function, which can be invoked by reference.
-   *
-   * @param cfg      configuration parameters for GestureGranularConfig, used to modify audio synthesis
-   * @param curve    a PACurveMaker gesture, which can be modifed by the concrete apply() method
-   * @param app      a reference to the host application, use with caution
-   * @return         a reference to the concrete apply() method for an enum constant
-   */
+ * Abstract method for concrete apply() methods implemented by each enum constant. In the preset
+ * logic, each constant is in effect its own function, which can be invoked by reference.
+ *
+ * @param cfg      configuration parameters for GestureGranularConfig, used to modify audio synthesis
+ * @param curve    a PACurveMaker gesture, which can be modifed by the concrete apply() method
+ * @param app      a reference to the host application, use with caution
+ * @return         a reference to the concrete apply() method for an enum constant
+ */
   abstract CueResult apply(GestureGranularConfig.Builder cfg, PACurveMaker curve, Bagatelle app);
 }
 
@@ -702,7 +689,7 @@ ArrayList<DBWF_PerformancePreset> dbwf_presetStack = new ArrayList<>();
 
 
 /* ------------------------------------------------------------------ */
-/*                            OK PRESET LIST                          */
+/*                            OK PRESET LIST  */
 /* ------------------------------------------------------------------ */
 
 /* OK Presets. Some examples are filled in already. Now roll your own.
@@ -793,14 +780,14 @@ enum OK_PerformancePreset {
   }
 
   /**
-   * Abstract method for concrete apply() methods implemented by each enum constant. In the preset
-   * logic, each constant is in effect its own function, which can be invoked by reference.
-   *
-   * @param cfg      configuration parameters for GestureGranularConfig, used to modify audio synthesis
-   * @param curve    a PACurveMaker gesture, which can be modifed by the concrete apply() method
-   * @param app      a reference to the host application, use with caution
-   * @return         a reference to the concrete apply() method for an enum constant
-   */
+ * Abstract method for concrete apply() methods implemented by each enum constant. In the preset
+ * logic, each constant is in effect its own function, which can be invoked by reference.
+ *
+ * @param cfg      configuration parameters for GestureGranularConfig, used to modify audio synthesis
+ * @param curve    a PACurveMaker gesture, which can be modifed by the concrete apply() method
+ * @param app      a reference to the host application, use with caution
+ * @return         a reference to the concrete apply() method for an enum constant
+ */
   abstract CueResult apply(GestureGranularConfig.Builder cfg, PACurveMaker curve, Bagatelle app);
 }
 
@@ -821,7 +808,7 @@ static class CueResult {
 }
 
 /* ------------------------------------------------------------------ */
-/*                    DEBUGGING + PERFORMANCE SETTINGS                */
+/*                    DEBUGGING + PERFORMANCE SETTINGS  */
 /* ------------------------------------------------------------------ */
 
 boolean isVerbose = true;       // set to true to get application feedback in console
@@ -849,7 +836,7 @@ boolean isAutoOptimize = false;      // optimize the freshly drawn curve before 
 boolean doMagicClick = false;        // find a brush that starts in a selected rectangle and play it
 boolean usePitchedGrains = false;    // jitter granular pitch if true
 float   pitchJitter = 0.0167f;       // amount of jitter
-boolean applyColorMapOnLoad = true;  // if true, apply the color map when a file is loaded
+private boolean colorPath = true;
 
 boolean isReplaceBrushes = true;     // if true, replace current brushes when we load a session or library folder
 boolean isSaveSession = true;        // save the session brushes ('J' key commend)
@@ -890,8 +877,8 @@ ArrayList<String> daFilelist = new ArrayList<>();
 /* ------------- BEGIN APPLICATION METHODS ------------- */
 
 /**
- 	 * @param args
- 	 */
+ * @param args
+ */
 public void settings() {
   size(3 * genWidth, 2 * genHeight);
 }
@@ -926,13 +913,12 @@ public void setup() {
   initNetwork();
   // customize environment, setting daPath from performanceBasePath
   initCustomSettings();
-  applyColorMap();                // apply spectrum to mapImage and baseImage
   showHelp();                     // print key commands to console
 }
 
 /**
- 	 * turn off audio processing when we exit
- 	 */
+ * turn off audio processing when we exit
+ */
 public void stop() {
   if (pool != null) pool.close();
   if (minim != null) minim.stop();
@@ -940,14 +926,14 @@ public void stop() {
 }
 
 /*
- 	 * Adds PixelMapGen objects to the local variable genList. The genList
- 	 * initializes a MultiGen, which can be used to map audio and pixel data.
-   * Generation order in offsetList follows the words in the workFlowPanel.png graphic.
- 	 *
-   * wordGenW: width of single gen element
-   * wordGenH: height of single gen element
-   * Returns a MultiGen for DEADBODYWORKFLOW performance
- 	 */
+ * Adds PixelMapGen objects to the local variable genList. The genList
+ * initializes a MultiGen, which can be used to map audio and pixel data.
+ * Generation order in offsetList follows the words in the workFlowPanel.png graphic.
+ *
+ * wordGenW: width of single gen element
+ * wordGenH: height of single gen element
+ * Returns a MultiGen for DEADBODYWORKFLOW performance
+ */
 public MultiGen loadWordGen(int wordGenW, int wordGenH) {
   // list of PixelMapGens that create an image using mapper
   ArrayList<PixelMapGen> genList = new ArrayList<PixelMapGen>();
@@ -994,10 +980,10 @@ public MultiGen loadWordGen(int wordGenW, int wordGenH) {
 
 
 /**
- 	 * Generates an array of rainbow colors using the HSB color space.
- 	 * @param size    the number of entries in the colors array
- 	 * @return an array of RGB colors ordered by hue
- 	 */
+ * Generates an array of rainbow colors using the HSB color space.
+ * @param size    the number of entries in the colors array
+ * @return an array of RGB colors ordered by hue
+ */
 public int[] getColors(int size) {
   int[] colorWheel = new int[size]; // an array for our colors
   pushStyle(); // save styles
@@ -1010,21 +996,21 @@ public int[] getColors(int size) {
 }
 
 /*
-   * Initializes mapImage with the colors array.
-   * mapImage handles the color data for mapper and also serves as our display image.
-   * baseImage is a reference image that usually only changes when you open a new image file.
- 	 */
+ * Initializes a neutral gray source for the path-colored animation base.
+ * mapImage handles the color data for mapper and also serves as our display image.
+ * baseImage is a reference image that usually only changes when you open a new image file.
+ */
 public void initImages() {
   mapImage = createImage(width, height, ARGB);
   mapImage.loadPixels();
-  mapper.plantPixels(colors, mapImage.pixels, 0, mapper.getSize()); // load colors to mapImage following signal path
+  Arrays.fill(mapImage.pixels, color(128));
   mapImage.updatePixels();
-  baseImage = mapImage.copy();
+  commitMapImageToBaseImage();
 }
 
 /**
- 	 * Initializes drawing and drawing interaction variables.
- 	 */
+ * Initializes drawing and drawing interaction variables.
+ */
 public void initDrawing() {
   currentPoint = new PVector(-1, -1);    // used for drawing to the display
   granularBrushes = new ArrayList<>();
@@ -1035,9 +1021,9 @@ public void initDrawing() {
 }
 
 /**
- 	 * Initializes default settings for granular synthesis, defaultGranConfig,
- 	 * and for sampler synthesis, defaultSampConfig.
- 	 */
+ * Initializes default settings for granular synthesis, defaultGranConfig,
+ * and for sampler synthesis, defaultSampConfig.
+ */
 public void initConfig() {
   granularEnv = new ADSRParams(1.0f, 0.005f, 0.02f, 0.975f, 0.025f);
   defaultGranConfig.grainLengthSamples = granLength;
@@ -1052,16 +1038,16 @@ public void initConfig() {
 }
 
 /**
- 	 * Initializes the control palette.
- 	 */
+ * Initializes the control palette.
+ */
 public void initGUI() {
   createGUI();
   controlWindow.loop();
 }
 
 /**
- 	 * @return display title for the current performance mode
- 	 */
+ * @return display title for the current performance mode
+ */
 String performanceTitle() {
   switch (pMode) {
   case DEADBODYWORKFLOW:
@@ -1076,8 +1062,8 @@ String performanceTitle() {
 }
 
 /**
- 	 * @return a MultiGen appropriate to the current performance mode
- 	 */
+ * @return a MultiGen appropriate to the current performance mode
+ */
 PixelMapGen loadPerformanceGen() {
   switch (pMode) {
   case DEADBODYWORKFLOW:
@@ -1093,9 +1079,9 @@ PixelMapGen loadPerformanceGen() {
 }
 
 /**
- 	 * Initializes performance presets and cues, including path to performance files, and loads
- 	 * initial audio image files.
- 	 */
+ * Initializes performance presets and cues, including path to performance files, and loads
+ * initial audio image files.
+ */
 void initCustomSettings() {
   performanceBasePath = sketchPath("../examples_data") + File.separator;
   switch (pMode) {
@@ -1123,8 +1109,8 @@ void initCustomSettings() {
 }
 
 /**
- 	 * Sets up network for UDP communication.
- 	 */
+ * Sets up network for UDP communication.
+ */
 void initNetwork() {
   // *****]]] NETWORKING [[[***** //
   if (isUseNetworkDelegate) {
@@ -1135,22 +1121,16 @@ void initNetwork() {
 }
 
 /**
- 	 * Preload an audio file using a file path and a filename.
- 	 * @param path        the fully qualified path to the file's directory, ending with a '/'
- 	 * @param fileName    the name of the file
- 	 */
+ * Preload an audio file using a file path and a filename.
+ * @param path        the fully qualified path to the file's directory, ending with a '/'
+ * @param fileName    the name of the file
+ */
 public void preloadFiles(String path, String fileName) {
   // the audio file we want to open on startup
   File sourceFile = new File(path + fileName);
   // load the file into audio buffer and Brightness channel of display image (mapImage)
   // if audio is also loaded to the image, will set baseImage to the new image
   fileSelected(sourceFile);
-  // overlay colors on mapImage
-  mapImage.loadPixels();
-  applyColor(colors, mapImage.pixels, mapper.getImageToSignalLUT());
-  mapImage.updatePixels();
-  // write mapImage to baseImage
-  commitMapImageToBaseImage();
 }
 
 
@@ -1167,9 +1147,9 @@ public void animate() {
 }
 
 /**
- 	 * Step through the animation, called by the draw() method.
- 	 * Will also record a frame of video, if we're recording.
- 	 */
+ * Step through the animation, called by the draw() method.
+ * Will also record a frame of video, if we're recording.
+ */
 public void stepAnimation() {
   if (step >= videoSteps) {
     if (isRecordingVideo) {
@@ -1195,12 +1175,12 @@ public void stepAnimation() {
 }
 
 /**
- 	 * Renders a frame of pixel-shifting animation: moving along the signal path, copies baseImage
- 	 * pixels to mapImage pixels, adjusting the index position of the copy using totalShift --
- 	 * i.e. we don't actually rotate the pixels, we just shift the position they're copied to.
- 	 *
- 	 * @param step   current animation step
- 	 */
+ * Renders a frame of pixel-shifting animation: moving along the signal path, copies baseImage
+ * pixels to mapImage pixels, adjusting the index position of the copy using totalShift --
+ * i.e. we don't actually rotate the pixels, we just shift the position they're copied to.
+ *
+ * @param step   current animation step
+ */
 public void renderFrame(int step) {
   // keep track of how much the pixel array is shifted
   totalShift = PixelAudioMapper.wrap(totalShift + shift, mapSize);
@@ -1211,9 +1191,9 @@ public void renderFrame(int step) {
 }
 
 /**
- 	 * Handles user's drawing actions, draws previously recorded brushstrokes,
- 	 * tracks and generates animation and audio events.
- 	 */
+ * Handles user's drawing actions, draws previously recorded brushstrokes,
+ * tracks and generates animation and audio events.
+ */
 public void handleDrawing() {
   // 0) any animation of brushes goes first
   updateAnimatedBrushes();
@@ -1248,8 +1228,8 @@ public void handleDrawing() {
 }
 
 /**
- 	 * @return a reference to the brushstroke the mouse is over, or null if there's no brushstroke.
- 	 */
+ * @return a reference to the brushstroke the mouse is over, or null if there's no brushstroke.
+ */
 BrushHit findHoverHit() {
   // Decide z-order: check the list you draw last *first*,
   // so topmost brushes win.
@@ -1290,8 +1270,8 @@ BrushHit findHoverHit() {
 }
 
 /**
- 	 * Update the hoverBrush and hoverIndex global variables.
- 	 */
+ * Update the hoverBrush and hoverIndex global variables.
+ */
 void updateHover() {
   BrushHit hit = findHoverHit();
   if (hit != null) {
@@ -1304,15 +1284,15 @@ void updateHover() {
 }
 
 /**
- 	 * Tests whether a supplied coordinate pair is within a rectangular tile that contains
- 	 * a brush, if so, returns the brush in a BrushHit object.
- 	 *
- 	 * @param x        x-coordinate to test
- 	 * @param y        y-coordinate to test
- 	 * @param wStep    tiling rectangle offset on x-axis
- 	 * @param hStep    tiling rectangle offset on y-axis
- 	 * @return a BrushHit object or null, if no brush was selected
- 	 */
+ * Tests whether a supplied coordinate pair is within a rectangular tile that contains
+ * a brush, if so, returns the brush in a BrushHit object.
+ *
+ * @param x        x-coordinate to test
+ * @param y        y-coordinate to test
+ * @param wStep    tiling rectangle offset on x-axis
+ * @param hStep    tiling rectangle offset on y-axis
+ * @return a BrushHit object or null, if no brush was selected
+ */
 BrushHit getBrushInRect(int x, int y, int wStep, int hStep) {
   float[] r = new float[4];
   int x1 = (x / wStep) * wStep;
@@ -1360,15 +1340,15 @@ public static boolean containsPoint(float x, float y, float[] r) {
 
 
 /**
- 	 * Displays a line of text to the screen, usually in the draw loop. Handy for debugging.
- 	 * typical call: writeToScreen("When does the mind stop and the world begin?", 64, 1000, 24, true);
- 	 *
- 	 * @param msg     message to write
- 	 * @param x       x coordinate
- 	 * @param y       y coordinate
- 	 * @param weight  font weight
- 	 * @param isWhite if true, white text, otherwise, black text
- 	 */
+ * Displays a line of text to the screen, usually in the draw loop. Handy for debugging.
+ * typical call: writeToScreen("When does the mind stop and the world begin?", 64, 1000, 24, true);
+ *
+ * @param msg     message to write
+ * @param x       x coordinate
+ * @param y       y coordinate
+ * @param weight  font weight
+ * @param isWhite if true, white text, otherwise, black text
+ */
 public void writeToScreen(String msg, int x, int y, int weight, boolean isWhite) {
   int fill1 = isWhite? 0 : 255;
   int fill2 = isWhite? 255 : 0;
@@ -1385,8 +1365,8 @@ public void writeToScreen(String msg, int x, int y, int weight, boolean isWhite)
 
 
 /**
- 	 * The built-in mousePressed handler for Processing, used to begin drawing.
- 	 */
+ * The built-in mousePressed handler for Processing, used to begin drawing.
+ */
 public void mousePressed() {
   if (isEditable()) {
     initAllPoints();
@@ -1475,15 +1455,15 @@ public void mouseClicked() {
 }
 
 /*
- 	 * Handles key press events passed on by the built-in keyPressed method.
- 	 * By moving key event handling outside the built-in keyPressed method,
- 	 * we make it possible to post key commands without an actual key event.
- 	 * Methods and interfaces and even other threads can call parseKey().
- 	 * This opens up many possibilities and a some risks, too.
- 	 *
-   * key: char for key that was pressed
-   * keyCode: numeric code for key that was pressed
- 	 */
+ * Handles key press events passed on by the built-in keyPressed method.
+ * By moving key event handling outside the built-in keyPressed method,
+ * we make it possible to post key commands without an actual key event.
+ * Methods and interfaces and even other threads can call parseKey().
+ * This opens up many possibilities and a some risks, too.
+ *
+ * key: char for key that was pressed
+ * keyCode: numeric code for key that was pressed
+ */
 public void parseKey(char key, int keyCode) { // TODO create auto-adjust Sampler note duration toggle DONE
   String msg;
   if ("0123456789".contains("" + key)) {
@@ -1578,11 +1558,8 @@ public void parseKey(char key, int keyCode) { // TODO create auto-adjust Sampler
     useLinearPointTraversal = !useLinearPointTraversal;
     println("-- useLinearPointTraversal = "+ useLinearPointTraversal);
     break;
-  case 'k': // apply the hue and saturation in the colors array to mapImage (not to baseImage)
-    applyColorMapToDisplay(false);
-    break;
-  case 'K': // apply hue and saturation in colors to baseImage and mapImage
-    applyColorMapToDisplay(true);
+  case 'k': // toggle reversible path coloring
+    setColorPath(!colorPath);
     break;
   case 'b':
   case 'B': // toggle loading data to both image and audio buffers when you open either an image or an audio file
@@ -1608,10 +1585,8 @@ public void parseKey(char key, int keyCode) { // TODO create auto-adjust Sampler
     renderMapImageToAudio(PixelAudioMapper.ChannelNames.L);
     updateAudioChain(audioSignal);
     break;
-  case 'W': // write the audio buffer to the display image
-    writeAudioToImage(audioSignal, mapper, mapImage, PixelAudioMapper.ChannelNames.L);
-    commitMapImageToBaseImage();
-    if (applyColorMapOnLoad) applyColorMapToDisplay(true);
+  case 'W': // write the signal data to sourceImage as transcoded grayscale values
+    commitAudioToSourceImage(PixelAudioMapper.ChannelNames.ALL);
     break;
   case 'm': // toggle doMagicClick, play brushstroke in same rectangle as mouse on click or spacebar
     doMagicClick = !doMagicClick;
@@ -1790,10 +1765,6 @@ public void parseKey(char key, int keyCode) { // TODO create auto-adjust Sampler
       nd.oscSendSetnum(4, 5120.0f);
     }
     break;
-  case '*':
-    applyColorMapOnLoad = !applyColorMapOnLoad;
-    println("-- applyColorMapOnLoad = "+ applyColorMapOnLoad);
-    break;
   case 'h':
   case 'H': // show help message
     showHelp();
@@ -1804,10 +1775,10 @@ public void parseKey(char key, int keyCode) { // TODO create auto-adjust Sampler
 }
 
 /**
- 	 * to generate help output, run RegEx search/replace on parseKey case lines with:
- 	 * // case ('.'): // (.+)
- 	 * // println(" * Press $1 to $2.");
- 	 */
+ * to generate help output, run RegEx search/replace on parseKey case lines with:
+ * // case ('.'): // (.+)
+ * // println(" * Press $1 to $2.");
+ */
 public void showHelp() {
   println(" * ----- Audio Gain -----");
   println(" * Press UP ARROW to increase audio output volume by 1.0 or 3.0 dB (+shift).");
@@ -1832,9 +1803,7 @@ public void showHelp() {
   println(" * Press 'D' to toggle doPlayOnDraw: if true, drawing triggers audio while you drag the mouse.");
   println(" * Press 'p' to jitter the pitch of granular gestures and point events.");
   println(" * Press 'P' to toggle useLinearPointTraversal (granular click event behavior).");
-  println(" * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).");
-  println(" * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.");
-  println(" * Press '*' to turn automatic audio path coloring on file load on and off.");
+  println(" * Press 'k' to toggle Color Path.");
   println(" * Press 'r' to reset path and timing on the hovered brush, or the active brush if none is hovered.");
   println(" * Press 'c' or 'C' to print the current configuration status to the console.");
 
@@ -1845,7 +1814,7 @@ public void showHelp() {
   println(" * Press 'o' to open an audio file, image file, or JSON file.");
   println(" * Press 'b' or 'B' to toggle loading data to both image and audio buffers when you open a file.");
   println(" * Press 'w' to write the display image to the audio buffer.");
-  println(" * Press 'W' to write the audio buffer to the display image.");
+  println(" * Press 'W' to write the signal data to sourceImage as transcoded grayscale values.");
 
   println(" * ----- Audio Mix Dynamics -----");
   println(" * Press 'n' to set noise reduction policy for Sampler instrument audio mix.");
@@ -1887,16 +1856,12 @@ public void showHelp() {
 
 
 /**
- 	 * Apply color map hue and saturation to mapImage or baseImage.
- 	 */
+ * Apply color map hue and saturation to mapImage or baseImage.
+ */
 public void applyColorMapToDisplay(boolean updateBaseImage) {
   if (updateBaseImage) {
-    baseImage.loadPixels();
-    applyColor(colors, baseImage.pixels, mapper.getImageToSignalLUT());
-    baseImage.updatePixels();
-    refreshMapImageFromBase();
+    setColorPath(true);
   } else {
-    refreshMapImageFromBase();
     mapImage.loadPixels();
     applyColorShifted(colors, mapImage.pixels, mapper.getImageToSignalLUT(), totalShift);
     mapImage.updatePixels();
@@ -1904,27 +1869,27 @@ public void applyColorMapToDisplay(boolean updateBaseImage) {
 }
 
 /**
- 	 * Sets GUI to edit a brush.
- 	 * @param brush    the AudioBrush to accept for editing
- 	 */
+ * Sets GUI to edit a brush.
+ * @param brush    the AudioBrush to accept for editing
+ */
 public void openBrushEditor(AudioBrush brush) {
   setActiveBrush(brush);
   syncDrawingModeToBrush(activeBrush);
 }
 
 /**
- 	 * Sets audioOut.gain.
- 	 * @param g    new value for audioOut, in decibels
- 	 */
+ * Sets audioOut.gain.
+ * @param g    new value for audioOut, in decibels
+ */
 public void setAudioGain(float g) {
   audioOut.setGain(g);
   outputGain = audioOut.getGain();
 }
 
 /**
- 	 * Adjusts audioOut.gain.
- 	 * @param g   value to add to audioOut.gain, in decibels
- 	 */
+ * Adjusts audioOut.gain.
+ * @param g   value to add to audioOut.gain, in decibels
+ */
 public void adjustAudioGain(float g) {
   float ag = audioOut.getGain();
   ag += g;
@@ -1934,9 +1899,9 @@ public void adjustAudioGain(float g) {
 }
 
 /**
- 	 * Adjusts current instrument gain in dB.
- 	 * @param g   gain increment or decrement, in decibels
- 	 */
+ * Adjusts current instrument gain in dB.
+ * @param g   gain increment or decrement, in decibels
+ */
 public void adjustInstrumentGain(float g) {
   if (drawingMode == DrawingMode.DRAW_EDIT_SAMPLER) {
     adjustSamplerGain(g);
@@ -1948,9 +1913,9 @@ public void adjustInstrumentGain(float g) {
 }
 
 /*
-   * Adjusts Sampler instrument pool gain in dB.
-   * g: gain increment or decrement, in decibels
- 	 */
+ * Adjusts Sampler instrument pool gain in dB.
+ * g: gain increment or decrement, in decibels
+ */
 public void adjustSamplerGain(float g) {
   float pg = pool.getGainDb();
   pg += g;
@@ -1960,9 +1925,9 @@ public void adjustSamplerGain(float g) {
 }
 
 /**
- 	 * Adjusts Granular instrument gain in dB.
- 	 * @param g   gain increment or decrement, in decibels
- 	 */
+ * Adjusts Granular instrument gain in dB.
+ * @param g   gain increment or decrement, in decibels
+ */
 public void adjustGranGain(float g) {
   float gg = gDir.getInstrument().getGlobalGainDb();
   gg += g;
@@ -1973,9 +1938,9 @@ public void adjustGranGain(float g) {
 
 
 /**
- 	 * Sets the drawing mode to one of {DRAW_EDIT_GRANULAR, DRAW_EDIT_SAMPLER, PLAY_ONLY}.
- 	 * @param newMode
- 	 */
+ * Sets the drawing mode to one of {DRAW_EDIT_GRANULAR, DRAW_EDIT_SAMPLER, PLAY_ONLY}.
+ * @param newMode
+ */
 void setMode(DrawingMode newMode) {
   if (newMode == drawingMode) return;
   drawingMode = newMode;
@@ -2012,8 +1977,8 @@ void setMode(DrawingMode newMode) {
 }
 
 /**
- 	 * optimize grainCount for the activeBrush, most useful for granular brushes
- 	 */
+ * optimize grainCount for the activeBrush, most useful for granular brushes
+ */
 public void optimizeActiveBrush() {
   printGOptHints(hopScale);
   if (activeBrush != null) {
@@ -2023,8 +1988,8 @@ public void optimizeActiveBrush() {
 }
 
 /**
- 	 * Reset tool config to defaults (copy, so default config never mutates).
- 	 */
+ * Reset tool config to defaults (copy, so default config never mutates).
+ */
 void resetConfigForMode() {
   if (drawingMode == DrawingMode.DRAW_EDIT_GRANULAR) {
     gConfig = defaultGranConfig.copy();
@@ -2065,11 +2030,11 @@ public synchronized void suspendScheduledEvents() {
 
 
 /*
-   * Generates a SamplerBrush in code.
-   * count: number of points to draw
-   * intervalMs: interval between points (milliseconds)
-   * Returns a SamplerBrush with requested characteristics
- 	 */
+ * Generates a SamplerBrush in code.
+ * count: number of points to draw
+ * intervalMs: interval between points (milliseconds)
+ * Returns a SamplerBrush with requested characteristics
+ */
 public SamplerBrush generateSamplerBeatBrush(int count, int intervalMs) {
   ArrayList<Integer> times = new ArrayList<>();
   ArrayList<PVector> points = new ArrayList<>();
@@ -2099,11 +2064,11 @@ public SamplerBrush generateSamplerBeatBrush(int count, int intervalMs) {
 }
 
 /*
-   * Generates a GranularBrush in code.
-   * count: number of points to draw
-   * intervalMs: interval between points (milliseconds)
-   * Returns a GranularBrush with requested characteristics
- 	 */
+ * Generates a GranularBrush in code.
+ * count: number of points to draw
+ * intervalMs: interval between points (milliseconds)
+ * Returns a GranularBrush with requested characteristics
+ */
 public GranularBrush generateGranularBeatBrush(int count, int intervalMs) {
   ArrayList<Integer> times = new ArrayList<>();
   ArrayList<PVector> points = new ArrayList<>();
@@ -2140,8 +2105,8 @@ public GranularBrush generateGranularBeatBrush(int count, int intervalMs) {
 }
 
 /**
- 	 * Triggers a sample at a random location.
- 	 */
+ * Triggers a sample at a random location.
+ */
 public void raindrops() {
   int signalPos = (int) random(samplelen, mapSize - samplelen - 1);
   int[] coords = mapper.lookupImageCoordShifted(signalPos, totalShift);
@@ -2149,10 +2114,10 @@ public void raindrops() {
 }
 
 /**
- 	 * Plays a sample and animates a point
- 	 * @param x    x-coordinate of event
- 	 * @param y    y-coordinate of event
- 	 */
+ * Plays a sample and animates a point
+ * @param x    x-coordinate of event
+ * @param y    y-coordinate of event
+ */
 void runRaindropPointEvent(int x, int y) {
   if (random(1.0f) > 0.5f) {
     ensureGranularReady();

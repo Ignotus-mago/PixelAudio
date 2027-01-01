@@ -30,6 +30,7 @@ void selectTransform(int index) {
 void rebuildMapper(PImage previousFrame) {
   mapper = new PixelAudioMapper(gen);
   pathColors = null;
+  shiftedPathColors = null;
   resetFrame(previousFrame);
 }
 
@@ -91,6 +92,22 @@ void renderFrame() {
   mapImage.updatePixels();
 }
 
+
+PImage pathColorsForFrame() {
+  if (pathColors == null) buildPathColors();
+  if (totalShift == 0) return pathColors;
+  if (shiftedPathColors == null) {
+    shiftedPathColors = createImage(mapper.getWidth(), mapper.getHeight(), RGB);
+    pathColorShift = 0;
+  }
+  if (pathColorShift != totalShift) {
+    shiftedPathColors.loadPixels();
+    mapper.copyPixelsAlongPathShifted(pathColors.pixels, shiftedPathColors.pixels, totalShift);
+    shiftedPathColors.updatePixels();
+    pathColorShift = totalShift;
+  }
+  return shiftedPathColors;
+}
 
 void buildPathColors() {
   pathColors = createImage(mapper.getWidth(), mapper.getHeight(), RGB);

@@ -1,10 +1,10 @@
 /*----------------------------------------------------------------*/
-/*                  BEGIN PERFORMANCE METHODS                     */
+/*                  BEGIN PERFORMANCE METHODS */
 /*----------------------------------------------------------------*/
 
 /**
- 	 * @param key    key that was pressed (should be a number key)
- 	 */
+ * @param key    key that was pressed (should be a number key)
+ */
 void numericKey(char key) {
   switch (pMode) {
   case ABSTRACT_JAILBREAK:
@@ -22,10 +22,10 @@ void numericKey(char key) {
 }
 
 /**
- 	 * Handles cue and performance preset commands for "Abstract Jailbreak".
- 	 * @param cue    a performance preset
- 	 * @param key    char for the key that triggered the call
- 	 */
+ * Handles cue and performance preset commands for "Abstract Jailbreak".
+ * @param cue    a performance preset
+ * @param key    char for the key that triggered the call
+ */
 public void runAJ_PerformancePreset(AJ_PerformancePreset cue, char key) {
   boolean changed = false;
   if (cue != null) {
@@ -44,10 +44,10 @@ public void runAJ_PerformancePreset(AJ_PerformancePreset cue, char key) {
 }
 
 /**
- 	 * Handles cue and performance preset commands for "DEADBODYWORKFLOW".
- 	 * @param cue    a performance preset
- 	 * @param key    char for the key that triggered the call
- 	 */
+ * Handles cue and performance preset commands for "DEADBODYWORKFLOW".
+ * @param cue    a performance preset
+ * @param key    char for the key that triggered the call
+ */
 public void runDBWF_PerformancePreset(DBWF_PerformancePreset cue, char key) {
   boolean changed = false;
   if (cue != null) {
@@ -85,15 +85,15 @@ public void runOK_PerformancePreset(OK_PerformancePreset cue, char key) {
 
 
 /*
- 	 * Runs cues for live performance of "Abstract Jailbreak" or "DEADBODYWORKFLOW".
-   * key: a char used to trigger performance cues
- 	 */
+ * Runs cues for live performance of "Abstract Jailbreak" or "DEADBODYWORKFLOW".
+ * key: a char used to trigger performance cues
+ */
 void runPerformanceCue(char key) {
   switch (pMode) {
 
   case ABSTRACT_JAILBREAK:
     {    // Bagatelle "Abstract Jailbreak"
-      applyColorMapOnLoad = true;
+      setColorPath(true);
       isLoadToBoth = true;
       switch (key) {
       case '1': // preset = DURATION_5SEC_SWELL('1')
@@ -167,7 +167,7 @@ void runPerformanceCue(char key) {
       switch (key) {
       case '1': // DRONE_RAINDROPS
         isLoadToBoth = true;
-        applyColorMapOnLoad = true;
+        setColorPath(true);
         setAudioGain(-24.0f);
         loadAudioFile(new File(daPath + "D-flat2_bassClar_window.wav"));
         break;
@@ -218,7 +218,7 @@ void runPerformanceCue(char key) {
       switch(key) {
       case '1':   // NEW_DURATION
         isLoadToBoth = true;
-        applyColorMapOnLoad = true;
+        setColorPath(true);
         doPlayOnNewBrush = true;
         break;
       case '2': // WEIRD
@@ -240,16 +240,16 @@ void runPerformanceCue(char key) {
 }
 
 /**
- 	 *
- 	 */
+ *
+ */
 public void setPoolAttributes(int size, int maxVoices) {
   pool.setPoolSize(size);           // testing
   pool.setMaxVoices(maxVoices);     // testing
 }
 
 /**
- 	 * Resets variables that may have been altered from expected base states by performance cues and presets.
- 	 */
+ * Resets variables that may have been altered from expected base states by performance cues and presets.
+ */
 void resetPerformanceState() {
   doPlayOnNewBrush = false;    // play audio when a curve is drawn
   doPlayWhileDrawing = false;  // play audio events while drawing, or not
@@ -257,7 +257,7 @@ void resetPerformanceState() {
   doMagicClick = false;        // find a brush that starts in a selected rectangle and play it
   usePitchedGrains = false;    // jitter granular pitch if true
   pitchJitter = 0.0167f;       // amount of jitter
-  applyColorMapOnLoad = true;  // if true, apply the color map when a file is loaded
+  setColorPath(true);
   isReplaceBrushes = true;     // if true, replace current brushes when we load a session or library folder
   isSaveSession = true;        // save the session brushes ('J' key commend)
   isRaining = false;           // if true, run random audio/animation point events
@@ -276,11 +276,11 @@ void resetPerformanceState() {
 }
 
 /**
- 	 * Changes the current performance mode during live performance. Currently there are
- 	 * only two performance modes in Bagatelle, ABSTRACT_JAILBREAK and DEADBODYWORKFLOW.
- 	 * @param newMode            a new performance mode
- 	 * @param recolorAfterLoad   apply signal path spectrum to display image or not
- 	 */
+ * Changes the current performance mode during live performance. Currently there are
+ * only two performance modes in Bagatelle, ABSTRACT_JAILBREAK and DEADBODYWORKFLOW.
+ * @param newMode            a new performance mode
+ * @param recolorAfterLoad   apply signal path spectrum to display image or not
+ */
 void setPerformanceMode(PerformanceMode newMode, boolean recolorAfterLoad) {
   if (newMode == null || newMode == pMode) return;
 
@@ -321,5 +321,5 @@ void clearSynthEvents() {
 }
 
 /*----------------------------------------------------------------*/
-/*                   END PERFORMANCE METHODS                      */
+/*                   END PERFORMANCE METHODS  */
 /*----------------------------------------------------------------*/

@@ -541,8 +541,8 @@ public void blendNewFiles_clicked(GCheckbox source, GEvent event) {
   queuePerformanceToggle(source, event, () -> isBlending, this::toggleBlending);
 }
 
-public void colorOnLoad_clicked(GCheckbox source, GEvent event) {
-  queuePerformanceToggle(source, event, () -> applyColorMapOnLoad, this::toggleColorMapOnLoad);
+public void colorPath_clicked(GCheckbox source, GEvent event) {
+  queuePerformanceToggle(source, event, () -> colorPath, this::toggleColorPath);
 }
 
 public void replaceBrushes_clicked(GCheckbox source, GEvent event) {
@@ -557,12 +557,24 @@ public void mapperMenu_clicked(GDropList source, GEvent event) {
   if (selector >= 0 && selector < patternNames.length) selectGenerator(selector);
 }
 
+public void withGap_clicked(GCheckbox source, GEvent event) {
+  if (event != GEvent.SELECTED && event != GEvent.DESELECTED) return;
+  boolean selected = source.isSelected();
+  fileActions.add(() -> playBrushesWithGap = selected);
+}
+
 public void handleButtonEvents(GButton button, GEvent event) {
   if (event != GEvent.CLICKED) return;
   if (button == stopAudioButton) {
     fileActions.add(this::stopAllAudio);
   } else if (button == playBrushesButton) {
-    fileActions.add(() -> playBrushstrokes(BrushPlaybackMode.BOTH, playbackGapTime, true));
+    fileActions.add(() -> {
+      if (playBrushesWithGap) {
+        playBrushstrokes(BrushPlaybackMode.BOTH, playbackGapTime);
+      } else {
+        playBrushstrokes(BrushPlaybackMode.BOTH);
+      }
+    });
   } else if (button == restoreDefaultsButton) {
     fileActions.add(this::resetConfigToDefaults);
   }
@@ -582,8 +594,9 @@ private void syncPerformanceControls() {
   pixelShiftCheck.setSelected(isAnimating);
   loadToBothCheck.setSelected(isLoadToBoth);
   blendNewFilesCheck.setSelected(isBlending);
-  colorPathOnLoadCheck.setSelected(applyColorMapOnLoad);
+  colorPathCheck.setSelected(colorPath);
   replaceBrushesOnLoadCheck.setSelected(isReplaceBrushes);
+  withGapCheck.setSelected(playBrushesWithGap);
   if (mapperMenu.getSelectedIndex() != genSelector) mapperMenu.setSelected(genSelector);
 }
 

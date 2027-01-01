@@ -1,12 +1,12 @@
 /*----------------------------------------------------------------*/
-/*                                                                */
-/*                       FILE I/O METHODS                         */
-/*                                                                */
+/*  */
+/*                       FILE I/O METHODS */
+/*  */
 /*----------------------------------------------------------------*/
 
 /**
- 	 * Wrapper method for Processing's selectInput command
- 	 */
+ * Wrapper method for Processing's selectInput command
+ */
 public void chooseFile() {
   oldIsAnimating = isAnimating;
   isAnimating = false;
@@ -14,11 +14,11 @@ public void chooseFile() {
 }
 
 /**
- 	 * callback method for chooseFile(), handles standard audio and image formats for Processing.
- 	 * If a file has been successfully selected, continues with a call to loadAudioFile() or loadImageFile().
- 	 *
- 	 * @param selectedFile    the File the user selected
- 	 */
+ * callback method for chooseFile(), handles standard audio and image formats for Processing.
+ * If a file has been successfully selected, continues with a call to loadAudioFile() or loadImageFile().
+ *
+ * @param selectedFile    the File the user selected
+ */
 public void fileSelected(File selectedFile) {
   if (null != selectedFile) {
     String filePath = selectedFile.getAbsolutePath();
@@ -59,13 +59,13 @@ public void fileSelected(File selectedFile) {
 }
 
 /**
- 	 * Attempts to load audio data from a selected file into playBuffer, then calls
- 	 * writeAudioToImage() to transcode audio data and write it to mapImage.
- 	 * If doResample is true, resamples files whose sample rate differs from the current audio output.
- 	 * If you want to load the image file and audio file separately, comment out writeAudioToImage().
- 	 *
- 	 * @param audFile    an audio file
- 	 */
+ * Attempts to load audio data from a selected file into playBuffer, then calls
+ * writeAudioToImage() to transcode audio data and write it to mapImage.
+ * If doResample is true, resamples files whose sample rate differs from the current audio output.
+ * If you want to load the image file and audio file separately, comment out writeAudioToImage().
+ *
+ * @param audFile    an audio file
+ */
 public void loadAudioFile(File audFile) {
   MultiChannelBuffer buff = new MultiChannelBuffer(1024, 1);
   fileSampleRate =  minim.loadFileIntoBuffer(audFile.getAbsolutePath(), buff);
@@ -85,29 +85,30 @@ public void loadAudioFile(File audFile) {
   if (isVerbose) println("---- file sample rate = "+ this.fileSampleRate
     +", buffer sample rate = "+ bufferSampleRate
     +", audio output sample rate = "+ audioOut.sampleRate());
+  // This performance ends existing loops before installing a new audio file.
+  stopAllLoops();
   ensureSamplerReady();
   updateAudioChain(sig, bufferSampleRate);
   if (isLoadToBoth) {
     if (isVerbose) println("---- loading to both ----");
-    writeAudioToImage(audioSignal, mapper, mapImage, chan);
-    commitMapImageToBaseImage();
-    if (applyColorMapOnLoad) applyColorMapToDisplay(true);
+    commitAudioToSourceImage(chan);
   }
   totalShift = 0;    // reset animation shift when audio is reloaded
 }
 
 /**
- 	 * Attempts to load image data from a selected file into mapImage, then calls writeImageToAudio()
- 	 * to transcode HSB brightness channel to audio and writes it to playBuffer and audioSignal.
- 	 *
- 	 * @param imgFile    an image file
- 	 */
+ * Attempts to load image data from a selected file into mapImage, then calls writeImageToAudio()
+ * to transcode HSB brightness channel to audio and writes it to playBuffer and audioSignal.
+ *
+ * @param imgFile    an image file
+ */
 public void loadImageFile(File imgFile) {
   PImage img = loadImage(imgFile.getAbsolutePath());
   if (img == null || img.width <= 0 || img.height <= 0) {
     println("-- Unable to load image: " + imgFile.getName());
     return;
   }
+  copyShiftedToDisplay(sourceImage);
   // stash information about the image in imgFileWidth, imageFileHeight for future use
   imageFileWidth = img.width;
   imageFileHeight = img.height;
@@ -145,24 +146,23 @@ public void loadImageFile(File imgFile) {
   } else {
     commitMapImageToBaseImage();
   }
-  if (applyColorMapOnLoad) applyColorMapToDisplay(true);
 }
 
 
 /**
- 	 * Transcodes audio data in sig[] and writes it to color channel chan of mapImage
- 	 * using the lookup tables in mapper to redirect indexing. Calls mapper.mapSigToImg(),
- 	 * which will throw an IllegalArgumentException if sig.length != img.pixels.length
- 	 * or sig.length != mapper.getSize().
- 	 * We typically use PixelAudioMapper.ChannelNames.ALL or PixelAudioMapper.ChannelNames.L
- 	 * as the chan value. Both result in gray values, with PixelAudioMapper.ChannelNames.L
- 	 * maintaining previous hue and saturation color values in the image.
- 	 *
- 	 * @param sig         an array of float, should be audio data in the range [-1.0, 1.0]
- 	 * @param mapper      a PixelAudioMapper
- 	 * @param img         a PImage
- 	 * @param chan        a color channel
- 	 */
+ * Transcodes audio data in sig[] and writes it to color channel chan of mapImage
+ * using the lookup tables in mapper to redirect indexing. Calls mapper.mapSigToImg(),
+ * which will throw an IllegalArgumentException if sig.length != img.pixels.length
+ * or sig.length != mapper.getSize().
+ * We typically use PixelAudioMapper.ChannelNames.ALL or PixelAudioMapper.ChannelNames.L
+ * as the chan value. Both result in gray values, with PixelAudioMapper.ChannelNames.L
+ * maintaining previous hue and saturation color values in the image.
+ *
+ * @param sig         an array of float, should be audio data in the range [-1.0, 1.0]
+ * @param mapper      a PixelAudioMapper
+ * @param img         a PImage
+ * @param chan        a color channel
+ */
 public void writeAudioToImage(float[] sig, PixelAudioMapper mapper, PImage img, PixelAudioMapper.ChannelNames chan) {
   // If sig.length == mapper.getSize() == mapImage.width * mapImage.height, we can call safely mapper.mapSigToImg()
   img.loadPixels();
@@ -171,12 +171,12 @@ public void writeAudioToImage(float[] sig, PixelAudioMapper mapper, PImage img, 
 }
 
 /**
- 	 * Sets the alpha channel of an RGBA color, conditionally setting alpha = 0 if all other channels = 0.
- 	 *
- 	 * @param argb     an RGBA color value
- 	 * @param alpha    the desired alpha value to apply to argb
- 	 * @return         the argb color with changed alpha channel value
- 	 */
+ * Sets the alpha channel of an RGBA color, conditionally setting alpha = 0 if all other channels = 0.
+ *
+ * @param argb     an RGBA color value
+ * @param alpha    the desired alpha value to apply to argb
+ * @return         the argb color with changed alpha channel value
+ */
 public int setAlphaWithBlack(int argb, int alpha) {
   int[] c = PixelAudioMapper.rgbaComponents(argb);
   if (c[0] == c[1] && c[1] == c[2] && c[2] == 0) {
@@ -186,79 +186,94 @@ public int setAlphaWithBlack(int argb, int alpha) {
 }
 
 /**
- 	 * Sets the alpha channel of an RGBA color.
- 	 *
- 	 * @param argb     an RGBA color value
- 	 * @param alpha    the desired alpha value to apply to argb
- 	 * @return         the argb color with changed alpha channel value
- 	 */
+ * Sets the alpha channel of an RGBA color.
+ *
+ * @param argb     an RGBA color value
+ * @param alpha    the desired alpha value to apply to argb
+ * @return         the argb color with changed alpha channel value
+ */
 public static int setAlpha(int argb, int alpha) {
   return (argb & 0x00FFFFFF) | (alpha << 24);
 }
 
 /**
- 	 * This method writes a color channel from an image to playBuffer, fulfilling a
- 	 * central concept of the PixelAudio library: image is sound. Calls mapper.mapImgToSig(),
- 	 * which will throw an IllegalArgumentException if img.pixels.length != sig.length or
- 	 * img.width * img.height != mapper.getWidth() * mapper.getHeight().
- 	 * Sets totalShift = 0 on completion: the image and audio are now in sync.
- 	 *
- 	 * @param img       a PImage, a source of data
- 	 * @param mapper    a PixelAudioMapper, handles mapping between image and audio signal
- 	 * @param sig       a target array of float in audio format
- 	 * @param chan      a color channel
- 	 * @param shift     number of indices to shift
- 	 */
+ * This method writes a color channel from an image to playBuffer, fulfilling a
+ * central concept of the PixelAudio library: image is sound. Calls mapper.mapImgToSig(),
+ * which will throw an IllegalArgumentException if img.pixels.length != sig.length or
+ * img.width * img.height != mapper.getWidth() * mapper.getHeight().
+ * Sets totalShift = 0 on completion: the image and audio are now in sync.
+ *
+ * @param img       a PImage, a source of data
+ * @param mapper    a PixelAudioMapper, handles mapping between image and audio signal
+ * @param sig       a target array of float in audio format
+ * @param chan      a color channel
+ * @param shift     number of indices to shift
+ */
 public void writeImageToAudio(PImage img, PixelAudioMapper mapper, float[] sig, PixelAudioMapper.ChannelNames chan, int shift) {
   // If img is the *display* (shifted) image, commit its phase into audio:
   sig = mapper.mapImgToSigShifted(img.pixels, sig, chan, shift);
 }
 
 /**
- 	 * Writes a specified channel of mapImage to audioSignal.
- 	 *
- 	 * @param chan    the selected color channel
- 	 */
+ * Writes a specified channel of mapImage to audioSignal.
+ *
+ * @param chan    the selected color channel
+ */
 public void renderMapImageToAudio(PixelAudioMapper.ChannelNames chan) {
   writeImageToAudio(mapImage, mapper, audioSignal, chan, totalShift);
 }
 
 /**
- 	 * Writes mapImage to the audio chain and makes the displayed image the new base image.
- 	 */
+ * Writes mapImage to the audio chain and makes the displayed image the new base image.
+ */
 public void commitMapImageToAudio() {
   float[] sig = new float[mapper.getSize()];
   audioSignal = sig;
   renderMapImageToAudio(PixelAudioMapper.ChannelNames.L);
+  stopAllLoops();
   updateAudioChain(sig, audioOut.sampleRate());
   commitMapImageToBaseImage();
 }
 
 /**
- 	 * Writes the mapImage, which may change with animation, to the baseImage, a reference image
- 	 * that usually only changes when a new file is loaded.
- 	 */
+ * Caches the current image as the source and rebuilds the animation base.
+ */
 public void commitMapImageToBaseImage() {
-  baseImage = mapImage.copy();
+  installSourceImage(mapImage.copy());
+}
+
+private void installSourceImage(PImage imageSource) {
+  sourceImage = imageSource;
   totalShift = 0;
+  refreshColorPath();
+}
+
+private void commitAudioToSourceImage(PixelAudioMapper.ChannelNames channel) {
+  writeAudioToImage(audioSignal, mapper, sourceImage, channel);
+  totalShift = 0;
+  refreshColorPath();
 }
 
 /**
- 	 * Copies the supplied PImage to mapImage and baseImage, sets totalShift to 0 (the images are identical).
- 	 * @param img
- 	 */
+ * Installs the supplied image as the cached source and resets the shift.
+ * @param img image to cache
+ */
 public void commitNewBaseImage(PImage img) {
-  baseImage = img.copy();
   mapImage = img.copy();
-  totalShift = 0;
+  installSourceImage(img.copy());
 }
 
 /**
- 	 * Writes baseImage to mapImage with an index position offset of totalShift.
- 	 */
+ * Writes baseImage to mapImage with an index position offset of totalShift.
+ */
 public void refreshMapImageFromBase() {
+  copyShiftedToDisplay(baseImage);
+}
+
+private void copyShiftedToDisplay(PImage imageSource) {
+  imageSource.loadPixels();
   mapImage.loadPixels();
-  mapper.copyPixelsAlongPathShifted(baseImage.pixels, mapImage.pixels, totalShift);
+  mapper.copyPixelsAlongPathShifted(imageSource.pixels, mapImage.pixels, totalShift);
   mapImage.updatePixels();
 }
 
@@ -271,10 +286,10 @@ void saveGestureJSON(boolean saveSession) {
 }
 
 /**
- 	 * Save the curve and config data from  the current activeBrush.
- 	 *
- 	 * @param jsonFile    initially, the file to save to (naming conventions may change the full name)
- 	 */
+ * Save the curve and config data from  the current activeBrush.
+ *
+ * @param jsonFile    initially, the file to save to (naming conventions may change the full name)
+ */
 public void jsonFileSelectedWrite(File jsonFile) {
   if (jsonFile == null) {
     println("Window was closed or cancelled.");

@@ -10,12 +10,12 @@
  */
 private enum TimingScale {
   //              min    max    exponent  step
-  RESAMPLE(         2,   2048,    3.0,     1),
-  DURATION(        50,  16000,    1.5,     1),
-  ENV_DURATION(   125,   5000,    1.0,     5),
-  GRAN_DURATION(  125,   5000,    1.0,     5),
-  GRAIN_LENGTH(    64,   4096,    1.0,    16),
-  HOP_LENGTH(      64,   4096,    1.0,    16);
+  RESAMPLE(         2, 2048, 3.0, 1),
+    DURATION(        50, 16000, 1.5, 1),
+    ENV_DURATION(   125, 5000, 1.0, 5),
+    GRAN_DURATION(  125, 5000, 1.0, 5),
+    GRAIN_LENGTH(    64, 4096, 1.0, 16),
+    HOP_LENGTH(      64, 4096, 1.0, 16);
 
   final int min, max, step;
   final double exponent;
@@ -79,15 +79,14 @@ private enum TimingScale {
     double fraction = (clamp(value) - min) / (double) (max - min);
     return (float) Math.pow(fraction, 1.0 / exponent);
   }
-}
+} // end enum TimingScale
+
 
 /** number of pixels away from mousePressed location before we track drag distance */
 private static final int TIMING_DRAG_PIXELS = 4;
 
 private TimingScale timingDragScale;
 private int timingDragStartY, timingDragStartValue;
-
-
 
 
 // GUI Variable declarations
@@ -144,11 +143,11 @@ GSlider granDurationSlider;
 GTextField granDurationField;
 GCheckbox envFitToBrushCheck;
 
-
 GTextArea commentsField;    // testing
 
 static final String ENV_CUSTOM = "Custom";
 String[] envPresetItems = {"Pluck", "Soft", "Percussion", "Fade", "Swell", "Pad"};
+
 
 /**
  * Create all the GUI controls.
@@ -548,7 +547,7 @@ public void addControlsToPanel() {
 
 // GUI Handlers
 /*
-   * Conditional enabling of handlers
+ * Conditional enabling of handlers
  *
  * Every handler gets: "if (!isEditable()) return;" -- mode == Mode.PLAY_ONLY
  * Every handler gets: "if (guiSyncing) return;"    -- sync is active
@@ -1014,13 +1013,13 @@ void syncGuiFromConfig() {
     // envelope durations (sampler)
     int envDurSafe = TimingScale.ENV_DURATION.clamp(envDuration);
     boolean isSamplerDefaultContext = activeBrush == null
-        && drawingMode == DrawingMode.DRAW_EDIT_SAMPLER;
+      && drawingMode == DrawingMode.DRAW_EDIT_SAMPLER;
     int envDurShown = isSamplerDefaultContext
-        ? envDurSafe
-        : ((gConfig.envDurationMs == 0) ? envDurSafe : gConfig.envDurationMs);
+      ? envDurSafe
+      : ((gConfig.envDurationMs == 0) ? envDurSafe : gConfig.envDurationMs);
     envDurShown = TimingScale.ENV_DURATION.clamp(envDurShown);
     boolean isSamplerContext = activeBrush instanceof SamplerBrush
-        || isSamplerDefaultContext;
+      || isSamplerDefaultContext;
     if (isSamplerContext) {
       envDuration = envDurShown;
       gConfig.envDurationMs = envDurShown;
@@ -1052,7 +1051,6 @@ void syncGuiFromConfig() {
     expWarpOption.setEnabled(canEdit);
     squareRootOption.setEnabled(canEdit);
     customWarpOption.setEnabled(canEdit);
-
   }
   finally {
     guiSyncing = false;
@@ -1164,7 +1162,7 @@ private boolean overTimingField(GTextField field, int x, int y) {
   float left = controlPanel.getX() + field.getX();
   float top = controlPanel.getY() + field.getY();
   return x >= left && x < left + field.getWidth()
-      && y >= top && y < top + field.getHeight();
+    && y >= top && y < top + field.getHeight();
 }
 
 public void winMouse(PApplet appc, GWinData data, MouseEvent evt) {
@@ -1186,19 +1184,19 @@ public void winMouse(PApplet appc, GWinData data, MouseEvent evt) {
       timingDragScale = TimingScale.DURATION;
       timingDragStartValue = shownDurationMs();
     } else if (envDurationField.isVisible() && envDurationSlider.isEnabled()
-        && overTimingField(envDurationField, x, y)) {
+      && overTimingField(envDurationField, x, y)) {
       timingDragScale = TimingScale.ENV_DURATION;
       timingDragStartValue = envDuration;
     } else if (granDurationField.isVisible() && granDurationSlider.isEnabled()
-        && overTimingField(granDurationField, x, y)) {
+      && overTimingField(granDurationField, x, y)) {
       timingDragScale = TimingScale.GRAN_DURATION;
       timingDragStartValue = granPointDurationMs;
     } else if (grainLengthField.isVisible() && grainLengthSlider.isEnabled()
-        && overTimingField(grainLengthField, x, y)) {
+      && overTimingField(grainLengthField, x, y)) {
       timingDragScale = TimingScale.GRAIN_LENGTH;
       timingDragStartValue = gConfig.grainLengthSamples;
     } else if (hopLengthField.isVisible() && hopLengthSlider.isEnabled()
-        && overTimingField(hopLengthField, x, y)) {
+      && overTimingField(hopLengthField, x, y)) {
       timingDragScale = TimingScale.HOP_LENGTH;
       timingDragStartValue = gConfig.hopLengthSamples;
     }
@@ -1218,7 +1216,7 @@ public void winMouse(PApplet appc, GWinData data, MouseEvent evt) {
     // applyTimingDrag() updates the value immediately. Defer the GUI refresh
     // until release because syncGuiFromConfig() clears the drag state.
     if (timingDragScale == TimingScale.HOP_LENGTH
-        && gConfig.hopLengthSamples != timingDragStartValue) {
+      && gConfig.hopLengthSamples != timingDragStartValue) {
       refreshHopTiming();
     }
     timingDragScale = null;

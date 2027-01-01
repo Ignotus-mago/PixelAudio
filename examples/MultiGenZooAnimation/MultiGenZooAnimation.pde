@@ -56,6 +56,8 @@ float sampleRate = 44100;
 PImage baseImage;
 PImage mapImage;
 PImage pathColors;
+PImage shiftedPathColors;
+int pathColorShift;
 PixelMapGen gen;
 PixelAudioMapper mapper;
 Minim minim;
@@ -132,9 +134,8 @@ public void draw() {
   scale(scale);
   image(mapImage, 0, 0);
   if (showColors) {
-    if (pathColors == null) buildPathColors();
     tint(255, 120);
-    image(pathColors, 0, 0);
+    image(pathColorsForFrame(), 0, 0);
     noTint();
   }
   if (showBoundaries) drawBoundaries();

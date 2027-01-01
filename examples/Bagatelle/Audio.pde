@@ -1,13 +1,13 @@
 /*----------------------------------------------------------------*/
-/*                                                                */
-/*                        AUDIO METHODS                           */
-/*                                                                */
+/*  */
+/*                        AUDIO METHODS */
+/*  */
 /*----------------------------------------------------------------*/
 
 /**
- 	 * CALL THIS METHOD IN SETUP()
- 	 * Initializes Minim audio library and audio variables.
- 	 */
+ * CALL THIS METHOD IN SETUP()
+ * Initializes Minim audio library and audio variables.
+ */
 public void initAudio() {
   // initialize the MInim library
   minim = new Minim(this);
@@ -32,9 +32,9 @@ public void initAudio() {
 }
 
 /**
- 	 * Initialize lists of TimedLocation objects, used for animated response to mouse clicks
- 	 * on brushstrokes and outside brushstrokes.
- 	 */
+ * Initialize lists of TimedLocation objects, used for animated response to mouse clicks
+ * on brushstrokes and outside brushstrokes.
+ */
 public void initTimedEventLists() {
   pointTimeLocs = new ArrayList<TimedLocation>();      // events outside a brush
   samplerBrushEvents = new ArrayList<SamplerBrushEvent>();    // events in a Sampler brush
@@ -42,14 +42,14 @@ public void initTimedEventLists() {
 }
 
 /**
- 	 * Calculates the index of the image pixel within the signal path,
- 	 * taking the shifting of pixels and audioSignal into account.
- 	 * See MusicBoxBuffer for use of a windowed buffer in this calculation.
- 	 *
- 	 * @param x    an x coordinate within mapImage and display bounds
- 	 * @param y    a y coordinate within mapImage and display bounds
- 	 * @return     the index of the sample corresponding to (x,y) on the signal path
- 	 */
+ * Calculates the index of the image pixel within the signal path,
+ * taking the shifting of pixels and audioSignal into account.
+ * See MusicBoxBuffer for use of a windowed buffer in this calculation.
+ *
+ * @param x    an x coordinate within mapImage and display bounds
+ * @param y    a y coordinate within mapImage and display bounds
+ * @return     the index of the sample corresponding to (x,y) on the signal path
+ */
 public int getSamplePos(int x, int y) {
   int pos = mapper.lookupSignalPosShifted(x, y, totalShift);
   // * BUG * do not add any shift !!!
@@ -60,10 +60,10 @@ public int getSamplePos(int x, int y) {
 }
 
 /**
- 	 * Calculates the display image coordinates corresponding to a specified audio sample index.
- 	 * @param pos    an index into an audio signal, must be between 0 and width * height - 1.
- 	 * @return       a PVector with the x and y coordinates
- 	 */
+ * Calculates the display image coordinates corresponding to a specified audio sample index.
+ * @param pos    an index into an audio signal, must be between 0 and width * height - 1.
+ * @return       a PVector with the x and y coordinates
+ */
 public PVector getCoordFromSignalPos(int pos) {
   int[] xy = this.mapper.lookupImageCoordShifted(pos, totalShift);
   return new PVector(xy[0], xy[1]);
@@ -72,10 +72,10 @@ public PVector getCoordFromSignalPos(int pos) {
 // -------------- METHODS TO PLAY SAMPLING OR GRANULAR SYNTH ------------- //
 
 /**
- 	 * Plays a sample and animates a point
- 	 * @param x    x-coordinate of event
- 	 * @param y    y-coordinate of event
- 	 */
+ * Plays a sample and animates a point
+ * @param x    x-coordinate of event
+ * @param y    y-coordinate of event
+ */
 void runSamplerPointEvent(int x, int y) {
   ensureSamplerReady();
   int signalPos = mapper.lookupSignalPosShifted(x, y, totalShift);
@@ -88,10 +88,10 @@ void runSamplerPointEvent(int x, int y) {
 }
 
 /**
- 	 * Plays a sample and animates a point
- 	 * @param x    x-coordinate of event
- 	 * @param y    y-coordinate of event
- 	 */
+ * Plays a sample and animates a point
+ * @param x    x-coordinate of event
+ * @param y    y-coordinate of event
+ */
 void runSamplerDrawEvent(int x, int y) {
   ensureSamplerReady();
   int signalPos = mapper.lookupSignalPosShifted(x, y, totalShift);
@@ -106,11 +106,11 @@ void runSamplerDrawEvent(int x, int y) {
 
 
 /**
- 	 * Plays a granular burst and animates a point.
- 	 *
- 	 * @param x    x-coordinate of event
- 	 * @param y    y-coordinate of event
- 	 */
+ * Plays a granular burst and animates a point.
+ *
+ * @param x    x-coordinate of event
+ * @param y    y-coordinate of event
+ */
 void runGranularPointEvent(int x, int y) {
   ensureGranularReady();
   float hopMsF = (float) AudioUtility.samplesToMillis(hopSamples, sampleRate);
@@ -197,25 +197,25 @@ void runGranularPointEvent(int x, int y) {
 
 
 /**
- 	 * Primary method for playing a granular synthesis audio event.
- 	 *
- 	 * @param buf       an audio signal as a array of float
- 	 * @param sched     GestureSchedule (points + times) for grains
- 	 * @param params    core parameters for granular synthesis
- 	 */
+ * Primary method for playing a granular synthesis audio event.
+ *
+ * @param buf       an audio signal as a array of float
+ * @param sched     GestureSchedule (points + times) for grains
+ * @param params    core parameters for granular synthesis
+ */
 public void playGranularGesture(float[] buf, GestureSchedule sched, GestureGranularParams params) {
   GestureEventParams eventParams = prepareGranularGesture(buf, sched, params);
   playGranularGesture(buf, sched, params, eventParams);
 }
 
 /**
- 	 * Primary method for playing a granular synthesis audio event.
- 	 *
- 	 * @param buf            an audio signal as a array of float
- 	 * @param sched          GestureSchedule (points + times) for grains
- 	 * @param params         core parameters for granular synthesis
- 	 * @param eventParams    event parameters for granular synthesis
- 	 */
+ * Primary method for playing a granular synthesis audio event.
+ *
+ * @param buf            an audio signal as a array of float
+ * @param sched          GestureSchedule (points + times) for grains
+ * @param params         core parameters for granular synthesis
+ * @param eventParams    event parameters for granular synthesis
+ */
 public void playGranularGesture(float[] buf, GestureSchedule sched, GestureGranularParams params, GestureEventParams eventParams) {
   gDir.playGestureNow(buf, sched, params, eventParams);
 }
@@ -264,23 +264,23 @@ float[] generateJitterPitch(int length, float basePitch, float deviationPitch) {
 }
 
 /**
- 	 * Calculate an envelope of length totalSamples.
- 	 * @param gainDb          desired gain in dB, currently ignored
- 	 * @param totalSamples    number of samples the envelope should cover
- 	 * @param sampleRate      sample rate of the audio buffer the envelope is applied to
- 	 * @return and ADSRParams envelope
- 	 */
+ * Calculate an envelope of length totalSamples.
+ * @param gainDb          desired gain in dB, currently ignored
+ * @param totalSamples    number of samples the envelope should cover
+ * @param sampleRate      sample rate of the audio buffer the envelope is applied to
+ * @return and ADSRParams envelope
+ */
 public ADSRParams calculateEnvelopeDb(float gainDb, int totalSamples, float sampleRate) {
   float linear = AudioUtility.dbToLinear(gainDb);
   return calculateEnvelopeLinear(linear, totalSamples * 1000f / sampleRate);
 }
 
 /**
- 	 * Calculate an envelope of length totalSamples.
- 	 * @param linear     desired gain as a linear ratio, currently ignored
- 	 * @param totalMs    desired duration of the envelope in milliseconds
- 	 * @return an ADSRParams envelope
- 	 */
+ * Calculate an envelope of length totalSamples.
+ * @param linear     desired gain as a linear ratio, currently ignored
+ * @param totalMs    desired duration of the envelope in milliseconds
+ * @return an ADSRParams envelope
+ */
 public ADSRParams calculateEnvelopeLinear(float linear, float totalMs) {
   float attackMS = Math.min(50, totalMs * 0.1f);
   float releaseMS = Math.min(200, totalMs * 0.3f);
@@ -291,60 +291,60 @@ public ADSRParams calculateEnvelopeLinear(float linear, float totalMs) {
 
 
 /*----------------------------------------------------------------*/
-/*       See PASamplerInstrument and PASamplerInstrumentPool      */
-/*       for all the ways you can play a Sampler instrument.      */
-/*       The ones listed here are the most useful of them.        */
+/*       See PASamplerInstrument and PASamplerInstrumentPool  */
+/*       for all the ways you can play a Sampler instrument.  */
+/*       The ones listed here are the most useful of them.  */
 /*----------------------------------------------------------------*/
 
 /**
- 	 * Plays an audio sample with default envelope and stereo pan.
- 	 *
- 	 * @param samplePos    position of the sample in the audio buffer
- 	 * @param samplelen    length of the sample (will be adjusted)
- 	 * @param amplitude    amplitude of the sample on playback
- 	 * @param pan          stereo pan [-1.0, 1.0] for sample
- 	 * @return the calculated sample length in samples
- 	 */
+ * Plays an audio sample with default envelope and stereo pan.
+ *
+ * @param samplePos    position of the sample in the audio buffer
+ * @param samplelen    length of the sample (will be adjusted)
+ * @param amplitude    amplitude of the sample on playback
+ * @param pan          stereo pan [-1.0, 1.0] for sample
+ * @return the calculated sample length in samples
+ */
 public int playSample(int samplePos, int samplelen, float amplitude, float pan) {
   return playSample(samplePos, samplelen, amplitude, samplerEnv, 1.0f, pan);
 }
 
 /**
- 	 * Plays an audio sample with a custom envelope and stereo pan.
- 	 *
- 	 * @param samplePos    position of the sample in the audio buffer
- 	 * @param samplelen    length of the sample (will be adjusted)
- 	 * @param amplitude    amplitude of the sample on playback
- 	 * @param env          an ADSR envelope for the sample
- 	 * @param pan          position of sound in the stereo audio field (-1.0 = left, 0.0 = center, 1.0 = right)
- 	 * @return the calculated sample length in samples
- 	 */
+ * Plays an audio sample with a custom envelope and stereo pan.
+ *
+ * @param samplePos    position of the sample in the audio buffer
+ * @param samplelen    length of the sample (will be adjusted)
+ * @param amplitude    amplitude of the sample on playback
+ * @param env          an ADSR envelope for the sample
+ * @param pan          position of sound in the stereo audio field (-1.0 = left, 0.0 = center, 1.0 = right)
+ * @return the calculated sample length in samples
+ */
 public int playSample(int samplePos, int samplelen, float amplitude, ADSRParams env, float pan) {
   return playSample(samplePos, samplelen, amplitude, env, 1.0f, pan);
 }
 
 /**
- 	 * Plays an audio sample with  with a custom envelope, pitch and stereo pan.
- 	 *
- 	 * @param samplePos    position of the sample in the audio buffer
- 	 * @param samplelen    length of the sample (will be adjusted)
- 	 * @param amplitude    amplitude of the sample on playback
- 	 * @param env          an ADSR envelope for the sample
- 	 * @param pitch        pitch scaling as deviation from default (1.0), where 0.5 = octave lower, 2.0 = oactave higher
- 	 * @param pan          position of sound in the stereo audio field (-1.0 = left, 0.0 = center, 1.0 = right)
- 	 * @return the calculated sample length in samples
- 	 */
+ * Plays an audio sample with  with a custom envelope, pitch and stereo pan.
+ *
+ * @param samplePos    position of the sample in the audio buffer
+ * @param samplelen    length of the sample (will be adjusted)
+ * @param amplitude    amplitude of the sample on playback
+ * @param env          an ADSR envelope for the sample
+ * @param pitch        pitch scaling as deviation from default (1.0), where 0.5 = octave lower, 2.0 = oactave higher
+ * @param pan          position of sound in the stereo audio field (-1.0 = left, 0.0 = center, 1.0 = right)
+ * @return the calculated sample length in samples
+ */
 public int playSample(int samplePos, int samplelen, float amplitude, ADSRParams env, float pitch, float pan) {
   int sampleLen = pool.playSample(samplePos, samplelen, amplitude, env, pitch, pan);
   return sampleLen;
 }
 
 /**
- 	 * @param dur         sample duration in milliseconds
- 	 * @param mean        multiplier for duration, 1.0 leaves duration as mean value
- 	 * @param variance    variance from mean value
- 	 * @return a length in samples with some Gaussian variation
- 	 */
+ * @param dur         sample duration in milliseconds
+ * @param mean        multiplier for duration, 1.0 leaves duration as mean value
+ * @param variance    variance from mean value
+ * @return a length in samples with some Gaussian variation
+ */
 public int calcSampleLen(int dur, float mean, float variance) {
   float vary = 0;
   // skip the fairly rare negative numbers
@@ -357,19 +357,19 @@ public int calcSampleLen(int dur, float mean, float variance) {
 }
 
 /**
- 	 * Convenience method for calcSampleLen(envDuration, 1.0f, 0.0625f).
- 	 * @return calculated sample length in samples of an envelope
- 	 */
+ * Convenience method for calcSampleLen(envDuration, 1.0f, 0.0625f).
+ * @return calculated sample length in samples of an envelope
+ */
 public int calcSampleLen() {
   return calcSampleLen(envDurationMs, 1.0f, 0.0625f);
 }
 
 /*
-   * sched: a GestureSchedule to access for calculating an envelope duration
-   * envName: name of an envelope preset
-   * fallbackMs: default duration in milliseconds
-   * Returns calculated sample length in samples of an envelope
- 	 */
+ * sched: a GestureSchedule to access for calculating an envelope duration
+ * envName: name of an envelope preset
+ * fallbackMs: default duration in milliseconds
+ * Returns calculated sample length in samples of an envelope
+ */
 int computeEnvDurationMs(GestureSchedule sched, String envName, int fallbackMs) {
   int n = sched.points.size();
   if (n < 2) return fallbackMs;
@@ -397,8 +397,8 @@ int computeEnvDurationMs(GestureSchedule sched, String envName, int fallbackMs) 
 }
 
 /**
- 	 * Prepares Sampler instruments and assets
- 	 */
+ * Prepares Sampler instruments and assets
+ */
 void ensureSamplerReady() {
   if (pool == null) {
     pool = new PASamplerInstrumentPool(playBuffer, sampleRate, poolSize, sMaxVoices, audioOut, samplerEnv);
@@ -409,8 +409,8 @@ void ensureSamplerReady() {
 }
 
 /**
- 	 * Prepares Granular instruments and assets
- 	 */
+ * Prepares Granular instruments and assets
+ */
 void ensureGranularReady() {
   if (gSynth == null) {
     ADSRParams granEnv = new ADSRParams(1.0f, 0.005f, 0.02f, 0.875f, 0.025f);
@@ -428,20 +428,20 @@ void ensureGranularReady() {
 }
 
 /**
- 	 * Initializes a PAGranularInstrument.
- 	 * @param out          AudioOutput for this application
- 	 * @param env          an ADSRParams envelope
- 	 * @param numVoices    number of voices for the synth
- 	 * @return a PAGranularInstrument
- 	 */
+ * Initializes a PAGranularInstrument.
+ * @param out          AudioOutput for this application
+ * @param env          an ADSRParams envelope
+ * @param numVoices    number of voices for the synth
+ * @return a PAGranularInstrument
+ */
 public PAGranularInstrument buildGranSynth(AudioOutput out, ADSRParams env, int numVoices) {
   PAGranularInstrument inst = new PAGranularInstrument(out, env, numVoices);
   return inst;
 }
 
 /**
- 	 * Initializes gParamsFixed, a GestureGranularParams instances used for granular point events.
- 	 */
+ * Initializes gParamsFixed, a GestureGranularParams instances used for granular point events.
+ */
 public void initGranularParams() {
   ADSRParams env = this.calculateEnvelopeLinear(granularGain, 1000);
   gParamsFixed = GestureGranularParams.builder()
@@ -466,7 +466,7 @@ public void initGranularParams() {
 
 
 /**
- 	 * Bottleneck "commit" method for audio state.
+ * Bottleneck "commit" method for audio state.
  *
  * Takes an arbitrary input signal and installs it as the canonical audio signal
  * used by the system. This method:
@@ -482,11 +482,11 @@ public void initGranularParams() {
  * In PixelAudio examples, the signal is typically loaded from a file, but
  * it could also be signal cached in memory, a signal generated by code, audio
  * captured live, etc.
- 	 *
- 	 * @param sig                 an audio signal
- 	 * @param bufferSampleRate    audio sample rate for sig,
- 	 *                            usually obtained when reading from an audio file
- 	 */
+ *
+ * @param sig                 an audio signal
+ * @param bufferSampleRate    audio sample rate for sig,
+ *                            usually obtained when reading from an audio file
+ */
 void updateAudioChain(float[] sig, float bufferSampleRate) {
   this.bufferSampleRate = bufferSampleRate;
   // 0) Decide target length (make this a single source of truth)
@@ -520,8 +520,8 @@ void updateAudioChain(float[] sig) {
 // ------------- LOOPING ------------- //
 
 /**
- 	 * Updates looping instruments.
- 	 */
+ * Updates looping instruments.
+ */
 public synchronized void updateInstrumentLoops() {
   if (activeLoops.isEmpty()) return;
   long now = millis();
@@ -543,8 +543,8 @@ public synchronized void updateInstrumentLoops() {
 }
 
 /**
- 	 * Stops all loops.
- 	 */
+ * Stops all loops.
+ */
 public synchronized void stopAllLoops() {
   for (InstrumentLoop loop : activeLoops) {
     loop.stop();
@@ -553,9 +553,9 @@ public synchronized void stopAllLoops() {
 }
 
 /**
- 	 * Stop looping for a specified brush
- 	 * @param brush    AudioBrush whose looping will end
- 	 */
+ * Stop looping for a specified brush
+ * @param brush    AudioBrush whose looping will end
+ */
 public synchronized void stopLoopsForBrush(AudioBrush brush) {
   if (brush == null || activeLoops.isEmpty()) return;
   for (InstrumentLoop loop : activeLoops) {
@@ -567,10 +567,10 @@ public synchronized void stopLoopsForBrush(AudioBrush brush) {
 }
 
 /**
- 	 * Prevents future loop iterations for a brush without interrupting the iteration
- 	 * that is already playing.
- 	 * @param brush    AudioBrush whose looping will finish after the current iteration
- 	 */
+ * Prevents future loop iterations for a brush without interrupting the iteration
+ * that is already playing.
+ * @param brush    AudioBrush whose looping will finish after the current iteration
+ */
 public synchronized void finishLoopsForBrush(AudioBrush brush) {
   if (brush == null || activeLoops.isEmpty()) return;
   for (InstrumentLoop loop : activeLoops) {
@@ -590,11 +590,11 @@ public synchronized boolean hasLoopForBrush(AudioBrush brush) {
 }
 
 /**
- 	 * Estimate loop duration for a Granular instrument.
- 	 * @param sched     a GestureSchedule associated with a brush
- 	 * @param params    a GestureGranularParams object
- 	 * @return expected duration of a loop
- 	 */
+ * Estimate loop duration for a Granular instrument.
+ * @param sched     a GestureSchedule associated with a brush
+ * @param params    a GestureGranularParams object
+ * @return expected duration of a loop
+ */
 public int estimateLoopDurationMs(GestureSchedule sched, GestureGranularParams params) {
   if (sched == null || sched.size() == 0) return 1;
   int schedMs = Math.max(1, Math.round(sched.durationMs()));
@@ -606,12 +606,12 @@ public int estimateLoopDurationMs(GestureSchedule sched, GestureGranularParams p
 }
 
 /**
- 	 * Estimate loop duration for a Sampler instrument.
- 	 * @param sched             a GestureSchedule associated with a brush
- 	 * @param env               an ADSRParams envelope
- 	 * @param noteLenSamples    number of samples in audio event ("note")
- 	 * @return expected duration of a loop
- 	 */
+ * Estimate loop duration for a Sampler instrument.
+ * @param sched             a GestureSchedule associated with a brush
+ * @param env               an ADSRParams envelope
+ * @param noteLenSamples    number of samples in audio event ("note")
+ * @return expected duration of a loop
+ */
 public int estimateLoopDurationMs(GestureSchedule sched, ADSRParams env, int noteLenSamples) {
   if (sched == null || sched.size() == 0) return 1;
   int schedMs = Math.max(1, Math.round(sched.durationMs()));
@@ -627,15 +627,15 @@ public int estimateLoopDurationMs(GestureSchedule sched, ADSRParams env, int not
 }
 
 /**
- 	 * @param gb            a GranularBrush to loop
- 	 * @param buf           buffer to play from
- 	 * @param sched         a GestureSchedule
- 	 * @param params        runtime parameters for gesture playback
- 	 * @param repeats       number of times to loop
- 	 * @param gapMs         time between loop events
- 	 * @param animate       use TimedLocation animation (not used in method, true by default, TODO clarify)
- 	 * @return              an InstrumentLoop object
- 	 */
+ * @param gb            a GranularBrush to loop
+ * @param buf           buffer to play from
+ * @param sched         a GestureSchedule
+ * @param params        runtime parameters for gesture playback
+ * @param repeats       number of times to loop
+ * @param gapMs         time between loop events
+ * @param animate       use TimedLocation animation (not used in method, true by default, TODO clarify)
+ * @return              an InstrumentLoop object
+ */
 public synchronized InstrumentLoop startGranularLoop(GranularBrush gb,
   float[] buf,
   GestureSchedule sched,
@@ -675,11 +675,11 @@ public synchronized InstrumentLoop startGranularLoop(GranularBrush gb,
 }
 
 /**
- 	 * @param gb        a GranularBrush
- 	 * @param repeats   number of times to repeat loop
- 	 * @param gapMs     time between repetitions, ms
- 	 * @return          an InstrumentLoop object
- 	 */
+ * @param gb        a GranularBrush
+ * @param repeats   number of times to repeat loop
+ * @param gapMs     time between repetitions, ms
+ * @return          an InstrumentLoop object
+ */
 public InstrumentLoop loopGranularBrush(GranularBrush gb, int repeats, int gapMs) {
   if (gb == null) return null;
   ensureGranularReady();
@@ -695,15 +695,15 @@ public InstrumentLoop loopGranularBrush(GranularBrush gb, int repeats, int gapMs
 }
 
 /**
- 	 * @param sb               a SamplerBrush
- 	 * @param sched            GestureSchedule for brush events
- 	 * @param env              ADSRParams envelope for each Sampler event in schedule
- 	 * @param noteLenSamples   length of a note in samples
- 	 * @param repeats          number of times to repeat loop
- 	 * @param gapMs            time between loop repetitions, ms
- 	 * @param animate          use TimedLocation animation (not used in method, true by default, TODO clarify)
- 	 * @return                 an InstrumentLoop object
- 	 */
+ * @param sb               a SamplerBrush
+ * @param sched            GestureSchedule for brush events
+ * @param env              ADSRParams envelope for each Sampler event in schedule
+ * @param noteLenSamples   length of a note in samples
+ * @param repeats          number of times to repeat loop
+ * @param gapMs            time between loop repetitions, ms
+ * @param animate          use TimedLocation animation (not used in method, true by default, TODO clarify)
+ * @return                 an InstrumentLoop object
+ */
 public synchronized InstrumentLoop startSamplerLoop(SamplerBrush sb, GestureSchedule sched,
   ADSRParams env, int noteLenSamples, int repeats, int gapMs, boolean animate) {
   if (sb == null || sched == null || sched.size() == 0) return null;
@@ -741,11 +741,11 @@ public synchronized InstrumentLoop startSamplerLoop(SamplerBrush sb, GestureSche
 }
 
 /**
- 	 * @param sb        a SamplerBrush instance
- 	 * @param repeats   number of times to repeat
- 	 * @param gapMs     time between loop repetitions, ms
- 	 * @return
- 	 */
+ * @param sb        a SamplerBrush instance
+ * @param repeats   number of times to repeat
+ * @param gapMs     time between loop repetitions, ms
+ * @return
+ */
 public InstrumentLoop loopSamplerBrush(SamplerBrush sb, int repeats, int gapMs) {
   if (sb == null) return null;
   ensureSamplerReady();

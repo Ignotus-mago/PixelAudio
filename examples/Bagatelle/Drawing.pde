@@ -1,19 +1,19 @@
 /*----------------------------------------------------------------*/
-/*                                                                */
-/*                        DRAWING METHODS                         */
-/*                                                                */
+/*  */
+/*                        DRAWING METHODS */
+/*  */
 /*----------------------------------------------------------------*/
 
 /**
- 	 * Utility method for applying hue and saturation values from a source array of RGB values
- 	 * to the brightness values in a target array of RGB values, using a lookup table to redirect indexing.
- 	 *
- 	 * @param colorSource    a source array of RGB data from which to obtain hue and saturation values
- 	 * @param graySource     a target array of RGB data from which to obtain brightness values
- 	 * @param lut            a lookup table, must be the same size as colorSource and graySource
- 	 * @return the graySource array of RGB values, with hue and saturation values changed
- 	 * @throws IllegalArgumentException if array arguments are null or if they are not the same length
- 	 */
+ * Utility method for applying hue and saturation values from a source array of RGB values
+ * to the brightness values in a target array of RGB values, using a lookup table to redirect indexing.
+ *
+ * @param colorSource    a source array of RGB data from which to obtain hue and saturation values
+ * @param graySource     a target array of RGB data from which to obtain brightness values
+ * @param lut            a lookup table, must be the same size as colorSource and graySource
+ * @return the graySource array of RGB values, with hue and saturation values changed
+ * @throws IllegalArgumentException if array arguments are null or if they are not the same length
+ */
 public int[] applyColor(int[] colorSource, int[] graySource, int[] lut) {
   if (colorSource == null || graySource == null || lut == null)
     throw new IllegalArgumentException("colorSource, graySource and lut cannot be null.");
@@ -28,17 +28,17 @@ public int[] applyColor(int[] colorSource, int[] graySource, int[] lut) {
 }
 
 /**
- 	 * Utility method for applying hue and saturation values from a source array of RGB values
- 	 * to the brightness values in a target array of RGB values, using a lookup table to redirect indexing,
- 	 * taking into account any pixels that were shifted.
- 	 *
- 	 * @param colorSource    a source array of RGB data from which to obtain hue and saturation values
- 	 * @param graySource     a target array of RGB data from which to obtain brightness values
- 	 * @param lut            a lookup table, must be the same size as colorSource and graySource
- 	 * @param shift          pixel shift from array rotation, windowed buffer, etc.
- 	 * @return the graySource array of RGB values, with hue and saturation values changed
- 	 * @throws IllegalArgumentException if array arguments are null or if they are not the same length
- 	 */
+ * Utility method for applying hue and saturation values from a source array of RGB values
+ * to the brightness values in a target array of RGB values, using a lookup table to redirect indexing,
+ * taking into account any pixels that were shifted.
+ *
+ * @param colorSource    a source array of RGB data from which to obtain hue and saturation values
+ * @param graySource     a target array of RGB data from which to obtain brightness values
+ * @param lut            a lookup table, must be the same size as colorSource and graySource
+ * @param shift          pixel shift from array rotation, windowed buffer, etc.
+ * @return the graySource array of RGB values, with hue and saturation values changed
+ * @throws IllegalArgumentException if array arguments are null or if they are not the same length
+ */
 public int[] applyColorShifted(int[] colorSource, int[] graySource, int[] lut, int shift) {
   if (colorSource == null || graySource == null || lut == null)
     throw new IllegalArgumentException("colorSource, graySource and lut cannot be null.");
@@ -56,20 +56,37 @@ public int[] applyColorShifted(int[] colorSource, int[] graySource, int[] lut, i
 }
 
 /**
- 	 * Applies the Hue and Saturation of pixel values in the colors[] array to mapImage and baseImage.
- 	 */
+ * Applies the Hue and Saturation of pixel values in the colors[] array to mapImage and baseImage.
+ */
 public void applyColorMap() {
-  mapImage.loadPixels();
-  applyColorShifted(colors, mapImage.pixels, mapper.getImageToSignalLUT(), totalShift);
-  mapImage.updatePixels();
-  baseImage.loadPixels();
-  applyColor(colors, baseImage.pixels, mapper.getImageToSignalLUT());
-  baseImage.updatePixels();
+  setColorPath(true);
+}
+
+public void setColorPath(boolean enabled) {
+  colorPath = enabled;
+  if (sourceImage != null) refreshColorPath();
+}
+
+private void refreshColorPath() {
+  if (colorPath) {
+    if (baseImage == null || baseImage == sourceImage
+        || baseImage.width != sourceImage.width || baseImage.height != sourceImage.height) {
+      baseImage = createImage(sourceImage.width, sourceImage.height, sourceImage.format);
+    }
+    sourceImage.loadPixels();
+    baseImage.loadPixels();
+    System.arraycopy(sourceImage.pixels, 0, baseImage.pixels, 0, sourceImage.pixels.length);
+    applyColor(colors, baseImage.pixels, mapper.getImageToSignalLUT());
+    baseImage.updatePixels();
+  } else {
+    baseImage = sourceImage;
+  }
+  refreshMapImageFromBase();
 }
 
 /**
- 	 * Initializes allPoints and adds the current mouse location to it.
- 	 */
+ * Initializes allPoints and adds the current mouse location to it.
+ */
 public void initAllPoints() {
   allPoints = new ArrayList<PVector>();
   allTimes = new ArrayList<Integer>();
@@ -80,8 +97,8 @@ public void initAllPoints() {
 }
 
 /**
- 	 * Respond to mousePressed events, usually by triggering an event
- 	 */
+ * Respond to mousePressed events, usually by triggering an event
+ */
 public int handleClickOutsideBrush(int x, int y) {
   int pos = getSamplePos(x, y);
   if (drawingMode == DrawingMode.DRAW_EDIT_SAMPLER) {
@@ -103,9 +120,9 @@ public int handleClickOutsideBrush(int x, int y) {
 }
 
 /**
- 	 * Dispatches lightweight "taste" audio while drawing.
- 	 * Call this only after a new drawing point has been accepted.
- 	 */
+ * Dispatches lightweight "taste" audio while drawing.
+ * Call this only after a new drawing point has been accepted.
+ */
 void handlePlayOnDraw(int x, int y) {
   if (!doPlayWhileDrawing) return;
 
@@ -126,11 +143,11 @@ void handlePlayOnDraw(int x, int y) {
 }
 
 /**
- 	 * Shared thinning logic for draw-time tasting.
- 	 * Requires both:
- 	 *   1) enough time since the last taste
- 	 *   2) enough mouse movement since the last taste point
- 	 */
+ * Shared thinning logic for draw-time tasting.
+ * Requires both:
+ *   1) enough time since the last taste
+ *   2) enough mouse movement since the last taste point
+ */
 boolean shouldTriggerDrawTaste(int x, int y, int nowMs) {
   if (nowMs - lastDrawTasteMs < drawTasteIntervalMs) return false;
 
@@ -152,9 +169,9 @@ boolean shouldTriggerDrawTaste(int x, int y, int nowMs) {
 }
 
 /**
- 	 * Lightweight Sampler "taste" while drawing.
- 	 * Short, percussive, cheap to trigger.
- 	 */
+ * Lightweight Sampler "taste" while drawing.
+ * Short, percussive, cheap to trigger.
+ */
 void runSamplerDrawTaste(int x, int y) {
   ensureSamplerReady();
 
@@ -174,10 +191,10 @@ void runSamplerDrawTaste(int x, int y) {
 }
 
 /**
- 	 * Lightweight Granular "taste" while drawing.
- 	 * Uses a very small fixed-hop burst gesture so the result is textured
- 	 * but inexpensive compared to full gesture playback.
- 	 */
+ * Lightweight Granular "taste" while drawing.
+ * Uses a very small fixed-hop burst gesture so the result is textured
+ * but inexpensive compared to full gesture playback.
+ */
 void runGranularDrawTaste(int x, int y) {
   ensureGranularReady();
   if (granSignal == null || gDir == null) return;
@@ -249,13 +266,13 @@ boolean isOverAnyBrush(int x, int y) {
 }
 
 /**
- 	 * While user is dragging the mouse and mode == Mode.DRAW_EDIT_GRANULAR or DRAW_EDIT_SAMPLER,
- 	 * accumulates new points to allPoints and event times to allTimes. Coordinates should be
- 	 * constrained to display window bounds.
- 	 *
- 	 * @param x    x-coordinate
- 	 * @param y    y-coordinate
- 	 */
+ * While user is dragging the mouse and mode == Mode.DRAW_EDIT_GRANULAR or DRAW_EDIT_SAMPLER,
+ * accumulates new points to allPoints and event times to allTimes. Coordinates should be
+ * constrained to display window bounds.
+ *
+ * @param x    x-coordinate
+ * @param y    y-coordinate
+ */
 public void addDrawingPoint(int x, int y) {
   if (allPoints == null || allTimes == null) return;
   // basic point thinning: skip duplicate successive points
@@ -278,27 +295,27 @@ public void addDrawingPoint(int x, int y) {
 
 
 /**
- 	 * @param x    a value to constrain to the current window width
- 	 * @return the constrained value
- 	 */
+ * @param x    a value to constrain to the current window width
+ * @return the constrained value
+ */
 public int clipToWidth(int x) {
   return min(max(0, x), width - 1);
 }
 /**
- 	 * @param y    a value to constrain to the current window height
- 	 * @return the constrained value
- 	 */
+ * @param y    a value to constrain to the current window height
+ * @return the constrained value
+ */
 public int clipToHeight(int y) {
   return min(max(0, y), height - 1);
 }
 
 /**
- 	 * Displaces a supplied point by a random Gaussian variable.
- 	 * @param x              x-coordinate
- 	 * @param y              y-coordinate
- 	 * @param deviationPx    average deviation, in pixels
- 	 * @return a displaced coordinate point as a PVector
- 	 */
+ * Displaces a supplied point by a random Gaussian variable.
+ * @param x              x-coordinate
+ * @param y              y-coordinate
+ * @param deviationPx    average deviation, in pixels
+ * @return a displaced coordinate point as a PVector
+ */
 public PVector jitterCoord(int x, int y, int deviationPx) {
   double variance = deviationPx * deviationPx;
   int jx = (int)Math.round(PixelAudio.gauss(0, variance));
@@ -309,11 +326,11 @@ public PVector jitterCoord(int x, int y, int deviationPx) {
 }
 
 /*
-   * Builds a GestureSchedule for a PACurveMaker brush and a snapshot of a GestureGranularConfig
-   * brush: a PACurveMaker brush
-   * snap: a snapshot of a GestureGranularConfig
-   * Returns a GestureSchedule
- 	 */
+ * Builds a GestureSchedule for a PACurveMaker brush and a snapshot of a GestureGranularConfig
+ * brush: a PACurveMaker brush
+ * snap: a snapshot of a GestureGranularConfig
+ * Returns a GestureSchedule
+ */
 public GestureSchedule loadGestureSchedule(PACurveMaker brush, GestureGranularConfig snap) {
   if (brush == null || snap == null) return null;
   GestureSchedule schedule = scheduleBuilder.build(brush, snap, audioOut.sampleRate());
@@ -323,9 +340,9 @@ public GestureSchedule loadGestureSchedule(PACurveMaker brush, GestureGranularCo
 }
 
 /**
- 	 * Initializes a PACurveMaker instance with allPoints as an argument to the factory method
- 	 * PACurveMaker.buildCurveMaker() and then fills in PACurveMaker instance variables.
- 	 */
+ * Initializes a PACurveMaker instance with allPoints as an argument to the factory method
+ * PACurveMaker.buildCurveMaker() and then fills in PACurveMaker instance variables.
+ */
 public AudioBrush initCurveMakerAndAddBrush() {
   if (gConfig == null) {
     throw new IllegalStateException("gConfig is null: you probably need to initialize it.");
@@ -358,8 +375,8 @@ public AudioBrush initCurveMakerAndAddBrush() {
 }
 
 /*
-   * Returns an AudioBrush generated from the current GUI configuration and PACurveMaker object curveMaker.
- 	 */
+ * Returns an AudioBrush generated from the current GUI configuration and PACurveMaker object curveMaker.
+ */
 public AudioBrush makeBrushFromCurveMaker() {
   // reset some fields in gConfig
   GestureGranularConfig.Builder cfg = gConfig.copy();
@@ -370,10 +387,10 @@ public AudioBrush makeBrushFromCurveMaker() {
 }
 
 /*
-   * curve: a PACurveMaker instance
-   * config: a GestureGranularConfig.Builder
-   * Returns an AudioBrush generated from the supplied GestureGranularConfig and PACurveMaker
- 	 */
+ * curve: a PACurveMaker instance
+ * config: a GestureGranularConfig.Builder
+ * Returns an AudioBrush generated from the supplied GestureGranularConfig and PACurveMaker
+ */
 public AudioBrush makeBrush(PACurveMaker curve, GestureGranularConfig.Builder config) {
   if (drawingMode == DrawingMode.DRAW_EDIT_SAMPLER) {
     return makeBrush(curve, config, GestureGranularConfigIO.InstrumentType.SAMPLER);
@@ -383,13 +400,13 @@ public AudioBrush makeBrush(PACurveMaker curve, GestureGranularConfig.Builder co
 }
 
 /**
- 	 * End point for all makeBrush(...) calls, applies cues and special fx.
- 	 *
- 	 * @param curve
- 	 * @param config
- 	 * @param instrumentType
- 	 * @return
- 	 */
+ * End point for all makeBrush(...) calls, applies cues and special fx.
+ *
+ * @param curve
+ * @param config
+ * @param instrumentType
+ * @return
+ */
 public AudioBrush makeBrush(PACurveMaker curve, GestureGranularConfig.Builder config,
   GestureGranularConfigIO.InstrumentType instrumentType) {
   // prepare
@@ -427,11 +444,11 @@ public AudioBrush makeBrush(PACurveMaker curve, GestureGranularConfig.Builder co
 //	}
 
 /**
- 	 * Apply performance presets from the stack associated with the current performance mode.
- 	 * @param cfg     audio and curve configuration
- 	 * @param curve   PACurveMaker instance for brush
- 	 * @return gesture and audio configuration determined by preset
- 	 */
+ * Apply performance presets from the stack associated with the current performance mode.
+ * @param cfg     audio and curve configuration
+ * @param curve   PACurveMaker instance for brush
+ * @return gesture and audio configuration determined by preset
+ */
 public CueResult applyPerformancePresets(GestureGranularConfig.Builder cfg, PACurveMaker curve) {
   switch (pMode) {
   case DEADBODYWORKFLOW:
@@ -446,11 +463,11 @@ public CueResult applyPerformancePresets(GestureGranularConfig.Builder cfg, PACu
 }
 
 /**
- 	 * Apply a performance preset from aj_presetStack, for "Abstract Jailbreak" performance.
- 	 * @param cfg     audio and curve configuration
- 	 * @param curve   PACurveMaker instance for brush
- 	 * @return gesture and audio configuration determined by preset
- 	 */
+ * Apply a performance preset from aj_presetStack, for "Abstract Jailbreak" performance.
+ * @param cfg     audio and curve configuration
+ * @param curve   PACurveMaker instance for brush
+ * @return gesture and audio configuration determined by preset
+ */
 public CueResult applyAJPresets(GestureGranularConfig.Builder cfg, PACurveMaker curve) {
   if (aj_presetStack == null || aj_presetStack.isEmpty()) {
     return new CueResult(curve, cfg);
@@ -468,11 +485,11 @@ public CueResult applyAJPresets(GestureGranularConfig.Builder cfg, PACurveMaker 
 }
 
 /**
- 	 * Apply a performance preset from dbwf_presetStack, for "DEADBODYWORKFLOW" performance.
- 	 * @param cfg     audio and curve configuration
- 	 * @param curve   PACurveMaker instance for brush
- 	 * @return gesture and audio configuration determined by preset
- 	 */
+ * Apply a performance preset from dbwf_presetStack, for "DEADBODYWORKFLOW" performance.
+ * @param cfg     audio and curve configuration
+ * @param curve   PACurveMaker instance for brush
+ * @return gesture and audio configuration determined by preset
+ */
 public CueResult applyDBWFPresets(GestureGranularConfig.Builder cfg, PACurveMaker curve) {
   if (dbwf_presetStack == null || dbwf_presetStack.isEmpty()) {
     return new CueResult(curve, cfg);
@@ -490,11 +507,11 @@ public CueResult applyDBWFPresets(GestureGranularConfig.Builder cfg, PACurveMake
 }
 
 /**
- 	 * Apply a performance preset from ok_presetStack, for "OKUSER-PRESETS" performance.
- 	 * @param cfg     audio and curve configuration
- 	 * @param curve   PACurveMaker instance for brush
- 	 * @return gesture and audio configuration determined by preset
- 	 */
+ * Apply a performance preset from ok_presetStack, for "OKUSER-PRESETS" performance.
+ * @param cfg     audio and curve configuration
+ * @param curve   PACurveMaker instance for brush
+ * @return gesture and audio configuration determined by preset
+ */
 public CueResult applyOKPresets(GestureGranularConfig.Builder cfg, PACurveMaker curve) {
   if (ok_presetStack == null || ok_presetStack.isEmpty()) {
     return new CueResult(curve, cfg);
@@ -513,9 +530,9 @@ public CueResult applyOKPresets(GestureGranularConfig.Builder cfg, PACurveMaker 
 
 
 /**
- 	 * @param b   an AudioBrush instance
- 	 * @return    return true if brush aligns with current drawingMode
- 	 */
+ * @param b   an AudioBrush instance
+ * @return    return true if brush aligns with current drawingMode
+ */
 boolean isBrushInteractable(AudioBrush b) {
   switch (drawingMode) {
   case DRAW_EDIT_SAMPLER:
@@ -530,18 +547,18 @@ boolean isBrushInteractable(AudioBrush b) {
 }
 
 /**
- 	 * Assigns a brush to be the current active brush, accessible for editing and other options.
- 	 * @param brush   an AudioBrush to assign
- 	 */
+ * Assigns a brush to be the current active brush, accessible for editing and other options.
+ * @param brush   an AudioBrush to assign
+ */
 void setActiveBrush(AudioBrush brush) {
   setActiveBrush(brush, hoverIndex);
 }
 
 /**
- 	 * Assigns a brush to be the current active brush, accessible for editing and other options.
- 	 * @param brush   an AudioBrush to assign
- 	 * @param idx     index with a list of brushes of a particular type
- 	 */
+ * Assigns a brush to be the current active brush, accessible for editing and other options.
+ * @param brush   an AudioBrush to assign
+ * @param idx     index with a list of brushes of a particular type
+ */
 void setActiveBrush(AudioBrush brush, int idx) {
   if (brush == null) return;
   activeBrush = brush;
@@ -566,8 +583,8 @@ void setActiveBrush(AudioBrush brush, int idx) {
 }
 
 /**
- 	 * Caching for UI settings, may be superfluous.
- 	 */
+ * Caching for UI settings, may be superfluous.
+ */
 void recomputeUIBaselinesFromActiveBrush() {
   if (activeBrush == null) {
     baselineCount = 0;
@@ -612,21 +629,21 @@ void recomputeUIBaselinesFromActiveBrush() {
 
 
 /*
-   * Draws brushes in available brush lists, calls drawBrushes(List<? extends AudioBrush>, int, int, int),
- 	 * passing each list and colors for flagging its UI status.
- 	 */
+ * Draws brushes in available brush lists, calls drawBrushes(List<? extends AudioBrush>, int, int, int),
+ * passing each list and colors for flagging its UI status.
+ */
 public void drawBrushShapes() {
   drawBrushes(granularBrushes, readyGranColor, hoverGranColor, activeGranColor);
   drawBrushes(samplerBrushes, readySamplerColor, hoverSamplerColor, activeSamplerColor);
 }
 
 /**
- 	 * Iterates over a brush list and draws the brushstrokes stored in each PACurveMaker in the list.
- 	 * @param brushes
- 	 * @param readyColor
- 	 * @param hoverColor
- 	 * @param selectedColor
- 	 */
+ * Iterates over a brush list and draws the brushstrokes stored in each PACurveMaker in the list.
+ * @param brushes
+ * @param readyColor
+ * @param hoverColor
+ * @param selectedColor
+ */
 public void drawBrushes(List<? extends AudioBrush> brushes, int readyColor, int hoverColor, int selectedColor) {
   if (brushes.isEmpty()) return;
   for (int i = 0; i < brushes.size(); i++) {
@@ -676,10 +693,10 @@ public void drawBrushes(List<? extends AudioBrush> brushes, int readyColor, int 
 }
 
 /**
- 	 * Provides the list of points for a brush in its assigned PathMode representation.
- 	 * @param b   an AudioBrush
- 	 * @return points in the path associated with the brush, as a list of PVector
- 	 */
+ * Provides the list of points for a brush in its assigned PathMode representation.
+ * @param b   an AudioBrush
+ * @return points in the path associated with the brush, as a list of PVector
+ */
 ArrayList<PVector> getPathPoints(AudioBrush b) {
   PACurveMaker cm = b.curve();
   switch (b.cfg().pathMode) {
@@ -695,10 +712,10 @@ ArrayList<PVector> getPathPoints(AudioBrush b) {
 }
 
 /**
- 	 * Provides the times associated with a brush in its assigned PathMode representation.
- 	 * @param b    an AudioBrush instance
- 	 * @return     GestureSchedule for the current pathMode of the brush
- 	 */
+ * Provides the times associated with a brush in its assigned PathMode representation.
+ * @param b    an AudioBrush instance
+ * @return     GestureSchedule for the current pathMode of the brush
+ */
 public GestureSchedule getScheduleForBrush(AudioBrush b) {
   switch (b.cfg().pathMode) {
   case REDUCED_POINTS:
@@ -712,11 +729,11 @@ public GestureSchedule getScheduleForBrush(AudioBrush b) {
 }
 
 /*
-   * Provides a GestureSchedule associated with a brush, applying the boundsPolicy
- 	 * to bring all points in bounds.
-   * b: an AudioBrushLIte instance
-   * Returns a GestureSchedule filtered by boundsPolicy to provide only in-bounds points
- 	 */
+ * Provides a GestureSchedule associated with a brush, applying the boundsPolicy
+ * to bring all points in bounds.
+ * b: an AudioBrushLIte instance
+ * Returns a GestureSchedule filtered by boundsPolicy to provide only in-bounds points
+ */
 GestureSchedule getPlaybackScheduleForBrush(AudioBrush b) {
   GestureSchedule sched = getScheduleForBrush(b);
   return boundsPolicy.applySchedule(sched);
@@ -726,9 +743,9 @@ GestureSchedule getPlaybackScheduleForBrush(AudioBrush b) {
 // ------------- TRANSFORMS ------------- //
 
 /**
- 	 * Initializes a brush to apply a geometric transform.
- 	 * @param b   an AudioBrush instance
- 	 */
+ * Initializes a brush to apply a geometric transform.
+ * @param b   an AudioBrush instance
+ */
 void initBrushTransform(AudioBrush b) {
   if (b == null) return;
   GestureTransformState st = b.ensureTransform();
@@ -738,9 +755,9 @@ void initBrushTransform(AudioBrush b) {
 }
 
 /**
- 	 * Test code to apply a geometric transform to the active brush, a form of animation
- 	 * when repeatedly applied over time.
- 	 */
+ * Test code to apply a geometric transform to the active brush, a form of animation
+ * when repeatedly applied over time.
+ */
 void updateAnimatedBrushes() {
   if (!isBrushTransformTest) return;
   if (isBrushTransformFrozen) return;
@@ -772,32 +789,32 @@ void updateAnimatedBrushes() {
   animatedBrush.applyTransform();
 }
 
-/*             END DRAWING METHODS              */
+/*             END DRAWING METHODS  */
 
 /**
- 	 * @param poly    a polygon described by an ArrayList of PVector
- 	 * @return        true if the mouse is within the bounds of the polygon, false otherwise
- 	 */
+ * @param poly    a polygon described by an ArrayList of PVector
+ * @return        true if the mouse is within the bounds of the polygon, false otherwise
+ */
 public boolean mouseInPoly(ArrayList<PVector> poly) {
   return pointInPoly(poly, mouseX, mouseY);
 }
 
 /**
- 	 * @param poly    a polygon described by an ArrayList of PVector
- 	 * @param x       x-coordinate
- 	 * @param y       y-coordinate
- 	 * @return        true if the mouse is within the bounds of the polygon, false otherwise
- 	 */
+ * @param poly    a polygon described by an ArrayList of PVector
+ * @param x       x-coordinate
+ * @param y       y-coordinate
+ * @return        true if the mouse is within the bounds of the polygon, false otherwise
+ */
 public boolean pointInPoly(ArrayList<PVector> poly, int x, int y) {
   return PABezShape.pointInPoly(poly, x, y);
 }
 
 /**
- 	 * Reinitializes audio and clears event lists. If isClearCurves is true, clears brushShapesList.
- 	 * There's no key command to trigger this, yet. TODO decide if you want a key command.
- 	 *
- 	 * @param isClearCurves
- 	 */
+ * Reinitializes audio and clears event lists. If isClearCurves is true, clears brushShapesList.
+ * There's no key command to trigger this, yet. TODO decide if you want a key command.
+ *
+ * @param isClearCurves
+ */
 public void reset(boolean isClearCurves) {
   if (pool != null) {
     pool.close();

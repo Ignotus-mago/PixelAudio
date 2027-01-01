@@ -89,18 +89,14 @@ public void initTimedEventLists() {
  */
 public int getSamplePos(int x, int y) {
   int pos = mapper.lookupSignalPosShifted(x, y, totalShift);
-  // * BUG * do not add any shift !!!
-  // calculate how much animation has shifted the indices into the buffer
-  // totalShift = (totalShift + shift % mapSize + mapSize) % mapSize;
-  // return (pos + totalShift) % mapSize;
   return pos;
 }
 
-	/**
-	 * Calculates the display image coordinates corresponding to a specified audio sample index.
-	 * @param pos    an index into an audio signal, must be between 0 and width * height - 1.
-	 * @return       a PVector with the x and y coordinates
-	 */
+/**
+ * Calculates the display image coordinates corresponding to a specified audio sample index.
+ * @param pos    an index into an audio signal, must be between 0 and width * height - 1.
+ * @return       a PVector with the x and y coordinates
+ */
 public PVector getCoordFromSignalPos(int pos) {
   int[] xy = this.mapper.lookupImageCoordShifted(pos, totalShift);
   return new PVector(xy[0], xy[1]);
@@ -398,12 +394,12 @@ public int playSample(int samplePos, int samplelen, float amplitude, ADSRParams 
   return pool.playSample(samplePos, samplelen, amplitude, env, pitch, pan);
 }
 
-	/**
-	 * @param dur         sample duration in milliseconds
-	 * @param mean        multiplier for duration, 1.0 leaves duration as mean value
-	 * @param variance    variance from mean value
-	 * @return a length in samples with some Gaussian variation
-	 */
+/**
+ * @param dur         sample duration in milliseconds
+ * @param mean        multiplier for duration, 1.0 leaves duration as mean value
+ * @param variance    variance from mean value
+ * @return a length in samples with some Gaussian variation
+ */
 public int calcSampleLen(int dur, float mean, float variance) {
   float vary = 0;
   // skip the fairly rare negative numbers

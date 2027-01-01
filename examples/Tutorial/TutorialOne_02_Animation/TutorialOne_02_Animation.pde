@@ -1,18 +1,22 @@
 /*
- * This example sketch builds on TutorialOne_01_FileIO, which provided commands
+ * Pixel-shift animation, plus panning and pitch controls for the Sampler synth.
+ *
+ * This sketch builds on TutorialOne_01_FileIO, which provided commands
  * to open and display audio and image files, transcode image pixel data to
  * audio samples, transcode audio samples to image pixel data, and save audio
  * and image files. TutorialOne_01_FileIO also introduced a digital audio
  * instrument, PASamplerInstrument, and provided an interface which responds to
  * mouse clicks by playing the audio samples corresponding to the click location
- * in the display image. In this sketch, we add panning and pitch control to
- * PASamplerInstrument playSample(...) methods. The other audio
- * instrument, the Granular Synthesis instrument, will be introduced later on.
- * This sketch introduces the animation feature built-in to PixelAudioMapper,
- * pixel-shifting along the Signal Path, which shifts pixels in the display
- * and changes the correspondence between screen coordinates and audio signal
- * index position. The animation provides an analog to visual "audio streaming"
- * and can be used to create a sort of "music box" audio player.
+ * in the display image. 
+ *  
+ * In this sketch, we add panning and pitch control to PASamplerInstrument
+ * playSample(...) methods. The other audio instrument, the Granular Synthesis
+ * instrument, will be introduced later on. This sketch introduces the animation
+ * feature built-in to PixelAudioMapper, pixel-shifting along the Signal Path,
+ * which shifts pixels in the display and changes the correspondence between
+ * screen coordinates and audio signal index position. The animation provides an
+ * analog to visual "audio streaming" and can be used to create a sort of "music
+ * box" audio player.
  *
  *
  *   QUICK START
@@ -20,13 +24,17 @@
  *   1. Launch the sketch and then press the 'o' key to open an image or audio
  *      file. The "audioBlend.wav" file is good for experimenting. The audio
  *      data in it will be transcoded to gray scale pixel data and displayed in
- *      the window. Click on the display image or press the spacebar to trigger
+ *      the window. 
+ *      
+ *   2. Click on the display image or press the spacebar to trigger
  *      an audio event at the mouse location. To see the signal path as a color
- *      overlay, press the 'K' key.
+ *      overlay, press the 'k' key.
  *
- *   2. Press 'm' to run the "Music Box" routine, which triggers an audio event
+ *   3. Press 'm' to run the "Music Box" routine, which triggers an audio event
  *      every frame in the same location while animating the display image with
- *      pixel shifting. Use the UP and DOWN arrow keys to change the amount of
+ *      pixel shifting. 
+ *      
+ *   4. Use the UP and DOWN arrow keys to change the amount of
  *      pixel shifting, and the 'A' key to reverse the direction of shifting.
  *      Use the 'p' and 'P' keys to change the pitch of the audio. Press 'r'
  *      to turn random ADSR envelope selection on and off.
@@ -72,12 +80,35 @@
  * in reverse order.
  *
  * We also provide commands for saving an animation to video ('V' key) and saving
- * the display image and audio buffer to files. To visualize the Signal Path, you
- * can use the 'k' or 'K' keys to overlay a spectrum of color on the display
- * image. The 'K' key will write the spectrum to baseImage, so that
- * it will persist when running animation. The 'k' key will write color data to
- * mapImage only.
+ * the display image and audio buffer to files.
  *
+ * Visualizing the Signal Path
+ *
+ * In PixelAudio examples, image bitmap pixels and audio signal samples are in
+ * one-to-one correspondence. You could think of the signal tracing a path--the
+ * Signal Path--over the bitmap, visiting every pixel. The 'k' key command allows
+ * you to visualize the mapper's signal path. Often the image is a visualization of
+ * the audio signal. You can write the signal data to the image with the 'W' key
+ * command. To color the signal path and keep track of pixel-shifting animation we
+ * use several variables to determine the display image.
+ *
+ * - sourceImage caches the image before path coloring, at shift == 0. It holds the
+ *   loaded artwork's own colors or the grayscale image generated from audio by the 'W' key command.
+ * - baseImage is the animation reference. When Color Path is on, it is a
+ *   path-colored version of the source. When Color Path is off, it uses the source directly.
+ * - mapImage is the current display image, rendered from the animation base at
+ *   the current shift along the mapper's signal path.
+ *
+ * imageSource is a local variable or parameter name used by some helpers.
+ * The persistent cache field is sourceImage.
+ *
+ * The Java versions of Bagatelle and Tutorials 02–06 use the same three variables.
+ * In MultiGenZooAnimation, the animation base can also come from transcoded audio
+ * or a captured frame, and path colors are drawn as a separate overlay. Older examples and
+ * Processing ports may use a display image and an animation base without a separate cache.
+ * 
+ * Audio Events
+ * 
  * We continue to use the Sampler instrument for audio events, showing how it
  * can control the pitch and panning of an audio event. The playSample() methods
  * in this sketch introduce the most complete audio triggering method available
@@ -109,8 +140,8 @@
  *   Press 'm' to play audio events synced to audio sample rate and video frame rate.
  *   Press 'c' to apply color from image file to display image (mapImage) only.
  *   Press 'C' to apply color from image file to base image and map image.
- *   Press 'k' to apply hue and saturation in the spectrum array to mapImage .
- *   Press 'K' to apply hue and saturation in the spectrum array to baseImage.
+ *   Press 'k' to toggle Color Path.
+ *   Press 'W' to write the signal data to sourceImage as transcoded grayscale values.
  *   Press 'o' or 'O' to open an audio or image file.
  *   Press 'p' to select low pitch scaling or default pitch scaling.
  *   Press 'P' to select high pitch scaling or default pitch scaling.
@@ -119,7 +150,7 @@
  *   Press 's' to save display image to a PNG file.
  *   Press 'S' to save audio buffer to a .wav file.
  *   Press 'V' to record a video from frame 0 to frame animSteps.
- *   Press 'w' to show data values in display.
+ *   Press 'y' to show data values in display.
  *   Press 'h' or 'H' to show help message.
  *
  */
@@ -161,8 +192,10 @@ int genWidth = 512;        // width of multigen PixelMapGens
 int genHeight = 512;       // height of  multigen PixelMapGens
 PixelAudioMapper mapper;   // object for reading, writing, and transcoding audio and image data
 int mapSize;               // size of the display bitmap, audio signal, wavesynth pixel array, mapper arrays, etc.
-// baseImage is a reference image that generally should not be changed except when you load a new file
-PImage baseImage;          // unchanging source image
+// sourceImage is a reference image set when you load a new file or visualize the audio signal
+private PImage sourceImage; // cached zero-shift image before path coloring
+PImage baseImage;          // animation base derived from sourceImage
+private boolean colorPath = true;
 // mapImage can change, and often does so with reference to the stable baseImage, for example when animating
 PImage mapImage;           // image for display, may be animated
 PixelAudioMapper.ChannelNames chan = ChannelNames.ALL;    // color channel that receives pixel data
@@ -312,16 +345,16 @@ public int[] getColors(int size) {
 }
 
 /**
- * Initializes mapImage with the colors array, copies mapImage to baseImage.
+ * Initializes a neutral gray source for the path-colored animation base.
  * MapImage handles the color data for mapper and also serves as our display image.
  * BaseImage is intended as a reference image that typically only changes when you load a new image.
  */
 public void initImages() {
   mapImage = createImage(width, height, ARGB);
   mapImage.loadPixels();
-  mapper.plantPixels(spectrum, mapImage.pixels, 0, mapSize);
+  Arrays.fill(mapImage.pixels, color(128));
   mapImage.updatePixels();
-  baseImage = mapImage.copy();
+  commitMapImageToBaseImage();
 }
 
 public void draw() {
@@ -516,11 +549,11 @@ public void parseKey(char key, int keyCode) {
   case 'C': // apply color from image file to base image and map image
     chooseColorImageAndStore();
     break;
-  case 'k': // apply hue and saturation in the spectrum array to mapImage
-    applyColorMapToDisplay(false);
+  case 'k': // toggle reversible path coloring
+    setColorPath(!colorPath);
     break;
-  case 'K': // apply hue and saturation in the spectrum array to baseImage
-    applyColorMapToDisplay(true);
+  case 'W': // write the signal data to sourceImage as transcoded grayscale values
+    commitAudioToSourceImage(PixelAudioMapper.ChannelNames.ALL);
     break;
   case 'o':
   case 'O': // open an audio or image file
@@ -566,7 +599,7 @@ public void parseKey(char key, int keyCode) {
     oldIsAnimating = isAnimating;
     isAnimating = true;
     break;
-  case 'w': // show data values in display
+  case 'y': // show data values in display
     isShowOverlay = !isShowOverlay;
     break;
   case 'h':
@@ -594,8 +627,8 @@ public void showHelp() {
   println(" * Press 'm' to play audio events synced to audio sample rate and video frame rate.");
   println(" * Press 'c' to apply color from image file to display image (mapImage) only.");
   println(" * Press 'C' to apply color from image file to base image and map image.");
-  println(" * Press 'k' to apply hue and saturation in the spectrum array to mapImage .");
-  println(" * Press 'K' to apply hue and saturation in the spectrum array to baseImage.");
+  println(" * Press 'k' to toggle Color Path.");
+  println(" * Press 'W' to write the signal data to sourceImage as transcoded grayscale values.");
   println(" * Press 'o' or 'O' to open an audio or image file.");
   println(" * Press 'p' to select low pitch scaling or default pitch scaling.");
   println(" * Press 'P' to select high pitch scaling or default pitch scaling.");
@@ -604,7 +637,7 @@ public void showHelp() {
   println(" * Press 's' to save display image to a PNG file.");
   println(" * Press 'S' to save audio buffer to a .wav file.");
   println(" * Press 'V' to record a video from frame 0 to frame animSteps.");
-  println(" * Press 'w' to show data values in display.");
+  println(" * Press 'y' to show data values in display.");
   println(" * Press 'h' or 'H' to show help message.");
 }
 
@@ -656,14 +689,33 @@ public int[] applyColorShifted(int[] colorSource, int[] graySource, int[] lut, i
  */
 public void applyColorMapToDisplay(boolean updateBaseImage) {
   if (updateBaseImage) {
-    baseImage.loadPixels();
-    applyColor(spectrum, baseImage.pixels, mapper.getImageToSignalLUT());
-    baseImage.updatePixels();
-    refreshMapImageFromBase();
+    setColorPath(true);
   } else {
     refreshMapImageFromBase();
     mapImage.loadPixels();
     applyColorShifted(spectrum, mapImage.pixels, mapper.getImageToSignalLUT(), totalShift);
     mapImage.updatePixels();
   }
+}
+
+public void setColorPath(boolean enabled) {
+  colorPath = enabled;
+  if (sourceImage != null) refreshColorPath();
+}
+
+private void refreshColorPath() {
+  if (colorPath) {
+    if (baseImage == null || baseImage == sourceImage
+        || baseImage.width != sourceImage.width || baseImage.height != sourceImage.height) {
+      baseImage = createImage(sourceImage.width, sourceImage.height, sourceImage.format);
+    }
+    sourceImage.loadPixels();
+    baseImage.loadPixels();
+    System.arraycopy(sourceImage.pixels, 0, baseImage.pixels, 0, sourceImage.pixels.length);
+    applyColor(spectrum, baseImage.pixels, mapper.getImageToSignalLUT());
+    baseImage.updatePixels();
+  } else {
+    baseImage = sourceImage;
+  }
+  refreshMapImageFromBase();
 }

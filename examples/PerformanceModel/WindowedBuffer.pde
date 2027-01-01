@@ -16,7 +16,6 @@ public void resetAudioWindow() {
   if (windowBuff == null) return;
   windowBuff.reset();
   refreshWindowFromBacking(false);
-  if (isLoadToBoth && applyColorMapOnLoad) applyColorMapToDisplay(true);
 }
 
 // *** WindowedBuffer support *** //
@@ -26,7 +25,6 @@ public void moveAudioWindow(int delta) {
   int next = PixelAudioMapper.wrap(windowBuff.getIndex() + delta, backingSignal.length);
   windowBuff.setIndex(next);
   refreshWindowFromBacking(false);
-  if (isLoadToBoth && applyColorMapOnLoad) applyColorMapToDisplay(true);
 }
 
 // *** WindowedBuffer support *** //
@@ -66,13 +64,12 @@ void refreshWindowFromBacking(boolean advance) {
   }
   playBuffer.setChannel(0, audioSignal);
   if (isLoadToBoth) {
-    writeAudioToImage(audioSignal, mapper, mapImage, chan);
-    commitMapImageToBaseImage();
+    commitAudioToSourceImage(chan);
   }
 }
 
 // *** WindowedBuffer support *** //
-/** Stops events and releases source bindings before installing a new backing buffer. */
+/** Clears events for the old source and releases bindings while preserving loop schedules. */
 void suspendWindowAudio() {
   windowAudioReady = false;
   suspendScheduledEvents();
