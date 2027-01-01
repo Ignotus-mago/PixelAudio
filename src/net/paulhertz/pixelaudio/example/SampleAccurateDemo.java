@@ -324,6 +324,7 @@ public class SampleAccurateDemo extends PApplet {
         println(" * Press 's' or 'S' to play the Sampler beat brush.");
         println(" * Press 'g' or 'G' to play the Granular beat brush.");
         println(" * Press 'b' or 'B' to play both beat brushes together.");
+        println(" * Press 'd' or 'D' to play the Sampler beat brush twice, 64 samples apart.");
         println(" * Press 'w' or 'W' to toggle wrapAround for Sampler and Granular playback.");
         println(" * Press 'p' or 'P' to toggle point events between Sampler and Granular.");
         println(" * Press 'o' or 'O' to choose an audio file.");
@@ -521,7 +522,7 @@ public class SampleAccurateDemo extends PApplet {
                 startSample);
         storeTimedLocations(samplerTimeLocs, samplerBeatData.schedule, visualStartMillis(startSample,
                 samplerPool.getCurrentSampleTime(), samplerPool.getSampleRate()));
-        actionStatus = "Sampler brush: " + nf(samplerIntervalMs, 0, 3) + " ms";
+        actionStatus = "Sampler brush twice, " + offsetSamples + " samples apart";
     }
    void playGranularBeatBrush() {
         ensureReadyForPlayback();

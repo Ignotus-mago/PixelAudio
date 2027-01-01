@@ -86,15 +86,24 @@ import java.util.Random;
  * Whenever possible, please follow the convention of generating the first coordinate at (0,0). 
  * This allows for consistent behavior when coordinates and LUTs apply the transforms 
  * implemented in the BitmapTransform class. Within the body of the subclass, I suggest 
- * the following naming convention for the coordinate generating methods:
- * </p><pre>
- *  {@code @Override}
- *  {@code public int[] generate()} {...}
- *  
- *  {@code private ArrayList<int[]> generateCoordinates()} {...}
- *  
- *  {@code private ArrayList<int[]> generateYourSubclassNameCoordinates(int width, int height)} {...}
- * </pre><p>
+ * the following convention for the coordinate generating methods:
+ * </p><pre>{@code 
+ *  @Override
+ *  public int[] generate() {
+ *    this.coords = this.generateCoordinates();
+ *    return this.setMapsFromCoords(this.coords);
+ *  }
+ * 
+ *  private ArrayList<int[]> generateCoordinates() {
+ *    return this.generateYourSubclassNameCoordinates(this.width, this.height);
+ *  }
+ * 
+ *  private ArrayList<int[]> generateYourSubclassNameCoordinates(int width, int height) {...}
+ * }</pre><p>
+ * {@code generate()} calls {@code generateCoordinates()} which calls {@code generateYourSubclassNameCoordinates()},
+ * where the coordinate-setting code specific to your subclass is run. When {@code generateCoordinates()} returns,
+ * it is only necessary to call {@code this.setMapsFromCoords(this.coords)} to generate the LUTs. 
+ * </p><p>
  * See {@link PixelAudioMapper PixelAudioMapper} for a detailed explanation of how LUTs are used in PixelAudio.<br>
  * See {@link DiagonalZigzagGen DiagonalZigzagGen} for an example of how each method functions in context.<br>
  * See the {@link net.paulhertz.pixelaudio.example.LookupTables LookupTables} and 

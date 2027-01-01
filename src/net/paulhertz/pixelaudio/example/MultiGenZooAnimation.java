@@ -61,6 +61,8 @@ public class MultiGenZooAnimation extends PApplet {
     PImage baseImage;
     PImage mapImage;
     PImage pathColors;
+    PImage shiftedPathColors;
+    int pathColorShift;
     PixelMapGen gen;
     PixelAudioMapper mapper;
     Minim minim;
@@ -122,7 +124,7 @@ public class MultiGenZooAnimation extends PApplet {
 		performanceBasePath = sketchPath("examples/examples_data") + File.separator;
 		println("-- performanceBasePath = "+ performanceBasePath);
 		File source = new File(performanceBasePath + daFilename);
-		fileSelected(source);
+		if (source.isFile()) fileSelected(source);
         showHelp();
     }
 
@@ -161,6 +163,7 @@ public class MultiGenZooAnimation extends PApplet {
     void rebuildMapper(PImage previousFrame) {
         mapper = new PixelAudioMapper(gen);
         pathColors = null;
+        shiftedPathColors = null;
         resetFrame(previousFrame);
     }
 
@@ -244,9 +247,8 @@ public class MultiGenZooAnimation extends PApplet {
         scale(scale);
         image(mapImage, 0, 0);
         if (showColors) {
-            if (pathColors == null) buildPathColors();
             tint(255, 120);
-            image(pathColors, 0, 0);
+            image(pathColorsForFrame(), 0, 0);
             noTint();
         }
         if (showBoundaries) drawBoundaries();
@@ -268,6 +270,22 @@ public class MultiGenZooAnimation extends PApplet {
         if (showMenu) drawMenu(patternNames, patternIndex, 0, menuWidth);
         if (showTransformMenu) drawMenu(transformNames, transformIndex, menuWidth, transformMenuWidth);
         if (showVideoMenu) drawMenu(videoDurationNames, videoDurationIndex, videoMenuX, videoMenuWidth);
+    }
+
+    PImage pathColorsForFrame() {
+        if (pathColors == null) buildPathColors();
+        if (totalShift == 0) return pathColors;
+        if (shiftedPathColors == null) {
+            shiftedPathColors = createImage(mapper.getWidth(), mapper.getHeight(), RGB);
+            pathColorShift = 0;
+        }
+        if (pathColorShift != totalShift) {
+            shiftedPathColors.loadPixels();
+            mapper.copyPixelsAlongPathShifted(pathColors.pixels, shiftedPathColors.pixels, totalShift);
+            shiftedPathColors.updatePixels();
+            pathColorShift = totalShift;
+        }
+        return shiftedPathColors;
     }
 
     void buildPathColors() {

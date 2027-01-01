@@ -188,8 +188,9 @@ import processing.core.PVector;
  * a need for clarification, I have renamed the function, as in pluckPixelsAsFloat, pluckSamplesAsInt,
  * peelPixelsAsFloat, and peelSamplesAsInt.
  * </p><p>
- * The subarray methods still have to undergo test coding. I will supply examples of their use 
- * in a future release. That said, I expect that they will function pretty much as expected. 
+ * The subarray methods have undergone unit testing, but I have not provided example sketches for
+ * how to use them them. The 1.0 release mostly concerns audio. I plan for the next release
+ * to provide examples of how PixelAudio handles images.
  * </p>
  * 
  *  
@@ -213,10 +214,10 @@ import processing.core.PVector;
  *	 <li>granular synthesis, see the {@linkplain net.paulhertz.pixelaudio.granular Granular} package javadoc</li>
  *	 <li>pattern generation {@link Argosy Argosy} and {@link Lindenmayer Lindenmayer} classes)</li>
  * 	 <li>phase shifting, amplitude modulation, etc.  </li>
- *	 <li>FFT operations on both image and signal data </li>
+ *	 <li>filtering operations (blur, sharpen, FFT) on both image and signal data </li>
  *	 <li>pixel sorting, typically on image data</li>
- *	 <li>blur, sharpen, etc.</li>
- *	 <li>blending images and mixing signals, implemented in {@link net.paulhertz.pixelaudio.example.TutorialOne_03_Drawing TutorialOne_03_Drawing}</li>
+ *	 <li>blending images and mixing signals, implemented in {@link net.paulhertz.pixelaudio.example.TutorialOne_03_Drawing TutorialOne_03_Drawing}
+ *       and {@link net.paulhertz.pixelaudio.example.PerformanceModel PerformanceModel}</li>
  * </ul>
  *
  * <h2>UPDATING AUDIO AND IMAGE</h2>
@@ -234,14 +235,14 @@ import processing.core.PVector;
  * Using the Brightness channel restricts audio data to 8 bits, apt for glitch aesthetics, but noisy.
  * It's also possible to  maintain high resolution data in the signal by processing image and audio
  * data separately, and writing audio data to the image but not in the other direction. The live
- * performance example sketch {@link net.paulhertz.pixelaudio.example.Bagatelle Bagatelle} uses this
+ * performance example sketches {@link net.paulhertz.pixelaudio.example.Bagatelle Bagatelle} and
+ * {@link net.paulhertz.pixelaudio.example.PerformanceModel PerformanceModel} use this
  * strategy throughout: a visualization of the audio buffer assists in interactive triggering
  * of audio events by drawing gestures, while the audio remains unchanged.
  * </p><p>
  * Finally, it bears mentioning that the image can be treated as simply an interface into an audio
  * buffer, where events such as mouse clicks or drawing and animation trigger audio events but do not
- * modify the audio buffer. This is the strategy in code example Bagatelle, which has been used as 
- * a live performance application. 
+ * modify the audio buffer. The DEADBODYWORKFLOW performance preset in Bagatelle uses this strategy. 
  * </p>
  *
  * 
@@ -2494,7 +2495,6 @@ public class PixelAudioMapper {
 	        throw new IllegalArgumentException("Arguments cannot be null.");
 	    if (colorSource.length != graySource.length || colorSource.length != lut.length || out.length != graySource.length)
 	        throw new IllegalArgumentException("Arrays must all have the same length.");
-
 	    float[] hsbPixel = new float[3];
 	    for (int i = 0; i < graySource.length; i++) {
 	        out[i] = PixelAudioMapper.applyColor(colorSource[lut[i]], graySource[i], hsbPixel);

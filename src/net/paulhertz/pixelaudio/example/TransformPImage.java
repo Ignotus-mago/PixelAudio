@@ -80,12 +80,12 @@ public class TransformPImage extends PApplet {
 	}
 	
 	public void setup() {
-		dataPath = sketchPath("examples/TransformPImage/data") + File.separator;
+		dataPath = sketchPath("examples/TransformPimage/data") + File.separator;
 		// in Processing:
 		// dataPath = dataPath("");
 		// img = loadImage(imgFilename);    // points to the local "data" folder
 		pixelaudio = new PixelAudio(this);
-		img = loadImage(dataPath +"/"+ imgFilename);
+		img = loadImage(dataPath + imgFilename);
 		println("-- data path: "+ dataPath);
 		showHelp();
 	}
@@ -134,7 +134,7 @@ public class TransformPImage extends PApplet {
 	      break;
 	    case 'o': 
 	      // reload the image
-	      img = loadImage(dataPath +"/"+ imgFilename);
+	      img = loadImage(dataPath + imgFilename);
 	      break;
 	    case 's':
 	      img.save("transformed_image.png");

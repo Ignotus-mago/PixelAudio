@@ -46,8 +46,7 @@ import net.paulhertz.pixelaudio.sampler.*;
 
 
 /* 
- * DONE a release version where two different preset lists and performance cues can be swapped.
- * TODO playback with specified gap DONE
+ * 
  */
 
 /**
@@ -270,9 +269,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press 'D' to toggle doPlayOnDraw: if true, drawing triggers audio while you drag the mouse.
  * Press 'p' to jitter the pitch of granular gestures and point events.
  * Press 'P' to toggle useLinearPointTraversal (granular click event behavior).
- * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).
- * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.
- * Press '*' to turn automatic audio path coloring on file load on and off.
+ * Press 'k' to toggle Color Path and restore the cached source when off.
  * Press 'r' to reset path and timing on the hovered brush, or the active brush if none is hovered.
  * Press 'c' or 'C' to print the current configuration status to the console.
  * ----- File IO and Mapping -----
@@ -282,7 +279,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press 'o' to open an audio file, image file, or JSON file.
  * Press 'b' or 'B' to toggle loading data to both image and audio buffers when you open a file.
  * Press 'w' to write the display image to the audio buffer.
- * Press 'W' to write the audio buffer to the display image.
+ * Press 'W' to write the signal data to sourceImage as transcoded grayscale values.
  * ----- Audio Mix Dynamics -----
  * Press 'n' to set noise reduction policy for Sampler instrument audio mix.
  * Press 'E' to toggle calculating envelope duration from brush points or setting it to envDurationMs.
@@ -351,8 +348,10 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	int genHeight = 512;       // height of  multigen PixelMapGens
 	PixelAudioMapper mapper;   // object for reading, writing, and transcoding audio and image data
 	int mapSize;               // size of the display bitmap, audio signal, wavesynth pixel array, mapper arrays, etc.
-	// baseImage is a reference image that generally should not be changed except when you load a new file
-	PImage baseImage;          // unchanging source image
+	// sourceImage is a reference image set when you load a new file or visualize the audio signal
+	private PImage sourceImage; // cached image before path coloring
+	PImage baseImage;          // animation base derived from sourceImage
+	private boolean colorPath = true;
 	// mapImage can change, and often does so with reference to the stable baseImage, for example when animating
 	PImage mapImage;           // image for display, may be animated
 	PixelAudioMapper.ChannelNames chan = ChannelNames.ALL;    // also try ChannelNames.L (HSB brightness channel)
@@ -1110,7 +1109,6 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	boolean doMagicClick = false;        // find a brush that starts in a selected rectangle and play it
     boolean usePitchedGrains = false;    // jitter granular pitch if true
     float   pitchJitter = 0.0167f;       // amount of jitter
-	boolean applyColorMapOnLoad = true;  // if true, apply the color map when a file is loaded
 
 	boolean isReplaceBrushes = true;     // if true, replace current brushes when we load a session or library folder
 	boolean isSaveSession = true;        // save the session brushes ('J' key commend)	
@@ -1194,7 +1192,6 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		initNetwork();
 		// customize environment, setting daPath from performanceBasePath
 		initCustomSettings();
-		applyColorMap();                // apply spectrum to mapImage and baseImage
 		showHelp();                     // print key commands to console
 	}
 	
@@ -1278,16 +1275,16 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	}
 
 	/**
-	 * Initializes {@code mapImage} with the colors array. 
+	 * Initializes a neutral gray source for the path-colored animation base.
 	 * {@code mapImage} handles the color data for {@code mapper} and also serves as our display image.
 	 * {@code baseImage} is a reference image that usually only changes when you open a new image file.
 	 */
 	public void initImages() {
 		mapImage = createImage(width, height, ARGB);
 		mapImage.loadPixels();
-		mapper.plantPixels(colors, mapImage.pixels, 0, mapper.getSize()); // load colors to mapImage following signal path
+		Arrays.fill(mapImage.pixels, color(128));
 		mapImage.updatePixels();
-		baseImage = mapImage.copy();
+		commitMapImageToBaseImage();
 	}
 	
 	/**
@@ -1413,12 +1410,6 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		// load the file into audio buffer and Brightness channel of display image (mapImage)
 		// if audio is also loaded to the image, will set baseImage to the new image 
 		fileSelected(sourceFile);
-		// overlay colors on mapImage
-		mapImage.loadPixels();
-		applyColor(colors, mapImage.pixels, mapper.getImageToSignalLUT());
-		mapImage.updatePixels();
-		// write mapImage to baseImage
-		commitMapImageToBaseImage();
 	}
 
 	
@@ -1854,11 +1845,8 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 			useLinearPointTraversal = !useLinearPointTraversal;
 			println("-- useLinearPointTraversal = "+ useLinearPointTraversal);
 			break;
-		case 'k': // apply the hue and saturation in the colors array to mapImage (not to baseImage)
-			applyColorMapToDisplay(false);
-			break;
-		case 'K': // apply hue and saturation in colors to baseImage and mapImage
-			applyColorMapToDisplay(true);
+		case 'k': // toggle reversible path coloring
+			setColorPath(!colorPath);
 			break;
 		case 'b': case 'B': // toggle loading data to both image and audio buffers when you open either an image or an audio file
 			isLoadToBoth = !isLoadToBoth;
@@ -1882,10 +1870,8 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 			renderMapImageToAudio(PixelAudioMapper.ChannelNames.L);
 			updateAudioChain(audioSignal);
 			break;
-		case 'W': // write the audio buffer to the display image
-			writeAudioToImage(audioSignal, mapper, mapImage, PixelAudioMapper.ChannelNames.L);
-			commitMapImageToBaseImage();
-			if (applyColorMapOnLoad) applyColorMapToDisplay(true);
+		case 'W': // write the signal data to sourceImage as transcoded grayscale values
+			commitAudioToSourceImage(PixelAudioMapper.ChannelNames.ALL);
 			break;
 		case 'm': // toggle doMagicClick, play brushstroke in same rectangle as mouse on click or spacebar
 			doMagicClick = !doMagicClick;
@@ -2064,10 +2050,6 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 				nd.oscSendSetnum(4, 5120.0f);
 			}
 			break;
-		case '*':
-			applyColorMapOnLoad = !applyColorMapOnLoad;
-			println("-- applyColorMapOnLoad = "+ applyColorMapOnLoad);
-			break;
 		case 'h': case 'H': // show help message
 			showHelp();
 			break; 
@@ -2105,9 +2087,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		println(" * Press 'D' to toggle doPlayOnDraw: if true, drawing triggers audio while you drag the mouse.");
 		println(" * Press 'p' to jitter the pitch of granular gestures and point events.");
 		println(" * Press 'P' to toggle useLinearPointTraversal (granular click event behavior).");
-		println(" * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).");
-		println(" * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.");
-		println(" * Press '*' to turn automatic audio path coloring on file load on and off.");
+		println(" * Press 'k' to toggle Color Path and restore the cached source when off.");
 		println(" * Press 'r' to reset path and timing on the hovered brush, or the active brush if none is hovered.");
 		println(" * Press 'c' or 'C' to print the current configuration status to the console.");
 		
@@ -2118,7 +2098,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		println(" * Press 'o' to open an audio file, image file, or JSON file.");
 		println(" * Press 'b' or 'B' to toggle loading data to both image and audio buffers when you open a file.");
 		println(" * Press 'w' to write the display image to the audio buffer.");
-		println(" * Press 'W' to write the audio buffer to the display image.");
+		println(" * Press 'W' to write the signal data to sourceImage as transcoded grayscale values.");
 		
 		println(" * ----- Audio Mix Dynamics -----");
 		println(" * Press 'n' to set noise reduction policy for Sampler instrument audio mix.");
@@ -2251,7 +2231,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		switch (pMode) {
 		
 		case ABSTRACT_JAILBREAK: {    // Bagatelle "Abstract Jailbreak"
-			applyColorMapOnLoad = true;
+			setColorPath(true);
 			isLoadToBoth = true;
 			switch (key) {
 			case '1': // preset = DURATION_5SEC_SWELL('1')
@@ -2324,7 +2304,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 			switch (key) {
 			case '1': // DRONE_RAINDROPS
 				isLoadToBoth = true;
-				applyColorMapOnLoad = true;
+				setColorPath(true);
 				setAudioGain(-24.0f);
 				loadAudioFile(new File(daPath + "D-flat2_bassClar_window.wav"));
 				break;
@@ -2374,7 +2354,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 			switch(key) {
 			case '1':   // NEW_DURATION
 				isLoadToBoth = true;
-				applyColorMapOnLoad = true;
+				setColorPath(true);
 				doPlayOnNewBrush = true;
 				break;
 			case '2': // WEIRD
@@ -2414,7 +2394,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		doMagicClick = false;        // find a brush that starts in a selected rectangle and play it
 		usePitchedGrains = false;    // jitter granular pitch if true
 		pitchJitter = 0.0167f;       // amount of jitter
-		applyColorMapOnLoad = true;  // if true, apply the color map when a file is loaded
+		setColorPath(true);
 		isReplaceBrushes = true;     // if true, replace current brushes when we load a session or library folder
 		isSaveSession = true;        // save the session brushes ('J' key commend)	
 		isRaining = false;           // if true, run random audio/animation point events
@@ -2487,10 +2467,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	 */
 	public void applyColorMapToDisplay(boolean updateBaseImage) {
 		if (updateBaseImage) {
-			baseImage.loadPixels();
-			applyColor(colors, baseImage.pixels, mapper.getImageToSignalLUT());
-			baseImage.updatePixels();
-			refreshMapImageFromBase();
+			setColorPath(true);
 		} else {
 			refreshMapImageFromBase();
 			mapImage.loadPixels();
@@ -2867,9 +2844,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		updateAudioChain(sig, bufferSampleRate);
 		if (isLoadToBoth) {
 			if (isVerbose) println("---- loading to both ----");
-			writeAudioToImage(audioSignal, mapper, mapImage, chan);
-			commitMapImageToBaseImage();
-			if (applyColorMapOnLoad) applyColorMapToDisplay(true);
+			commitAudioToSourceImage(chan);
 		}
 		totalShift = 0;    // reset animation shift when audio is reloaded
 	}
@@ -2886,6 +2861,8 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 			println("-- Unable to load image: " + imgFile.getName());
 			return;
 		}
+		// Blend or copy channels against the clean source at the current phase.
+		copyShiftedToDisplay(sourceImage, totalShift);
 		// stash information about the image in imgFileWidth, imageFileHeight for future use
 		imageFileWidth = img.width;
 		imageFileHeight = img.height;
@@ -2926,7 +2903,6 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 		else {
 			commitMapImageToBaseImage();
 		}
-		if (applyColorMapOnLoad) applyColorMapToDisplay(true);
 	}
 
 
@@ -3020,8 +2996,7 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	 * that usually only changes when a new file is loaded.
 	 */
 	public void commitMapImageToBaseImage() {
-		baseImage = mapImage.copy();
-		totalShift = 0;
+		installSourceImage(mapImage.copy());
 	}
 	
 	/**
@@ -3029,17 +3004,21 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	 * @param img
 	 */
 	public void commitNewBaseImage(PImage img) {
-		baseImage = img.copy();
 		mapImage = img.copy();
-		totalShift = 0;
+		installSourceImage(img.copy());
 	}
 	
 	/**
 	 * Writes baseImage to mapImage with an index position offset of totalShift.
 	 */
 	public void refreshMapImageFromBase() {
+		copyShiftedToDisplay(baseImage, totalShift);
+	}
+
+	private void copyShiftedToDisplay(PImage imageSource, int shift) {
+	    imageSource.loadPixels();
 	    mapImage.loadPixels();
-	    mapper.copyPixelsAlongPathShifted(baseImage.pixels, mapImage.pixels, totalShift);
+	    mapper.copyPixelsAlongPathShifted(imageSource.pixels, mapImage.pixels, shift);
 	    mapImage.updatePixels();
 	}
 	
@@ -4102,12 +4081,36 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	 * Applies the Hue and Saturation of pixel values in the colors[] array to mapImage and baseImage. 
 	 */
 	public void applyColorMap() {
-		mapImage.loadPixels();
-		applyColorShifted(colors, mapImage.pixels, mapper.getImageToSignalLUT(), totalShift);
-		mapImage.updatePixels();
-		baseImage.loadPixels();
-		applyColor(colors, baseImage.pixels, mapper.getImageToSignalLUT());
-		baseImage.updatePixels();
+		setColorPath(true);
+	}
+
+	public void setColorPath(boolean enabled) {
+		colorPath = enabled;
+		if (sourceImage != null) refreshColorPath();
+	}
+
+	private void installSourceImage(PImage imageSource) {
+		sourceImage = imageSource;
+		totalShift = 0;
+		refreshColorPath();
+	}
+
+	private void commitAudioToSourceImage(PixelAudioMapper.ChannelNames channel) {
+		writeAudioToImage(audioSignal, mapper, sourceImage, channel);
+		totalShift = 0;
+		refreshColorPath();
+	}
+
+	private void refreshColorPath() {
+		if (colorPath) {
+			baseImage = sourceImage.copy();
+			baseImage.loadPixels();
+			applyColor(colors, baseImage.pixels, mapper.getImageToSignalLUT());
+			baseImage.updatePixels();
+		} else {
+			baseImage = sourceImage;
+		}
+		refreshMapImageFromBase();
 	}
 	
 	/**
@@ -7064,10 +7067,10 @@ public class Bagatelle extends PApplet implements PANetworkClientINF {
 	static boolean envEquals(ADSRParams a, ADSRParams b) {
 		if (a == b) return true;
 		if (a == null || b == null) return false;
-		return nearlyEqual(a.getMaxAmp(), b.getMaxAmp())
+		return nearlyEqual(a.getMaxAmp(),   b.getMaxAmp())
 			&& nearlyEqual(a.getAttack(),   b.getAttack())
 			&& nearlyEqual(a.getDecay(),    b.getDecay())
-			&& nearlyEqual(a.getSustain(), b.getSustain())
+			&& nearlyEqual(a.getSustain(),  b.getSustain())
 			&& nearlyEqual(a.getRelease(),  b.getRelease());
 	}
 

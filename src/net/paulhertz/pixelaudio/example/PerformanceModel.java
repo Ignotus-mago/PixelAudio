@@ -79,19 +79,23 @@ import net.paulhertz.pixelaudio.sampler.*;
  * <ul>
  * <li><b>Drawing.</b> Play newly created brushes, play while drawing, and auto-optimize new Granular brushes.</li>
  * <li><b>Playback.</b> Apply dynamics, jitter grain pitch, enable Magic click, and start or stop raindrops.
- * Magic click uses the cursor's rectangle to select a brush when you press Space.</li>
+ * Magic click uses the cursor's rectangle to select a brush, edit getBrushInRect() to change its behavior.</li>
  * <li><b>Interaction.</b> Enter brush drag or reorder mode, and toggle pixel animation.
  * Turning on pixel animation stops automatic window traversal.</li>
  * <li><b>File handling.</b> Link audio and image updates, enable blending for eligible loads,
- * apply path coloring, and replace existing brushes when loading a session or brush library.</li>
+ * toggle reversible path coloring, and replace existing brushes when loading a session or brush library.</li>
  * </ul>
  * <p><b>Brush Defaults</b> restores the current edit panel's defaults and deselects its active
- * brush. It has no effect in Play Only. <b>Play Brushes</b> schedules both brush types in timestamp
- * order, rewrites their timestamps, and uses the adjacent playback gap in milliseconds.
+ * brush. It has no effect in Play Only. <b>Play Brushes</b> schedules both brush types using their
+ * stored timestamps by default. Check <b>Play Brushes with Gap</b> to use the adjacent gap in
+ * milliseconds while preserving the stored timestamps.
  * Drag the gap value up or down in 1 ms steps, or hold Shift when starting the drag for 10 ms steps.
  * Positive values leave a gap, zero plays brushes back-to-back, and negative values allow overlap
  * without reversing start order. <b>Stop Audio</b> stops rain and loops, clears pending playback,
  * and releases active voices.</p>
+ * <p><b>Color Path</b> overlays spectrum colors onto the animation base image following the mapper's 
+ * signal path. Turning it off restores the cached source image at the current shift. Press 'k' 
+ * to toggle Color Path. Press 'W' to write the signal data to sourceImage as transcoded grayscale values.</p>
  * <p>The mapper menu in the left-hand Brush Settings panel switches among the available
  * PixelMapGens at runtime. Uppercase {@code H} cycles through the same list.</p>
  *
@@ -180,9 +184,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press 'D' to toggle doPlayOnDraw: if true, drawing triggers audio while you drag the mouse.
  * Press 'p' to jitter the pitch of granular gestures and point events.
  * Press 'P' to toggle useLinearPointTraversal (granular click event behavior).
- * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).
- * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.
- * Press '*' to toggle automatic coloring when an audio load or window refresh updates the display.
+ * Press 'k' to toggle Color Path and restore the cached source when off.
  * Press 'r' to reset path and timing on the hovered brush, or the active brush if none is hovered.
  *   In edit mode a hovered brush becomes active. Sampler resets restore the default envelope and Fit to Brush.
  * Press 'c' or 'C' to print the current configuration status to the console.
@@ -196,7 +198,7 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press 'B' to toggle blending for mapper-sized audio loads and all-channel image loads.
  * Press 'H' to cycle to the next PixelMapGen.
  * Press 'w' to write the display image to the audio buffer.
- * Press 'W' to write the audio buffer to the display image.
+ * Press 'W' to write the signal data to sourceImage as transcoded grayscale values.
  * Press 's' to save the image buffer as PNG.
  * Press 'S' to save the audio buffer as WAV.
  *
@@ -304,8 +306,9 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	int genHeight = 512;       // height of  multigen PixelMapGens
 	PixelAudioMapper mapper;   // object for reading, writing, and transcoding audio and image data
 	int mapSize;               // size of the display bitmap, audio signal, wavesynth pixel array, mapper arrays, etc.
-	// baseImage is a reference image that generally should not be changed except when you load a new file
-	PImage baseImage;          // unchanging source image
+	// sourceImage is a reference image set when you load a new file or visualize the audio signal
+	private PImage sourceImage; // cached zero-shift image before path coloring
+	PImage baseImage;          // animation base derived from sourceImage
 	// mapImage can change, and often does so with reference to the stable baseImage, for example when animating
 	PImage mapImage;           // image for display, may be animated
 	PixelAudioMapper.ChannelNames chan = ChannelNames.ALL;    // also try ChannelNames.L (HSB brightness channel)
@@ -553,6 +556,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	int brushDragX, brushDragY;       // dragged brush coordinates
 
 	volatile int playbackGapTime = 10; // milliseconds between brush playback events or reordered brushes
+	boolean playBrushesWithGap = false;
 	
 	/** Selects which instruments are included when replaying the brush-creation timeline. */
 	public enum BrushPlaybackMode { GRANULAR, SAMPLER, BOTH }
@@ -828,7 +832,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	boolean doMagicClick = false;        // trigger a brush by region; customize getBrushInRect() for your performance
     boolean usePitchedGrains = false;    // jitter granular pitch if true
     float   pitchJitter = 0.0167f;       // amount of jitter
-	boolean applyColorMapOnLoad = true;  // if true, apply the color map when a file is loaded
+	private boolean colorPath = true;
 
 	boolean isReplaceBrushes = true;     // if true, replace current brushes when we load a session or library folder
 	boolean isSaveSession = true;        // save the session brushes ('J' key commend)	
@@ -918,7 +922,6 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		initNetwork();
 		// customize environment, setting daPath from performanceBasePath
 		initCustomSettings();
-		applyColorMap();                // apply spectrum to mapImage and baseImage
 		showHelp();                     // print key commands to console
 	}
 	
@@ -948,16 +951,16 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	}
 
 	/**
-	 * Initializes {@code mapImage} with the colors array. 
+	 * Initializes a neutral gray source and derives the animation base from it.
 	 * {@code mapImage} handles the color data for {@code mapper} and also serves as our display image.
 	 * {@code baseImage} is a reference image that usually only changes when you open a new image file.
 	 */
 	public void initImages() {
 		mapImage = createImage(width, height, ARGB);
 		mapImage.loadPixels();
-		mapper.plantPixels(colors, mapImage.pixels, 0, mapper.getSize()); // load colors to mapImage following signal path
+		Arrays.fill(mapImage.pixels, color(128));
 		mapImage.updatePixels();
-		baseImage = mapImage.copy();
+		commitMapImageToBaseImage();
 	}
 	
 	/**
@@ -1035,7 +1038,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			mapper.setGenerator(nextGen);
 			pixmapgen = nextGen;
 			genSelector = selector;
-			if (totalShift != 0) refreshMapImageFromBase();
+			refreshColorPath();
 			println("-- Selected PixelMapGen " + patternNames[selector]);
 		});
 	}
@@ -1222,13 +1225,6 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		// load the file into audio buffer and Brightness channel of display image (mapImage)
 		// if audio is also loaded to the image, will set baseImage to the new image 
 		fileSelected(sourceFile);
-		if (!isLoadToBoth) return;
-		// overlay colors on mapImage
-		mapImage.loadPixels();
-		applyColor(colors, mapImage.pixels, mapper.getImageToSignalLUT());
-		mapImage.updatePixels();
-		// write mapImage to baseImage
-		commitMapImageToBaseImage();
 	}
 
 	
@@ -1239,7 +1235,6 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		// *** WindowedBuffer support *** //
 		if (isWindowing && windowBuff != null) {
 			refreshWindowFromBacking(true);
-			if (isLoadToBoth && applyColorMapOnLoad) applyColorMapToDisplay(true);
 		}
 		image(mapImage, 0, 0);
 		handleDrawing();          // handle interactive drawing and audio events created by drawing
@@ -1797,11 +1792,8 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			useLinearPointTraversal = !useLinearPointTraversal;
 			println("-- useLinearPointTraversal = "+ useLinearPointTraversal);
 			break;
-		case 'k': // apply the hue and saturation in the colors array to mapImage (not to baseImage)
-			applyColorMapToDisplay(false);
-			break;
-		case 'K': // apply hue and saturation in colors to baseImage and mapImage
-			applyColorMapToDisplay(true);
+		case 'k': // toggle Color Path and restore the cached source when off
+			toggleColorPath();
 			break;
 		case 'b': // toggle isLoadToBoth, linking image or audio updates when true, separating them when false
 			toggleLoadToBoth();
@@ -1828,10 +1820,8 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			renderMapImageToAudio(PixelAudioMapper.ChannelNames.L);
 			updateAudioChain(audioSignal);
 			break;
-		case 'W': // write the audio buffer to the display image
-			writeAudioToImage(audioSignal, mapper, mapImage, PixelAudioMapper.ChannelNames.L);
-			commitMapImageToBaseImage();
-			if (applyColorMapOnLoad) applyColorMapToDisplay(true);
+		case 'W': // write the signal data to sourceImage as transcoded grayscale values
+			commitAudioToSourceImage(ChannelNames.ALL);
 			break;
 		case 's': // save image buffer to a PNG file
 			saveToImage();
@@ -2028,9 +2018,6 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 				nd.oscSendSetnum(4, 5120.0f);
 			}
 			break;
-		case '*': // toggle automatic coloring when loaded audio or a window refresh updates the display
-			toggleColorMapOnLoad();
-			break;
 		case 'h': // show help message
 			showHelp();
 			break; 
@@ -2055,10 +2042,11 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(" * Playback: Apply dynamics (g), Jitter grain pitch (p), Click in rectangle (m), Play raindrops (.).");
 		println(" * Interaction: Drag brushes (y), Reorder brushes (O), Animate pixels (a).");
 		println(" * File handling: Load to audio and image (b), Blend new files (B),");
-		println(" *   Color path on load (*), Replace brushes on load when opening a session or brush library.");
+		println(" *   Color Path (k), Replace brushes on load when opening a session or brush library.");
 		println(" * Brush Defaults (R) deselects the active brush and restores the current edit panel's defaults.");
 		println(" *   It has no effect in Play Only.");
-		println(" * Play Brushes plays both brush types in timestamp order and rewrites their timestamps using the playback gap.");
+		println(" * Play Brushes uses stored timing by default.");
+		println(" *   Check Play Brushes with Gap to use the configured gap while preserving brush timestamps.");
 		println(" *   Drag the gap value up or down in 1 ms steps. Hold Shift when starting the drag for 10 ms steps.");
 		println(" *   Positive values leave a gap, zero plays back-to-back, and negative values overlap without reversing start order.");
 		println(" * Stop Audio (`) stops rain and loops, clears pending playback, and releases active voices.");
@@ -2089,9 +2077,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(" * Press 'p' to jitter the pitch of granular gestures and point events.");
 		println(" * Press 'P' to toggle useLinearPointTraversal (granular click event behavior).");
 		println(" * Press 'H' to cycle to the next PixelMapGen.");
-		println(" * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).");
-		println(" * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.");
-		println(" * Press '*' to toggle automatic coloring when loaded audio or a window refresh updates the display.");
+		println(" * Press 'k' to toggle Color Path and restore the cached source when off.");
 		println(" * Press 'r' to reset path and timing on the hovered brush, or the active brush if none is hovered.");
 		println(" *   In edit mode a hovered brush becomes active. Sampler resets restore the default envelope and Fit to Brush.");
 		println(" * Press 'c' or 'C' to print the current configuration status to the console.");
@@ -2105,7 +2091,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(" * Press 'B' to toggle blending for mapper-sized audio loads and all-channel image loads; "
 				+ "\n *   audio blending is bypassed when useWindowedBuffer is true.");
 		println(" * Press 'w' to write the display image to the audio buffer.");
-		println(" * Press 'W' to write the audio buffer to the display image.");
+		println(" * Press 'W' to write the signal data to sourceImage as transcoded grayscale values.");
 		println(" * Press 's' to save the image buffer to a PNG file.");
 		println(" * Press 'S' to save the audio buffer to a WAV file.");
 		
@@ -2294,9 +2280,9 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		println(isRaining ? "-- rain, rain" : "-- not a drop");
 	}
 
-	public void toggleColorMapOnLoad() {
-		applyColorMapOnLoad = !applyColorMapOnLoad;
-		println("-- applyColorMapOnLoad = "+ applyColorMapOnLoad);
+	public void toggleColorPath() {
+		setColorPath(!colorPath);
+		println("-- Color Path = " + colorPath);
 	}
 
 	/**
@@ -2363,7 +2349,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		switch(key) {
 			case '1':   // NEW_DURATION
 				isLoadToBoth = true;
-				applyColorMapOnLoad = true;
+				setColorPath(true);
 				doPlayOnNewBrush = true;
 				break;
 			case '2': // WEIRD
@@ -2396,7 +2382,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		doMagicClick = false;        // find a brush that starts in a selected rectangle and play it
 		usePitchedGrains = false;    // jitter granular pitch if true
 		pitchJitter = 0.0167f;       // amount of jitter
-		applyColorMapOnLoad = true;  // if true, apply the color map when a file is loaded
+		setColorPath(true);
 		isReplaceBrushes = true;     // if true, replace current brushes when we load a session or library folder
 		isSaveSession = true;        // save the session brushes ('J' key commend)	
 		isRaining = false;           // if true, run random audio/animation point events
@@ -2438,12 +2424,8 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 */
 	public void applyColorMapToDisplay(boolean updateBaseImage) {
 		if (updateBaseImage) {
-			baseImage.loadPixels();
-			applyColor(colors, baseImage.pixels, mapper.getImageToSignalLUT());
-			baseImage.updatePixels();
-			refreshMapImageFromBase();
+			setColorPath(true);
 		} else {
-			refreshMapImageFromBase();
 			mapImage.loadPixels();
 			applyColorShifted(colors, mapImage.pixels, mapper.getImageToSignalLUT(), totalShift);
 			mapImage.updatePixels();
@@ -2462,7 +2444,6 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		if (windowBuff == null) return;
 		windowBuff.reset();
 		refreshWindowFromBacking(false);
-		if (isLoadToBoth && applyColorMapOnLoad) applyColorMapToDisplay(true);
 	}
 
 	// *** WindowedBuffer support *** //a |\
@@ -2472,7 +2453,6 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		int next = PixelAudioMapper.wrap(windowBuff.getIndex() + delta, backingSignal.length);
 		windowBuff.setIndex(next);
 		refreshWindowFromBacking(false);
-		if (isLoadToBoth && applyColorMapOnLoad) applyColorMapToDisplay(true);
 	}
 	
 	/**
@@ -2882,11 +2862,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		// Window refresh handles the image when loading to both in backing mode.
 		if (!useWindowedBuffer && isLoadToBoth) {
 			if (isVerbose) println("---- loading to both ----");
-			writeAudioToImage(audioSignal, mapper, mapImage, chan);
-			commitMapImageToBaseImage();
-		}
-		if (isLoadToBoth && applyColorMapOnLoad) {
-			applyColorMapToDisplay(true);
+			commitAudioToSourceImage(chan);
 		}
 	}
 	
@@ -2937,6 +2913,8 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 			println("-- Unable to load image: " + imgFile.getName());
 			return;
 		}
+		// Blend or copy channels against the clean source at the current phase.
+		copyShiftedToDisplay(sourceImage);
 		// stash information about the image in imgFileWidth, imageFileHeight for future use
 		imageFileWidth = img.width;
 		imageFileHeight = img.height;
@@ -2977,7 +2955,6 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		else {
 			commitMapImageToBaseImage();
 		}
-		if (applyColorMapOnLoad) applyColorMapToDisplay(true);
 	}
 
 
@@ -3062,8 +3039,9 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		float[] sig = new float[mapper.getSize()];
 		audioSignal = sig;
 		renderMapImageToAudio(PixelAudioMapper.ChannelNames.L);
+		PImage imageSource = mapImage.copy();
 		updateAudioChain(sig, audioOut.sampleRate());
-		commitMapImageToBaseImage();
+		installSourceImage(imageSource);
 	}
 	
 	/**
@@ -3071,8 +3049,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 * that usually only changes when a new file is loaded.
 	 */
 	public void commitMapImageToBaseImage() {
-		baseImage = mapImage.copy();
-		totalShift = 0;
+		installSourceImage(mapImage.copy());
 	}
 	
 	/**
@@ -3080,17 +3057,21 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 * @param img
 	 */
 	public void commitNewBaseImage(PImage img) {
-		baseImage = img.copy();
 		mapImage = img.copy();
-		totalShift = 0;
+		installSourceImage(img.copy());
 	}
 	
 	/**
 	 * Writes baseImage to mapImage with an index position offset of totalShift.
 	 */
 	public void refreshMapImageFromBase() {
+		copyShiftedToDisplay(baseImage);
+	}
+
+	private void copyShiftedToDisplay(PImage imageSource) {
+	    imageSource.loadPixels();
 	    mapImage.loadPixels();
-	    mapper.copyPixelsAlongPathShifted(baseImage.pixels, mapImage.pixels, totalShift);
+	    mapper.copyPixelsAlongPathShifted(imageSource.pixels, mapImage.pixels, totalShift);
 	    mapImage.updatePixels();
 	}
 	
@@ -3523,8 +3504,7 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		}
 		playBuffer.setChannel(0, audioSignal);
 		if (isLoadToBoth) {
-			writeAudioToImage(audioSignal, mapper, mapImage, chan);
-			commitMapImageToBaseImage();
+			commitAudioToSourceImage(chan);
 		}
 	}
 
@@ -4378,12 +4358,41 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	 * Applies the Hue and Saturation of pixel values in the colors[] array to mapImage and baseImage. 
 	 */
 	public void applyColorMap() {
-		mapImage.loadPixels();
-		applyColorShifted(colors, mapImage.pixels, mapper.getImageToSignalLUT(), totalShift);
-		mapImage.updatePixels();
-		baseImage.loadPixels();
-		applyColor(colors, baseImage.pixels, mapper.getImageToSignalLUT());
-		baseImage.updatePixels();
+		setColorPath(true);
+	}
+
+	public void setColorPath(boolean enabled) {
+		colorPath = enabled;
+		if (sourceImage != null) refreshColorPath();
+	}
+
+	private void installSourceImage(PImage imageSource) {
+		sourceImage = imageSource;
+		totalShift = 0;
+		refreshColorPath();
+	}
+
+	private void commitAudioToSourceImage(ChannelNames channel) {
+		writeAudioToImage(audioSignal, mapper, sourceImage, channel);
+		totalShift = 0;
+		refreshColorPath();
+	}
+
+	private void refreshColorPath() {
+		if (colorPath) {
+			if (baseImage == null || baseImage == sourceImage
+					|| baseImage.width != sourceImage.width || baseImage.height != sourceImage.height) {
+				baseImage = createImage(sourceImage.width, sourceImage.height, sourceImage.format);
+			}
+			sourceImage.loadPixels();
+			baseImage.loadPixels();
+			System.arraycopy(sourceImage.pixels, 0, baseImage.pixels, 0, sourceImage.pixels.length);
+			applyColor(colors, baseImage.pixels, mapper.getImageToSignalLUT());
+			baseImage.updatePixels();
+		} else {
+			baseImage = sourceImage;
+		}
+		refreshMapImageFromBase();
 	}
 	
 	/**
@@ -6549,16 +6558,17 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 	GLabel fileHandlingLabel;
     GCheckbox loadToBothCheck;
     GCheckbox blendNewFilesCheck;
-	GCheckbox colorPathOnLoadCheck;
+	GCheckbox colorPathCheck;
 	GCheckbox replaceBrushesOnLoadCheck;
 	GCheckbox saveSessionCheck;
 	GLabel displayLabel;
 	GCheckbox showStatusCheck;
 	GButton propagateBrushConfigButton;
 	GButton restoreDefaultsButton; 
-	GButton stopAudioButton;
 	GButton playBrushesButton;
+	GCheckbox withGapCheck;
 	GLabel playbackGapField;
+	GButton stopAudioButton;
 
 	int guiW = 750;
 	int guiH = 720;
@@ -7071,9 +7081,9 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		blendNewFilesCheck.setVisible(true);   // visible
 		blendNewFilesCheck.addEventHandler(this, "blendNewFiles_clicked");
 		yPos += yInc;
-		colorPathOnLoadCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Color path on load (*)");
-		colorPathOnLoadCheck.setVisible(true);   // visible
-		colorPathOnLoadCheck.addEventHandler(this, "colorOnLoad_clicked");
+		colorPathCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Color Path (k)");
+		colorPathCheck.setVisible(true);   // visible
+		colorPathCheck.addEventHandler(this, "colorPath_clicked");
 		yPos += yInc;
 		replaceBrushesOnLoadCheck = new GCheckbox(controlWindow, checkLeft, yPos, 200, 40, "Replace brushes on load");
 		replaceBrushesOnLoadCheck.setVisible(true);   // visible
@@ -7090,6 +7100,10 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		playBrushesButton.setVisible(true);
 		playBrushesButton.addEventHandler(this, "handleButtonEvents");
 		playBrushesButton.setLocalColor(4, buttonColor);
+		yPos += yInc + yInc/2;
+		withGapCheck = new GCheckbox(controlWindow, checkLeft, yPos, buttonW, 28, "Play Brushes with Gap:");
+		withGapCheck.setVisible(true);
+		withGapCheck.addEventHandler(this, "withGap_clicked");
 		int gapLeft = checkLeft + buttonW + 8;
 		playbackGapField = new GLabel(controlWindow, gapLeft, yPos + 2, 62, 24,
 				Integer.toString(playbackGapTime));
@@ -7122,10 +7136,11 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		performancePanel.addControl(fileHandlingLabel);
 		performancePanel.addControl(loadToBothCheck);
 		performancePanel.addControl(blendNewFilesCheck);
-		performancePanel.addControl(colorPathOnLoadCheck);
+		performancePanel.addControl(colorPathCheck);
 		performancePanel.addControl(replaceBrushesOnLoadCheck);
 		performancePanel.addControl(restoreDefaultsButton);
 		performancePanel.addControl(playBrushesButton);
+		performancePanel.addControl(withGapCheck);
 		performancePanel.addControl(playbackGapField);
 		performancePanel.addControl(stopAudioButton);
 	}
@@ -7702,8 +7717,8 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		queuePerformanceToggle(source, event, () -> isBlending, this::toggleBlending);
 	}
 
-	public void colorOnLoad_clicked(GCheckbox source, GEvent event) {
-		queuePerformanceToggle(source, event, () -> applyColorMapOnLoad, this::toggleColorMapOnLoad);
+	public void colorPath_clicked(GCheckbox source, GEvent event) {
+		queuePerformanceToggle(source, event, () -> colorPath, this::toggleColorPath);
 	}
 
 	public void replaceBrushes_clicked(GCheckbox source, GEvent event) {
@@ -7712,10 +7727,10 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		fileActions.add(() -> isReplaceBrushes = selected);
 	}
 
-	public void mapperMenu_clicked(GDropList source, GEvent event) {
-		if (event != GEvent.SELECTED) return;
-		int selector = source.getSelectedIndex();
-		if (selector >= 0 && selector < patternNames.length) selectGenerator(selector);
+	public void withGap_clicked(GCheckbox source, GEvent event) {
+		if (event != GEvent.SELECTED && event != GEvent.DESELECTED) return;
+		boolean selected = source.isSelected();
+		fileActions.add(() -> playBrushesWithGap = selected);
 	}
 
 	public void handleButtonEvents(GButton button, GEvent event) {
@@ -7723,10 +7738,22 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		if (button == stopAudioButton) {
 			fileActions.add(this::stopAllAudio);
 		} else if (button == playBrushesButton) {
-			fileActions.add(() -> playBrushstrokes(BrushPlaybackMode.BOTH, playbackGapTime, true));
+			fileActions.add(() -> {
+				if (playBrushesWithGap) {
+					playBrushstrokes(BrushPlaybackMode.BOTH, playbackGapTime);
+				} else {
+					playBrushstrokes(BrushPlaybackMode.BOTH);
+				}
+			});
 		} else if (button == restoreDefaultsButton) {
 			fileActions.add(this::resetConfigToDefaults);
 		}
+	}
+
+	public void mapperMenu_clicked(GDropList source, GEvent event) {
+		if (event != GEvent.SELECTED) return;
+		int selector = source.getSelectedIndex();
+		if (selector >= 0 && selector < patternNames.length) selectGenerator(selector);
 	}
 
 	private void syncPerformanceControls() {
@@ -7743,8 +7770,9 @@ public class PerformanceModel extends PApplet implements PANetworkClientINF {
 		pixelShiftCheck.setSelected(isAnimating);
 		loadToBothCheck.setSelected(isLoadToBoth);
 		blendNewFilesCheck.setSelected(isBlending);
-		colorPathOnLoadCheck.setSelected(applyColorMapOnLoad);
+		colorPathCheck.setSelected(colorPath);
 		replaceBrushesOnLoadCheck.setSelected(isReplaceBrushes);
+		withGapCheck.setSelected(playBrushesWithGap);
 		if (mapperMenu.getSelectedIndex() != genSelector) mapperMenu.setSelected(genSelector);
 	}
 	

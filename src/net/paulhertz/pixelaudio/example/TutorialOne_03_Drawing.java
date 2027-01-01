@@ -46,7 +46,7 @@ import com.hamoid.*;
  * This sketch continues the Tutorial One sequence for the PixelAudio library
  * for Processing. To the previous tools for reading, writing, and transcoding
  * audio and image files, triggering audio events, and animating pixels to change
- * audio sample order, it adds the capability of drawing in the display window to trigger 
+ * audio sample access, it adds the capability of drawing in the display window to trigger 
  * audio events. 
  * </p><p>
  * Lines drawn on the display are captured as arrays of points and times. 
@@ -312,15 +312,14 @@ import com.hamoid.*;
  * Press 'a' to  start or stop animation (bitmap rotation along the signal path).
  * Press 'd' to toggle play audio on new brush .
  * Press 'c' to apply color from image file to display image.
- * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).
- * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.
+ * Press 'k' to toggle Color Path.
  * Press 'j' to turn audio and image blending on or off.
  * Press 'L' or 'l' to determine whether to load a new file to both image and audio or not.
  * Press 'o' or 'O' to open an audio or image file and load to image or audio buffer or both.
  * Press 's' to save display image to a PNG file.
  * Press 'S' to save audio buffer to a .wav file.
- * Press 'w' to write the image HSB Brightness channel to the audio buffer as transcoded sample values .
- * Press 'W' to write the audio buffer samples to the image as color values.
+ * Press 'w' to write the image HSB Brightness channel to the audio buffer as transcoded sample values.
+ * Press 'W' to write the signal data to sourceImage as transcoded grayscale values.
  * Press 'x' to delete the current active brush shape or the oldest brush shape.
  * Press 'X' to delete the most recent brush shape.
  * Press 'u' to mute audio.
@@ -348,8 +347,10 @@ public class TutorialOne_03_Drawing extends PApplet {
 	int genHeight = 512;       // height of  multigen PixelMapGens
 	PixelAudioMapper mapper;   // object for reading, writing, and transcoding audio and image data
 	int mapSize;               // size of the display bitmap, audio signal, wavesynth pixel array, mapper arrays, etc.
-	// baseImage is a reference image that generally should not be changed except when you load a new file
-	PImage baseImage;          // unchanging source image
+	// sourceImage is a reference image set when you load a new file or visualize the audio signal
+	private PImage sourceImage; // cached zero-shift image before path coloring
+	PImage baseImage;          // animation base derived from sourceImage
+	private boolean colorPath = true;
 	// mapImage can change, and often does so with reference to the stable baseImage, for example when animating
 	PImage mapImage;           // image for display, may be animated
 	PixelAudioMapper.ChannelNames chan = ChannelNames.ALL;    // also try ChannelNames.L (HSB brightness channel)
@@ -638,7 +639,7 @@ public class TutorialOne_03_Drawing extends PApplet {
 
 	// path to the shared example files data
 	String daPath;
-	String daFile = "Saucer_mixdown.wav";    // _sonic/FullMoonTonight_22050Hz.mp3
+	String daFile = "Saucer/Saucer_mixdown.wav";
 
 	boolean isVerbose = true;       // set to true to get application feedback in console
 	boolean isDebugging = false;    // set to true to get debugging output to console
@@ -717,16 +718,16 @@ public class TutorialOne_03_Drawing extends PApplet {
 	}
 	
 	/**
-	 * Initializes mapImage with the colors array. 
+	 * Initializes a neutral gray source for the path-colored animation base.
 	 * MapImage handles the color data for mapper and also serves as our display image.
 	 * BaseImage is intended as a reference image that typically only changes when you load a new image.
 	 */
 	public void initImages() {
 		mapImage = createImage(width, height, ARGB);
 		mapImage.loadPixels();
-		mapper.plantPixels(spectrum, mapImage.pixels, 0, mapSize); // load colors to mapImage following signal path
+		Arrays.fill(mapImage.pixels, color(128));
 		mapImage.updatePixels();
-		baseImage = mapImage.copy();
+		commitMapImageToBaseImage();
 	}
 	
 	/**
@@ -751,12 +752,6 @@ public class TutorialOne_03_Drawing extends PApplet {
 		// load the file into audio buffer and Brightness channel of display image (mapImage)
 		// if audio is also loaded to the image, will set baseImage to the new image 
 		fileSelected(audioSource);
-		// overlay colors on mapImage
-		mapImage.loadPixels();
-		applyColor(spectrum, mapImage.pixels, mapper.getImageToSignalLUT());
-		mapImage.updatePixels();
-		// write mapImage to baseImage
-		commitMapImageToBaseImage();
 	}
 
 	public void draw() {
@@ -1162,11 +1157,8 @@ public class TutorialOne_03_Drawing extends PApplet {
 		case 'c': // apply color from image file to display image
 			chooseColorImage();
 			break;
-		case 'k': // apply the hue and saturation in the colors array to mapImage (not to baseImage)
-			applyColorMapToDisplay(false);
-			break;
-		case 'K': // apply hue and saturation in colors to baseImage and mapImage
-			applyColorMapToDisplay(true);
+		case 'k': // toggle reversible path coloring
+			setColorPath(!colorPath);
 			break;
 		case 'j': // turn audio and image blending on or off
 			isBlending = !isBlending;
@@ -1187,11 +1179,12 @@ public class TutorialOne_03_Drawing extends PApplet {
 			saveToAudio();
 			break;
 		case 'w': // write the image HSB Brightness channel to the audio buffer as transcoded sample values 
+			copyShiftedToDisplay(sourceImage);
 			commitMapImageToAudio();
 			println("--->> Wrote image to audio as audio data.");
 			break;
-		case 'W': // write the audio buffer samples to the image as color values
-			renderAudioToMapImage(chan, totalShift);
+		case 'W': // write the signal data to sourceImage as transcoded grayscale values
+			commitAudioToSourceImage(PixelAudioMapper.ChannelNames.ALL);
 			println("--->> Wrote audio to image as pixel data.");
 			break;
 		case 'x': // delete the current active brush shape or the oldest brush shape
@@ -1267,15 +1260,14 @@ public class TutorialOne_03_Drawing extends PApplet {
 		println(" * Press 'a' to  start or stop animation (bitmap rotation along the signal path).");
 		println(" * Press 'd' to toggle play audio on new brush .");
 		println(" * Press 'c' to apply color from image file to display image.");
-		println(" * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).");
-		println(" * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.");
+		println(" * Press 'k' to toggle Color Path.");
 		println(" * Press 'j' to turn audio and image blending on or off.");
 		println(" * Press 'L' or 'l' to determine whether to load a new file to both image and audio or not.");
 		println(" * Press 'o' or 'O' to open an audio or image file and load to image or audio buffer or both.");
 		println(" * Press 's' to save display image to a PNG file.");
 		println(" * Press 'S' to save audio buffer to a .wav file.");
 		println(" * Press 'w' to write the image HSB Brightness channel to the audio buffer as transcoded sample values .");
-		println(" * Press 'W' to write the audio buffer samples to the image as color values.");
+		println(" * Press 'W' to write the signal data to sourceImage as transcoded grayscale values.");
 		println(" * Press 'x' to delete the current active brush shape or the oldest brush shape.");
 		println(" * Press 'X' to delete the most recent brush shape.");
 		println(" * Press 'u' to mute audio.");
@@ -1367,16 +1359,47 @@ public class TutorialOne_03_Drawing extends PApplet {
 	 */
 	public void applyColorMapToDisplay(boolean updateBaseImage) {
 		if (updateBaseImage) {
-			baseImage.loadPixels();
-			applyColor(spectrum, baseImage.pixels, mapper.getImageToSignalLUT());
-			baseImage.updatePixels();
-			refreshMapImageFromBase();
+			setColorPath(true);
 		} else {
 			refreshMapImageFromBase();
 			mapImage.loadPixels();
 			applyColorShifted(spectrum, mapImage.pixels, mapper.getImageToSignalLUT(), totalShift);
 			mapImage.updatePixels();
 		}
+	}
+
+	public void setColorPath(boolean enabled) {
+		colorPath = enabled;
+		if (sourceImage != null) refreshColorPath();
+	}
+
+	private void installSourceImage(PImage imageSource) {
+		sourceImage = imageSource;
+		totalShift = 0;
+		refreshColorPath();
+	}
+
+	private void commitAudioToSourceImage(PixelAudioMapper.ChannelNames channel) {
+		writeAudioToImage(audioSignal, mapper, sourceImage, channel, 0);
+		totalShift = 0;
+		refreshColorPath();
+	}
+
+	private void refreshColorPath() {
+		if (colorPath) {
+			if (baseImage == null || baseImage == sourceImage
+					|| baseImage.width != sourceImage.width || baseImage.height != sourceImage.height) {
+				baseImage = createImage(sourceImage.width, sourceImage.height, sourceImage.format);
+			}
+			sourceImage.loadPixels();
+			baseImage.loadPixels();
+			System.arraycopy(sourceImage.pixels, 0, baseImage.pixels, 0, sourceImage.pixels.length);
+			applyColor(spectrum, baseImage.pixels, mapper.getImageToSignalLUT());
+			baseImage.updatePixels();
+		} else {
+			baseImage = sourceImage;
+		}
+		refreshMapImageFromBase();
 	}
 	
 	
@@ -1561,8 +1584,7 @@ public class TutorialOne_03_Drawing extends PApplet {
 		}
 		if (isLoadToBoth) {
 		    if (isVerbose) println("-- loading transcoded audio to display image\n");
-		    renderAudioToMapImage(chan, 0);   // or writeAudioToImage(audioSignal, mapper, mapImage, chan)
-		    commitMapImageToBaseImage();
+		    commitAudioToSourceImage(chan);
 		}
         totalShift = 0;
 	}
@@ -1579,6 +1601,7 @@ public class TutorialOne_03_Drawing extends PApplet {
 			println("-- Unable to load image: " + imgFile.getName());
 			return;
 		}
+		copyShiftedToDisplay(sourceImage);
 		// stash information about the image in imgFileWidth, imageFileHeight for future use
 		imageFileWidth = img.width;
 		imageFileHeight = img.height;
@@ -1761,8 +1784,7 @@ public class TutorialOne_03_Drawing extends PApplet {
 	 * that usually only changes when a new file is loaded.
 	 */
 	public void commitMapImageToBaseImage() {
-		baseImage = mapImage.copy();
-		totalShift = 0;
+		installSourceImage(mapImage.copy());
 	}
 	
 	/**
@@ -1770,17 +1792,21 @@ public class TutorialOne_03_Drawing extends PApplet {
 	 * @param img
 	 */
 	public void commitNewBaseImage(PImage img) {
-		baseImage = img.copy();
 		mapImage = img.copy();
-		totalShift = 0;
+		installSourceImage(img.copy());
 	}
-	
+
 	/**
 	 * Writes baseImage to mapImage with an index position offset of totalShift.
 	 */
 	public void refreshMapImageFromBase() {
-	    mapImage.loadPixels();
-	    mapper.copyPixelsAlongPathShifted(baseImage.pixels, mapImage.pixels, totalShift);
+		copyShiftedToDisplay(baseImage);
+	}
+
+	private void copyShiftedToDisplay(PImage imageSource) {
+		imageSource.loadPixels();
+		mapImage.loadPixels();
+		mapper.copyPixelsAlongPathShifted(imageSource.pixels, mapImage.pixels, totalShift);
 	    mapImage.updatePixels();
 	}
 

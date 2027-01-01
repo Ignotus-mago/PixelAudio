@@ -68,9 +68,9 @@ import net.paulhertz.pixelaudio.sampler.*;
  * <ol>
  * <li>Launch the sketch. A display window and a palette of Graphical User Interface (GUI) controls appears.
  * The display window has an audio file preloaded. The grayscale values in the image are transcoded audio
- * samples. An overlaid rainbow spectrum traces the "signal path", which maps an audio signal to the image
- * pixels. The signal path is created by the PixelMapGen {@code pixmapgen} and managed by the
- * PixelAudioMapper {@code mapper}. </li> 
+ * samples. An overlaid rainbow spectrum ('k' key command) traces the "signal path", which maps an audio 
+ * signal to the image pixels. The signal path is created by the PixelMapGen {@code pixmapgen} and managed
+ * by the PixelAudioMapper {@code mapper}. </li> 
  * 
  * <li>Drawing is already turned on, so go ahead and drag the mouse to draw a line. As in {@link TutorialOne_03_Drawing}, 
  * a brushstroke appears when you release the mouse. TutorialOne_03_Drawing gave you limited control over
@@ -241,8 +241,8 @@ import net.paulhertz.pixelaudio.sampler.*;
  * Press 'd' to toggle doPlayOnDraw to play when a drawing gesture ends or not.
  * Press 'E' to toggle calculating envelope duration from brush points or setting it to envDurationMs.
  * Press 'p' to jitter the pitch of granular gestures.
- * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).
- * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.
+ * Press 'k' to toggle Color Path and restore the cached source when off.
+ * Press 'W' to write the signal data to sourceImage as transcoded grayscale values.
  * Press 'l' or 'L' to toggle loading data to both image and audio buffers when you open either an image or an audio file.
  * Press 'f' or 'F' to toggle verbose output to the console.
  * Press 'o' to open an audio file.
@@ -277,8 +277,10 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 	int genHeight = 512;       // height of  multigen PixelMapGens
 	PixelAudioMapper mapper;   // object for reading, writing, and transcoding audio and image data
 	int mapSize;               // size of the display bitmap, audio signal, wavesynth pixel array, mapper arrays, etc.
-	// baseImage is a reference image that generally should not be changed except when you load a new file
-	PImage baseImage;          // unchanging source image
+	// sourceImage is a reference image set when you load a new file or visualize the audio signal
+	private PImage sourceImage; // cached image before path coloring
+	PImage baseImage;          // animation base derived from sourceImage
+	private boolean colorPath = true;
 	// mapImage can change, and often does so with reference to the stable baseImage, for example when animating
 	PImage mapImage;           // image for display, may be animated
 	PixelAudioMapper.ChannelNames chan = ChannelNames.ALL;    // also try ChannelNames.L (HSB brightness channel)
@@ -591,7 +593,7 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 		pixelaudio = new PixelAudio(this);
 		if (isRunWordGame) {
 			sampleRate = 48000;
-			daFile = "workflow_48Khz.wav";
+			daFile = "Body/workflow_48Khz.wav";
 		}
 		// 2) Create a PixelMapGen instance with dimensions equal to the display window.
 		pixmapgen = loadPerformanceGen();
@@ -609,7 +611,6 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 		initGUI();                      // set up the G4P control window and widgets
 		resetConfigForMode();           // determine which GestureGranularConfig to use first and load it
 		preloadFiles(daPath, daFile);    // load files - BEWARE system dependent file references!
-		applyColorMap();                // apply spectrum to mapImage and baseImage
 		showHelp();                     // print key commands to console
 	}
 
@@ -707,16 +708,16 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 	}
 
 	/**
-	 * Initializes {@code mapImage} with the colors array, copies it to {@code baseImage}. 
+	 * Initializes a neutral gray source for the path-colored animation base.
 	 * MapImage handles the color data for mapper and also serves as our display image.
 	 * BaseImage is a reference image that typically changes only when you load a new image.
 	 */
 	public void initImages() {
 		mapImage = createImage(width, height, ARGB);
 		mapImage.loadPixels();
-		mapper.plantPixels(colors, mapImage.pixels, 0, mapSize); // load colors to mapImage following signal path
+		Arrays.fill(mapImage.pixels, color(128));
 		mapImage.updatePixels();
-		baseImage = mapImage.copy();
+		commitMapImageToBaseImage();
 	}
 	
 	/**
@@ -762,12 +763,6 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 		// load the file into audio buffer and Brightness channel of display image (mapImage)
 		// if audio is also loaded to the image, will set baseImage to the new image 
 		fileSelected(audioSource);
-		// overlay colors on mapImage
-		mapImage.loadPixels();
-		applyColor(colors, mapImage.pixels, mapper.getImageToSignalLUT());
-		mapImage.updatePixels();
-		// write mapImage to baseImage
-		commitMapImageToBaseImage();
 	}
 
 	
@@ -1020,17 +1015,11 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 			isBlending = !isBlending;
 			println("-- isBlending is "+ isBlending +" (images blend only if chan = ChannelNames.ALL)");
 			break;
-		case 'k': // apply the hue and saturation in the colors array to mapImage (not to baseImage)
-			refreshMapImageFromBase();
-			mapImage.loadPixels();
-			applyColorShifted(colors, mapImage.pixels, mapper.getImageToSignalLUT(), totalShift);
-			mapImage.updatePixels();
+		case 'k': // toggle reversible path coloring
+			setColorPath(!colorPath);
 			break;
-		case 'K': // apply hue and saturation in colors to baseImage and mapImage
-			baseImage.loadPixels();
-			applyColor(colors, baseImage.pixels, mapper.getImageToSignalLUT());
-			baseImage.updatePixels();
-			refreshMapImageFromBase();
+		case 'W': // write the signal data to sourceImage as transcoded grayscale values
+			commitAudioToSourceImage(PixelAudioMapper.ChannelNames.ALL);
 			break;
 		case 'l': case 'L': // toggle loading data to both image and audio buffers when you open either an image or an audio file
 			isLoadToBoth = !isLoadToBoth;
@@ -1102,8 +1091,8 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 		println(" * Press 'E' to toggle calculating envelope duration from brush points or setting it to envDurationMs.");
 		println(" * Press 'p' to jitter the pitch of granular gestures.");
 		println(" * Press 'j' to turn audio and image blending on or off.");
-		println(" * Press 'k' to apply the hue and saturation in the colors array to mapImage (not to baseImage).");
-		println(" * Press 'K' to apply hue and saturation in colors to baseImage and mapImage.");
+		println(" * Press 'k' to toggle Color Path and restore the cached source when off.");
+		println(" * Press 'W' to write the signal data to sourceImage as transcoded grayscale values.");
 		println(" * Press 'l' or'L' to toggle loading data to both image and audio buffers when you open either an image or an audio file.");
 		println(" * Press 'f' or 'F' to toggle verbose output to the console.");
 		println(" * Press 'o' to open an audio file.");
@@ -1294,8 +1283,7 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 		// if loadToBoth is true, transcode the audio to RGB pixel data and write it to mapImage
 		if (isLoadToBoth) {
 			if (isVerbose) println("-- loading transcoded audio to display image\n");
-			renderAudioToMapImage(chan, 0);   
-			commitMapImageToBaseImage();
+			commitAudioToSourceImage(chan);
 		}		
 		totalShift = 0;    // reset animation shift when audio is reloaded
 	}
@@ -1312,6 +1300,8 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 			println("-- Unable to load image: " + imgFile.getName());
 			return;
 		}
+		// Blend or copy channels against the clean source at the current phase.
+		copyShiftedToDisplay(sourceImage, totalShift);
 		// stash information about the image in imgFileWidth, imageFileHeight for future use
 		imageFileWidth = img.width;
 		imageFileHeight = img.height;
@@ -1516,8 +1506,7 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 	 * that usually only changes when a new file is loaded.
 	 */
 	public void commitMapImageToBaseImage() {
-		baseImage = mapImage.copy();
-		totalShift = 0;
+		installSourceImage(mapImage.copy());
 	}
 	
 	/**
@@ -1525,17 +1514,21 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 	 * @param img
 	 */
 	public void commitNewBaseImage(PImage img) {
-		baseImage = img.copy();
 		mapImage = img.copy();
-		totalShift = 0;
+		installSourceImage(img.copy());
 	}
 	
 	/**
 	 * Writes baseImage to mapImage with an index position offset of totalShift.
 	 */
 	public void refreshMapImageFromBase() {
+		copyShiftedToDisplay(baseImage, totalShift);
+	}
+
+	private void copyShiftedToDisplay(PImage imageSource, int shift) {
+	    imageSource.loadPixels();
 	    mapImage.loadPixels();
-	    mapper.copyPixelsAlongPathShifted(baseImage.pixels, mapImage.pixels, totalShift);
+	    mapper.copyPixelsAlongPathShifted(imageSource.pixels, mapImage.pixels, shift);
 	    mapImage.updatePixels();
 	}
 
@@ -1721,10 +1714,6 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 	 */
 	public int getSamplePos(int x, int y) {
 	  int pos = mapper.lookupSignalPosShifted(x, y, totalShift);
-	  // * BUG * do not add any shift !!!
-	  // calculate how much animation has shifted the indices into the buffer
-	  // totalShift = (totalShift + shift % mapSize + mapSize) % mapSize;
-	  // return (pos + totalShift) % mapSize;
 	  return pos;
 	}
 
@@ -2176,12 +2165,36 @@ public class TutorialOne_05_GesturePlayground extends PApplet {
 	 * Applies the Hue and Saturation of pixel values in the colors[] array to mapImage and baseImage. 
 	 */
 	public void applyColorMap() {
-		mapImage.loadPixels();
-		applyColorShifted(colors, mapImage.pixels, mapper.getImageToSignalLUT(), totalShift);
-		mapImage.updatePixels();
-		baseImage.loadPixels();
-		applyColor(colors, baseImage.pixels, mapper.getImageToSignalLUT());
-		baseImage.updatePixels();
+		setColorPath(true);
+	}
+
+	public void setColorPath(boolean enabled) {
+		colorPath = enabled;
+		if (sourceImage != null) refreshColorPath();
+	}
+
+	private void installSourceImage(PImage imageSource) {
+		sourceImage = imageSource;
+		totalShift = 0;
+		refreshColorPath();
+	}
+
+	private void commitAudioToSourceImage(PixelAudioMapper.ChannelNames channel) {
+		writeAudioToImage(audioSignal, mapper, sourceImage, channel, 0);
+		totalShift = 0;
+		refreshColorPath();
+	}
+
+	private void refreshColorPath() {
+		if (colorPath) {
+			baseImage = sourceImage.copy();
+			baseImage.loadPixels();
+			applyColor(colors, baseImage.pixels, mapper.getImageToSignalLUT());
+			baseImage.updatePixels();
+		} else {
+			baseImage = sourceImage;
+		}
+		refreshMapImageFromBase();
 	}
 	
 	/**

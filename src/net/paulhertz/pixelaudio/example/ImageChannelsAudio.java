@@ -75,7 +75,7 @@ import net.paulhertz.pixelaudio.schedule.TimedLocation;
  * maintaining the brightness channel of the target image, with the 'c' command key.
  * </p><p>
  * PixelAudio's equivalence of image and audio, pixel values and sample values,
- * suggest that similar operations can be carried out and compared. for example,
+ * suggest that similar operations can be carried out and compared. For example,
  * normalization of a signal may be compared to histogram stretching of an image.
  * Press 'n' to normalize the audio signal to 0.0 dB. Press 'm' to stretch the
  * observed RGB component range to 0–255, using the same endpoints for all three
@@ -425,7 +425,7 @@ public class ImageChannelsAudio extends PApplet {
 		println(" * Press 's' to save the image to a PNG file.");
 		println(" * Press 'f' to sharpen the image with a Laplacian. Press 'w' to hear it.");
 		println(" * Press 'F' to boost audio highs with a second-difference filter. Press 'W' to see it.");
-		println(" * Press 'n' to normalize audio to a peak of -6 dBFS. Press 'W' to write the result to the image.");
+		println(" * Press 'n' to normalize audio to a peak of " + peak + " dBFS. Press 'W' to write the result to the image.");
 		println(" * Press 'a' to toggle image readback between HSB brightness (default) and RGB luminosity.");
 		println(" * Press 'w' to transcode the image using the selected readback mode and write it to the audio signal.");
 		println(" * Press 'W' to transcode the audio signal and write it to the image.");
